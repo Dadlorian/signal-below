@@ -1,14 +1,14 @@
 {
-  "generated": "2026-11-30T23:29:46-05:00",
+  "generated": "2026-12-01T00:03:44-05:00",
   "repo": "/home/projects/beta_games",
   "options": [],
   "verdict": "MEDIUM",
   "rule": "no FAIL, but 2 WARN in supply-chain/secrets/config checks ([13] [20]). Rule: a WARN in a critical-class check needs a human decision before installing.",
   "counts": {
-    "PASS": 27,
+    "PASS": 24,
     "WARN": 3,
     "FAIL": 0,
-    "INFO": 7,
+    "INFO": 8,
     "SKIP": 0
   },
   "criticalWarnIds": [
@@ -21,11 +21,14 @@
   "failIds": [],
   "scanned": {
     "gitStatus": [
-      "?? stackblitz-starters-gg5payac-11-30.zip"
+      " M project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-engine.ts",
+      " M reports/latest.json",
+      " D reports/security-report-2026-11-30-2328.md",
+      "?? reports/security-report-2026-11-30-2357.md"
     ],
     "options": [],
     "files": {
-      "total": 334,
+      "total": 333,
       "text": 329
     },
     "lockfile.project-bolt-stackblitz-starters-kppnjtxg/project/package-lock.json": {
@@ -46,8 +49,8 @@
     },
     "registry": {
       "packages": 289,
-      "fetched": 289,
-      "cached": 0,
+      "fetched": 0,
+      "cached": 289,
       "errors": 0,
       "withProvenance": 166,
       "withSignature": 289,
@@ -108,29 +111,9 @@
       "warn": 10,
       "tunnelRegression": true
     },
-    "codescan.stackblitz-starters-gg5payac-11-30.zip": {
-      "filesScanned": 264,
-      "failHits": 0,
-      "warnHits": 0,
-      "hygieneWarns": 4,
-      "infoHits": 8,
-      "allowedHits": 3,
-      "ruleCount": {
-        "EXTERNAL_STYLE_NO_SRI": 7,
-        "VITE_EXPOSED": 3,
-        "DOCUMENT_COOKIE": 3,
-        "NET_CALL": 1,
-        "OPEN_CORS": 1
-      }
-    },
-    "archives": {
-      "count": 1,
-      "entries": 319,
-      "extracted": 1
-    },
     "git": {
-      "commits": 25,
-      "patchBytes": 4761954
+      "commits": 26,
+      "patchBytes": 5165212
     }
   },
   "results": [
@@ -139,7 +122,7 @@
       "title": "Sensitive files (.env, keys, credentials, databases)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "none among 334 files",
+      "summary": "none among 333 files",
       "evidence": [
         "info project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (npm config, content checked in [17])"
       ]
@@ -358,10 +341,10 @@
       "summary": "289/289 versions checked: no new or changed version younger than 14 days or deprecated, no maintainer anomalies (1 note(s) on versions already accepted in the last commit are in the evidence)",
       "evidence": [
         "INFO already in the last accepted lockfile, so not warned (1): recharts@2.15.4: deprecated (1.x and 2.x branches are no longer active. Bump to Recharts…)",
-        "INFO published from CI via trusted publishing with provenance (162): @babel/generator@7.29.14, @babel/compat-data@7.29.7, @babel/code-frame@7.29.7, @babel/core@7.29.13, @babel/helper-compilation-targets@7.29.13, @babel/helper-globals@7.29.7, @babel/helper-module-transforms@7.29.14, @babel/helper-module-imports@7.29.7, @babel/helper-plugin-utils@7.29.7, @babel/helper-string-parser@7.29.14, @babel/helper-validator-identifier@7.29.7, @babel/helper-validator-option@7.29.7, …",
+        "INFO published from CI via trusted publishing with provenance (162): @babel/code-frame@7.29.7, @babel/compat-data@7.29.7, @babel/core@7.29.13, @babel/generator@7.29.14, @babel/helper-compilation-targets@7.29.13, @babel/helper-globals@7.29.7, @babel/helper-module-imports@7.29.7, @babel/helper-module-transforms@7.29.14, @babel/helper-plugin-utils@7.29.7, @babel/helper-string-parser@7.29.14, @babel/helper-validator-identifier@7.29.7, @babel/helper-validator-option@7.29.7, …",
         "INFO no repository field (1): @tabby_ai/hijri-converter@1.0.5",
         "INFO provenance attestations: 166/289 versions; registry signatures: 289/289",
-        "INFO metadata source: 289 fetched now, 0 from cache (/home/corey/.cache/beta-games-security-scan/registry)"
+        "INFO metadata source: 0 fetched now, 289 from cache (/home/corey/.cache/beta-games-security-scan/registry)"
       ]
     },
     {
@@ -769,55 +752,23 @@
       "summary": "2 line(s) read like instructions aimed at an AI assistant or a human operator",
       "evidence": [
         "README.md:27 (zero-width characters (hidden text)) - 🧑‍🚀 **Unlock new suits.** There are 10, one every 10 floors. Reach the floor and it's yours.",
-        "README.md:103 (zero-width characters (hidden text)) - 🧑‍🚀 **10 suits, one every 10 floors.** Reach the floor and it unlocks. Each has a perk."
+        "README.md:112 (zero-width characters (hidden text)) - 🧑‍🚀 **10 suits, one every 10 floors.** Reach the floor and it unlocks. Each has a perk."
       ]
-    },
-    {
-      "id": "26a",
-      "title": "Code in stackblitz-starters-gg5payac-11-30.zip: malicious indicators (FAIL-level)",
-      "cls": "critical",
-      "status": "PASS",
-      "summary": "no known-bad patterns in 264 files",
-      "evidence": []
-    },
-    {
-      "id": "26b",
-      "title": "Code in stackblitz-starters-gg5payac-11-30.zip: needs a human look (WARN-level)",
-      "cls": "critical",
-      "status": "PASS",
-      "summary": "no eval, Function constructor, child_process, cookie access or secret storage in the zip outside the allowlist",
-      "evidence": []
     },
     {
       "id": "22",
-      "title": "Zip archives (listing, traversal, symlinks, sensitive entries, diff vs tree)",
+      "title": "Zip archives",
       "cls": "critical",
-      "status": "PASS",
-      "summary": "1 archive(s), 319 entries, 1 extracted to scratch for static inspection",
-      "evidence": [
-        "info stackblitz-starters-gg5payac-11-30.zip: 1385 KB, 319 entries",
-        "info stackblitz-starters-gg5payac-11-30.zip contains project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (content checked after extraction / in [17] if same as repo)",
-        "info stackblitz-starters-gg5payac-11-30.zip executable/binary entry: project-bolt-stackblitz-starters-kppnjtxg/project/scripts/post-merge.sh",
-        "info zip vs working tree: 11 differing path(s) listed below (ONLY-IN-ZIP / ONLY-IN-REPO / DIFFERS)",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .claude",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .mm3",
-        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .npmrc.txt",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: GAME_SPEEDUP.md",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: UPDATE-INSTRUCTION.md",
-        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: docs",
-        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/App.tsx",
-        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/components/BuriedComplexGame.tsx",
-        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/Pixel-skins.ts",
-        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-engine.ts"
-      ]
+      "status": "INFO",
+      "summary": "no zip files in the tree",
+      "evidence": []
     },
     {
       "id": "23",
       "title": "Secrets in git history",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no credential-shaped strings added in the last 400 commits (25 total, 4650 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
+      "summary": "no credential-shaped strings added in the last 400 commits (26 total, 5044 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
       "evidence": []
     },
     {
