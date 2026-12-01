@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T16:05:21-05:00",
+  "generated": "2026-11-30T23:29:46-05:00",
   "repo": "/home/projects/beta_games",
   "options": [],
   "verdict": "MEDIUM",
@@ -21,13 +21,12 @@
   "failIds": [],
   "scanned": {
     "gitStatus": [
-      " M README.md",
-      "?? stackblitz-starters-gg5payac-11-26.zip"
+      "?? stackblitz-starters-gg5payac-11-30.zip"
     ],
     "options": [],
     "files": {
-      "total": 307,
-      "text": 302
+      "total": 334,
+      "text": 329
     },
     "lockfile.project-bolt-stackblitz-starters-kppnjtxg/project/package-lock.json": {
       "lockfileVersion": 3,
@@ -47,8 +46,8 @@
     },
     "registry": {
       "packages": 289,
-      "fetched": 0,
-      "cached": 289,
+      "fetched": 289,
+      "cached": 0,
       "errors": 0,
       "withProvenance": 166,
       "withSignature": 289,
@@ -72,7 +71,7 @@
       "natives": 10
     },
     "codescan.repo": {
-      "filesScanned": 296,
+      "filesScanned": 322,
       "failHits": 0,
       "warnHits": 0,
       "hygieneWarns": 4,
@@ -109,7 +108,7 @@
       "warn": 10,
       "tunnelRegression": true
     },
-    "codescan.stackblitz-starters-gg5payac-11-26.zip": {
+    "codescan.stackblitz-starters-gg5payac-11-30.zip": {
       "filesScanned": 264,
       "failHits": 0,
       "warnHits": 0,
@@ -130,8 +129,8 @@
       "extracted": 1
     },
     "git": {
-      "commits": 18,
-      "patchBytes": 4001768
+      "commits": 25,
+      "patchBytes": 4761954
     }
   },
   "results": [
@@ -140,7 +139,7 @@
       "title": "Sensitive files (.env, keys, credentials, databases)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "none among 307 files",
+      "summary": "none among 334 files",
       "evidence": [
         "info project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (npm config, content checked in [17])"
       ]
@@ -150,7 +149,7 @@
       "title": "Hard-coded secrets and personal data",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no secret-looking strings in 301 text files; 0 e-mail address(es) listed for review",
+      "summary": "no secret-looking strings in 328 text files; 0 e-mail address(es) listed for review",
       "evidence": []
     },
     {
@@ -158,9 +157,13 @@
       "title": "Binaries, executables and symlinks in the tree",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no native binaries or symlinks; 5 script/executable/large file(s) listed",
+      "summary": "no native binaries or symlinks; 9 script/executable/large file(s) listed",
       "evidence": [
         "info deploy/verify-live.sh: script file, executable (2542 bytes)",
+        "info kaggle-coder/aider/start-helper.cmd: script file (2748 bytes)",
+        "info kaggle-coder/kaggle/server.py: script file (23509 bytes)",
+        "info kaggle-coder/loop/loop.cmd: script file (13399 bytes)",
+        "info kaggle-coder/tests/smoke.sh: script file (6779 bytes)",
         "info project-bolt-stackblitz-starters-kppnjtxg/project/scripts/post-merge.sh: script file (72 bytes)",
         "info scan/contained-install.sh: script file, executable (10084 bytes)",
         "info scan/selftest.sh: script file, executable (7592 bytes)",
@@ -352,13 +355,13 @@
       "title": "Registry metadata (release age, maintainers, deprecation)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "289/289 versions checked: no new or changed version younger than 14 days or deprecated, no maintainer anomalies (37 note(s) on versions already accepted in the last commit are in the evidence)",
+      "summary": "289/289 versions checked: no new or changed version younger than 14 days or deprecated, no maintainer anomalies (1 note(s) on versions already accepted in the last commit are in the evidence)",
       "evidence": [
-        "INFO already in the last accepted lockfile, so not warned (37): @jridgewell/resolve-uri@3.1.3: published 13.7 days ago; @rollup/rollup-android-arm-eabi@4.68.4: published 10.5 days ago; @rollup/rollup-android-arm64@4.68.4: published 10.5 days ago; @rollup/rollup-android-x64@4.68.4: published 10.5 days ago; @rollup/rollup-darwin-arm64@4.68.4: published 10.5 days ago; @rollup/rollup-darwin-x64@4.68.4: published 10.5 days ago; @rollup/rollup-freebsd-arm64@4.68.4: published 10.5 days ago; @rollup/rollup-freebsd-x64@4.68.4: published 10.5 days ago; @rollup/rollup-linux-arm-gnueabihf@4.68.4: published 10.5 days ago; @rollup/rollup-linux-arm-musleabihf@4.68.4: published 10.5 days ago; @rollup/rollup-linux-arm64-gnu@4.68.4: published 10.5 days ago; @rollup/rollup-linux-arm64-musl@4.68.4: published 10.5 days ago; …",
-        "INFO published from CI via trusted publishing with provenance (162): @babel/code-frame@7.29.7, @babel/compat-data@7.29.7, @babel/core@7.29.13, @babel/generator@7.29.14, @babel/helper-compilation-targets@7.29.13, @babel/helper-globals@7.29.7, @babel/helper-module-imports@7.29.7, @babel/helper-module-transforms@7.29.14, @babel/helper-plugin-utils@7.29.7, @babel/helper-string-parser@7.29.14, @babel/helper-validator-identifier@7.29.7, @babel/helper-validator-option@7.29.7, …",
+        "INFO already in the last accepted lockfile, so not warned (1): recharts@2.15.4: deprecated (1.x and 2.x branches are no longer active. Bump to Recharts…)",
+        "INFO published from CI via trusted publishing with provenance (162): @babel/generator@7.29.14, @babel/compat-data@7.29.7, @babel/code-frame@7.29.7, @babel/core@7.29.13, @babel/helper-compilation-targets@7.29.13, @babel/helper-globals@7.29.7, @babel/helper-module-transforms@7.29.14, @babel/helper-module-imports@7.29.7, @babel/helper-plugin-utils@7.29.7, @babel/helper-string-parser@7.29.14, @babel/helper-validator-identifier@7.29.7, @babel/helper-validator-option@7.29.7, …",
         "INFO no repository field (1): @tabby_ai/hijri-converter@1.0.5",
         "INFO provenance attestations: 166/289 versions; registry signatures: 289/289",
-        "INFO metadata source: 0 fetched now, 289 from cache (/home/corey/.cache/beta-games-security-scan/registry)"
+        "INFO metadata source: 289 fetched now, 0 from cache (/home/corey/.cache/beta-games-security-scan/registry)"
       ]
     },
     {
@@ -552,7 +555,7 @@
       "title": "Code patterns: malicious indicators (FAIL-level)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no known-bad patterns in 296 files",
+      "summary": "no known-bad patterns in 322 files",
       "evidence": []
     },
     {
@@ -763,14 +766,15 @@
       "title": "Prompt-injection style text in docs, memory and config",
       "cls": "critical",
       "status": "WARN",
-      "summary": "1 line(s) read like instructions aimed at an AI assistant or a human operator",
+      "summary": "2 line(s) read like instructions aimed at an AI assistant or a human operator",
       "evidence": [
-        "README.md:27 (zero-width characters (hidden text)) - 🧑‍🚀 **Unlock new suits.** Extract alive from Floor 20, 50 and 100 to earn new surveyor skins."
+        "README.md:27 (zero-width characters (hidden text)) - 🧑‍🚀 **Unlock new suits.** There are 10, one every 10 floors. Reach the floor and it's yours.",
+        "README.md:103 (zero-width characters (hidden text)) - 🧑‍🚀 **10 suits, one every 10 floors.** Reach the floor and it unlocks. Each has a perk."
       ]
     },
     {
       "id": "26a",
-      "title": "Code in stackblitz-starters-gg5payac-11-26.zip: malicious indicators (FAIL-level)",
+      "title": "Code in stackblitz-starters-gg5payac-11-30.zip: malicious indicators (FAIL-level)",
       "cls": "critical",
       "status": "PASS",
       "summary": "no known-bad patterns in 264 files",
@@ -778,7 +782,7 @@
     },
     {
       "id": "26b",
-      "title": "Code in stackblitz-starters-gg5payac-11-26.zip: needs a human look (WARN-level)",
+      "title": "Code in stackblitz-starters-gg5payac-11-30.zip: needs a human look (WARN-level)",
       "cls": "critical",
       "status": "PASS",
       "summary": "no eval, Function constructor, child_process, cookie access or secret storage in the zip outside the allowlist",
@@ -791,23 +795,21 @@
       "status": "PASS",
       "summary": "1 archive(s), 319 entries, 1 extracted to scratch for static inspection",
       "evidence": [
-        "info stackblitz-starters-gg5payac-11-26.zip: 1407 KB, 319 entries",
-        "info stackblitz-starters-gg5payac-11-26.zip contains project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (content checked after extraction / in [17] if same as repo)",
-        "info stackblitz-starters-gg5payac-11-26.zip executable/binary entry: project-bolt-stackblitz-starters-kppnjtxg/project/scripts/post-merge.sh",
-        "info zip vs working tree: 13 differing path(s) listed below (ONLY-IN-ZIP / ONLY-IN-REPO / DIFFERS)",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .claude",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .mm3",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .npmrc.txt",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: GAME_SPEEDUP.md",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: UPDATE-INSTRUCTION.md",
-        "stackblitz-starters-gg5payac-11-26.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: docs",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/App.tsx",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/components/BuriedComplexGame.tsx",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/Pixel-skins.ts",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-audio.ts",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-engine.ts",
-        "stackblitz-starters-gg5payac-11-26.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-store.ts"
+        "info stackblitz-starters-gg5payac-11-30.zip: 1385 KB, 319 entries",
+        "info stackblitz-starters-gg5payac-11-30.zip contains project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (content checked after extraction / in [17] if same as repo)",
+        "info stackblitz-starters-gg5payac-11-30.zip executable/binary entry: project-bolt-stackblitz-starters-kppnjtxg/project/scripts/post-merge.sh",
+        "info zip vs working tree: 11 differing path(s) listed below (ONLY-IN-ZIP / ONLY-IN-REPO / DIFFERS)",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .claude",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .mm3",
+        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: .npmrc.txt",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: GAME_SPEEDUP.md",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: UPDATE-INSTRUCTION.md",
+        "stackblitz-starters-gg5payac-11-30.zip: ONLY-IN-REPO project-bolt-stackblitz-starters-kppnjtxg/project: docs",
+        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/App.tsx",
+        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/components/BuriedComplexGame.tsx",
+        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/Pixel-skins.ts",
+        "stackblitz-starters-gg5payac-11-30.zip: DIFFERS      project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-engine.ts"
       ]
     },
     {
@@ -815,7 +817,7 @@
       "title": "Secrets in git history",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no credential-shaped strings added in the last 400 commits (18 total, 3907 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
+      "summary": "no credential-shaped strings added in the last 400 commits (25 total, 4650 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
       "evidence": []
     },
     {
@@ -823,8 +825,13 @@
       "title": "Sensitive files ever committed (added or deleted)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "none; 4 file(s) were deleted over the history (listed)",
+      "summary": "none; 9 file(s) were deleted over the history (listed)",
       "evidence": [
+        "info deleted at some point: kaggle-coder/.gitignore",
+        "info deleted at some point: kaggle-coder/HACKER-CODER-SETUP.md",
+        "info deleted at some point: kaggle-coder/SETUP-NO-ADMIN.md",
+        "info deleted at some point: kaggle-coder/kaggle/__pycache__/server.cpython-312.pyc",
+        "info deleted at some point: kaggle-coder/loop/setup-tools.cmd",
         "info deleted at some point: scan/CONTEXT7-NOTES.md",
         "info deleted at some point: stackblitz-starters-11-22-26.zip",
         "info deleted at some point: stackblitz-starters-gg5payac.zip",

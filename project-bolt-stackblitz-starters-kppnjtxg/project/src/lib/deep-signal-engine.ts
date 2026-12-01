@@ -351,22 +351,22 @@ export const BOSS_ROSTER: BossSpec[] = [
   {
     archetype: "vanguard-70",
     floor: 70,
-    name: "COMMANDER KRELL",
-    title: "BARRACKS MARSHAL",
-    abilityLabel: "PHALANX VOLLEY",
-    primaryColor: "#3b8c73",
-    secondaryColor: "#174a3a",
-    glowColor: "#9ee6cf",
+    name: "DUMMY'S REVENGE",
+    title: "MUTATED BURLAP COLOSSUS",
+    abilityLabel: "DEMO-DRONE SWARM",
+    primaryColor: "#d9a066",
+    secondaryColor: "#6e4219",
+    glowColor: "#fff3e0",
   },
   {
     archetype: "smelter-80",
     floor: 80,
-    name: "FORGE OVERSEER",
-    title: "CRUCIBLE WARDEN",
-    abilityLabel: "SLAG ERUPTION",
-    primaryColor: "#d4941c",
-    secondaryColor: "#6e4706",
-    glowColor: "#ffe082",
+    name: "BURROWER LEVIATHAN",
+    title: "AEGIS REFINERY APEX",
+    abilityLabel: "HOMONCULUS ERUPTION",
+    primaryColor: "#78909c",
+    secondaryColor: "#37474f",
+    glowColor: "#cfd8dc",
   },
   {
     archetype: "armory-90",
@@ -405,15 +405,36 @@ export function getBossSpecForFloor(floor: number): BossSpec {
     return {
       archetype: "overdrive-apex",
       floor,
-      name: `OVERDRIVE APEX-${cycle}`,
-      title: "HARMONIC SINGULARITY",
-      abilityLabel: "CARRIER BARRAGE",
-      primaryColor: "#ffcf33",
-      secondaryColor: "#996a08",
-      glowColor: "#fffbe0",
+      name: `APEX ANOMALY-${cycle}`,
+      title: "4TH-DIMENSIONAL ENTITY",
+      abilityLabel: "DIMENSIONAL IMITATION",
+      primaryColor: "#ff2bd6",
+      secondaryColor: "#4a0e4e",
+      glowColor: "#ff80ea",
     };
   }
   return BOSS_ROSTER[Math.max(0, Math.min(BOSS_ROSTER.length - 1, Math.floor((floor - 1) / 10)))]!;
+}
+
+export function getBossMaxHpForFloor(floor: number): number {
+  const table: Record<number, number> = {
+    10: 650,
+    20: 1450,
+    30: 2600,
+    40: 4200,
+    50: 6400,
+    60: 9200,
+    70: 12800,
+    80: 17200,
+    90: 22500,
+    100: 30000,
+  };
+  if (table[floor]) return table[floor]!;
+  if (floor > 100) {
+    const extraTiers = Math.max(0, Math.floor((floor - 110) / 10));
+    return Math.round(38000 * Math.pow(1.26, extraTiers));
+  }
+  return Math.round(650 * Math.pow(1.24, Math.floor(floor / 10)));
 }
 
 export type EnemyClassId =
@@ -424,72 +445,110 @@ export type EnemyClassId =
   | "phaser"
   | "flyer"
   | "bandit"
+  | "burrower"
+  | "demodrone"
   | "boss";
 
 export type EnemyLoreEntry = {
   id: EnemyClassId;
   title: string;
+  role: string;
   weapon: WeaponArchetype;
   abilityName: string;
   lore: string;
+  combatIntel: string;
 };
 
 export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = {
   dummy: {
     id: "dummy",
     title: "Training Dummy",
+    role: "Courtyard Gatekeeper",
     weapon: "Sword",
-    abilityName: "Kinetic Blink Pad",
-    lore: "A couple of sewn-together burlap sacks filled with cotton. Practice your moves on it before entering the cave!",
+    abilityName: "3-Rep Combat Trial",
+    lore: "A couple of sewn-together burlap sacks filled with cotton standing outside the sealed lab doors. Skeptical of every Surveyor who approaches.",
+    combatIntel: "Requires 3 Left-Click slashes, 3 Hold-Left-Click 0.9s Charge Cleaves, 3 Space Dashes, and 3 Right-Click Shield Blocks before unlocking the lab doors.",
   },
   stalker: {
     id: "stalker",
     title: "Husk Stalker",
+    role: "Melee Enemy",
     weapon: "Sword",
     abilityName: "Relentless Slash",
-    lore: "Once guards for the complex, they mutated and fused to their suits when the first pulse went out.",
+    lore: "The most common enemy in the Complex. They wield swords and attack with great ferocity. You must be careful, because just a couple hits can be lethal.",
+    combatIntel: "Chases aggressively on foot and swings a crimson sword in a wide close-range arc. Guard or dash right as the blade raises.",
   },
   brute: {
     id: "brute",
     title: "Husk Brute",
-    weapon: "Broadsword",
-    abilityName: "Armored Cannon Slam",
-    lore: "These were guards experimented upon and turned into mindless super-soldiers. The Signal only made them angrier.",
+    role: "Armored Sword & Shield Enemy",
+    weapon: "Plasma Cleaver",
+    abilityName: "Shield Advance & Stab",
+    lore: "These heavily armored husks were once the workers and guards of the Complex. Once the Signal took effect, their uniforms fused to their bodies as armor, making them much harder to eliminate.",
+    combatIntel: "Advances behind a pink energy shield that reduces frontal damage, then thrusts its magenta blade forward to stab.",
   },
   archer: {
     id: "archer",
     title: "Husk Archer",
+    role: "Ranged Enemy",
     weapon: "Rapier",
     abilityName: "Evasive Arrow Volley",
-    lore: "Mutant bowmen that can’t use melee attacks. They run away when you get close.",
+    lore: "These agile husks use bows and arrows to strike targets from afar. They aren’t much for melee combat, so they will often try to flee if approached.",
+    combatIntel: "Draws its bow to fire high-speed green arrows from afar and sprints away whenever you close the distance.",
   },
   phaser: {
     id: "phaser",
     title: "Husk Phaser",
+    role: "Teleporting Melee Enemy",
     weapon: "Plasma Cleaver",
     abilityName: "Laser-Aimed Dimension Blink",
-    lore: "Imbued by the Signal with dimension-warping abilities, these former scientists can now teleport. They project a laser before they do.",
+    lore: "Scientists who worked in the Quantum Testing Area, they were mutated by an anomalous machine and given the ability to teleport over short distances.",
+    combatIntel: "Projects a magenta phase-beam and blinks directly behind your position before unleashing a quick plasma-sword slash.",
   },
   flyer: {
     id: "flyer",
     title: "Mutant Flyer",
+    role: "Flying Melee Enemy",
     weapon: "Rapier",
-    abilityName: "Aerial Dive-Bomb",
-    lore: "Science experiments gone wrong, they escaped the lab when the Husks broke them out. They dive-bomb their prey.",
+    abilityName: "Coolant Perch & Dive-Bomb",
+    lore: "These hideous mutants are mutated bats that lived near the Complex when the Signal went off. They prefer to roost in high places and swoop down at enemies.",
+    combatIntel: "Perches atop blue coolant towers until you walk near, then dive-bombs and stays stunned on the ground for 1.0s before taking off again.",
   },
   bandit: {
     id: "bandit",
     title: "Husk Bandit",
+    role: "Non-Lethal Stealing Enemy",
     weapon: "Sword",
     abilityName: "Timed Loot Snatch",
-    lore: "Once intruders to the complex, they became strange goblin-like beings after being mutated by the Signal. They steal anything shiny and vanish if not caught in time.",
+    lore: "The Signal corrupted these workers’ minds so much that they feel a compulsion to hoard whatever shiny objects they see, which happens to be your coins and gems. They’re weak, however, and unable to attack.",
+    combatIntel: "Deals zero damage—rushes in to snatch your gold and Sapphire Gems, then flees. Slay it before it escapes to reclaim everything!",
+  },
+  burrower: {
+    id: "burrower",
+    title: "Mutant Burrower",
+    role: "Waved Melee Enemy",
+    weapon: "Sword",
+    abilityName: "Subterranean Ambush Wave",
+    lore: "Illegally created homonculi the BTC created to mine Aegis for them. They wait underground until everyone else is gone.",
+    combatIntel: "Remains hidden beneath the floor until all other enemies in the room are defeated, then erupts in a fast pickaxe ambush wave.",
+  },
+  demodrone: {
+    id: "demodrone",
+    title: "Demo-Drone",
+    role: "Explosive Enemy",
+    weapon: "Sword",
+    abilityName: "5.0s Detonation Fuse",
+    lore: "Literal walking bombs, these were the first war machines developed by the BTC. Their main goal is to blow up.",
+    combatIntel: "Sprints straight toward you with a lit fuse and detonates in a heavy blast 5 seconds after spawning—dash clear before the fuse hits zero!",
   },
   boss: {
     id: "boss",
     title: "Sector Guardian / Sovereign",
+    role: "Sector Guardian",
     weapon: "Executioner",
     abilityName: "Signature Sector Overload",
     lore: "Anchors of the subterranean broadcast. Each Guardian locks a regional relay frequency until shattered.",
+    combatIntel: "Each Sector Guardian commands unique mechanics, massive escalating HP, and high-tier gear caches.",
   },
 };
 
@@ -507,9 +566,9 @@ export const SIGNAL_TAPES_DB: SignalTape[] = [
   { id: "tape-40", floorFound: 40, title: "TAPE 04 // ARCHIVIST NULL (F40)", transcript: "Once a regular scientist for BTC, after the signal went out he became Archivist Null, the keeper of the archives." },
   { id: "tape-50", floorFound: 50, title: "TAPE 05 // CRYO SENTINEL (F50)", transcript: "Once head engineer for the BTC, she was in charge of the coolant flow throughout the complex. Equipped with a cold-resistant riot suit, she can withstand freezing temperatures. Even so, she couldn't resist the Signal." },
   { id: "tape-60", floorFound: 60, title: "TAPE 06 // THERMAL TITAN (F60)", transcript: "He once worked as a stoker and was strong enough to toss large chunks of coal for hours at a time, until he met the Signal, which turned him into a bloodthirsty monster." },
-  { id: "tape-70", floorFound: 70, title: "TAPE 07 // BARRACKS GARRISON (F70)", transcript: "The security barracks sealed themselves from the inside on Day 3. Only heavy armor plate remains standing in the dark." },
-  { id: "tape-80", floorFound: 80, title: "TAPE 08 // DEEP REFINERY (F80)", transcript: "At 1,600 meters depth, the bedrock itself acts like a tuning fork. The smelters kept pouring molten alloy long after the crew stopped speaking." },
-  { id: "tape-90", floorFound: 90, title: "TAPE 09 // ARMORY THRESHOLD (F90)", transcript: "Ten floors remain. Beyond the Armory vault lies the Grand Hall and the origin carrier wave." },
+  { id: "tape-70", floorFound: 70, title: "TAPE 07 // DUMMY'S REVENGE (F70)", transcript: "I…I didn’t know this could happen. Let me check my notes…yeah, I’ve got nothing on this guy. Sorry." },
+  { id: "tape-80", floorFound: 80, title: "TAPE 08 // BURROWER LEVIATHAN (F80)", transcript: "A massive mutant created by the Signal—a fusion of 3 Mutant Burrowers in the Aegis Refinery shafts. You’ll need more than an iron pickaxe to take this guy down." },
+  { id: "tape-90", floorFound: 90, title: "TAPE 09 // AEGIS PRIME (F90)", transcript: "The ultimate security system, Aegis Prime is a prototype Warden unit made with Aegis. Equipped with Protocol M1-N0-74UR, it rams into enemies with blinding speed." },
   { id: "tape-100", floorFound: 100, title: "TAPE 10 // THE SIGNAL SOVEREIGN (F100)", transcript: "He is the owner of the Bright Tomorrows Company, which made the facility—until he found something deep in the cave. It made him go mad. Now he’s just a being of pure energy." },
 ];
 
@@ -614,7 +673,19 @@ export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy
 export type CombatPopup = { id: number; x: number; y: number; text: string; color: string; lifeMs: number };
 export type VisualParticle = { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; color: string; lifeMs: number; maxLifeMs: number };
 export type BossEvent = { bossFloor: number; bossName: string; bossTitle: string; abilityLabel: string; subtitle: string; unlockedLink: number; bossSpec: BossSpec; loreTape: SignalTape | null; timestamp: number };
-export type RunStatus = "title" | "training" | "entering-cave" | "briefing" | "playing" | "boss-lore" | "floor-clear" | "shop" | "victory-ending" | "escaped" | "defeated";
+export type RunStatus =
+  | "title"
+  | "entering-cave"
+  | "training"
+  | "boss-intro"
+  | "playing"
+  | "boss-dying"
+  | "boss-lore"
+  | "floor-clear"
+  | "shop"
+  | "victory-ending"
+  | "escaped"
+  | "defeated";
 export type TutorialStep = 1 | 2 | 3 | 4;
 export type PlayerInput = { moveX: number; moveY: number; lookX: number; lookY: number; attack: boolean; guard: boolean; dodge: boolean; interact: boolean };
 
@@ -648,7 +719,8 @@ export type Enemy = {
     | "cross-beam"
     | "lava-shot"
     | "sovereign-barrage"
-    | "starburst";
+    | "starburst"
+    | "aegis-charge";
   aimTargetX: number;
   aimTargetY: number;
   diveStartX: number;
@@ -668,6 +740,10 @@ export type Enemy = {
   spawnTimerMs: number;
   barrageRemainingMs: number;
   barrageShotTimerMs: number;
+  fuseMs: number;
+  burrowed: boolean;
+  chargeDirX: number;
+  chargeDirY: number;
 };
 
 export type LootPickup = {
@@ -689,6 +765,14 @@ export type DeepSignalRun = {
   roomIndex: number;
   startFloor: number;
   tutorialStep: TutorialStep;
+  tutorialReps: number;
+  dummySpeech: string;
+  dummySpeechFadeMs: number;
+  dummyGone: boolean;
+  doorOpenProgress: number;
+  doorSlamFlashMs: number;
+  cutsceneTimerMs: number;
+  dyingBoss: { spec: BossSpec; x: number; y: number; facing: 1 | -1; progress: number } | null;
   currentRoom: RoomDefinition;
   overdriveMode: boolean;
   profile: SurveyorProfile;
@@ -831,16 +915,13 @@ export function makeGear(floor: number, forcedSlot?: GearSlot, forcedRarity?: Ge
 function generateTrainingRoom(): RoomDefinition {
   const biome = getBiomeForFloor(0);
   return {
-    name: "SECTOR 0 · OUTSIDE WAREHOUSE",
+    name: "SECTOR 0 · OUTSIDE FACILITY COURTYARD",
     biome,
-    signalNote: "Complete 4 combat drills on the Training Dummy before entering the subterranean cave.",
-    blockers: [
-      { x: 185, y: 82, width: 56, height: 34, shape: "relay-console" },
-      { x: 185, y: 295, width: 56, height: 34, shape: "relay-console" },
-    ],
+    signalNote: "Prove your combat skills to the Training Dummy to unlock the laboratory doors.",
+    blockers: [],
     props: [
-      { id: 9001, x: 520, y: 92, radius: 13, kind: "crate", health: 20, maxHealth: 20, broken: false },
-      { id: 9002, x: 520, y: 318, radius: 13, kind: "crate", health: 20, maxHealth: 20, broken: false },
+      { id: 9001, x: 240, y: 92, radius: 13, kind: "crate", health: 20, maxHealth: 20, broken: false },
+      { id: 9002, x: 240, y: 318, radius: 13, kind: "crate", health: 20, maxHealth: 20, broken: false },
     ],
     isBossFloor: false,
     isFinalBoss: false,
@@ -888,7 +969,7 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
 
   const props: BreakableProp[] = [];
   const propCount = isBossFloor ? 3 : 4 + (floor % 3);
-  const propKinds: BreakablePropKind[] = floor >= 41 && floor <= 50 ? ["pipe-tree", "canister", "crystal", "pipe-tree"] : ["crate", "canister", "crystal"];
+  const propKinds: BreakablePropKind[] = floor >= 21 && floor <= 50 ? ["pipe-tree", "canister", "crystal", "pipe-tree"] : ["crate", "canister", "crystal"];
   for (let p = 0; p < propCount; p++) {
     const kind = propKinds.at((floor + p) % propKinds.length)!;
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -964,15 +1045,21 @@ function pickEnemyClassForFloor(floor: number, index: number): EnemyClassId {
     const pool: EnemyClassId[] = ["stalker", "archer", "brute", "phaser"];
     return pool.at((floor * 3 + index) % pool.length)!;
   }
-  const pool: EnemyClassId[] = ["stalker", "archer", "brute", "phaser", "flyer"];
+  if (floor <= 60) {
+    const pool: EnemyClassId[] = ["stalker", "archer", "brute", "phaser", "flyer"];
+    return pool.at((floor * 3 + index) % pool.length)!;
+  }
+  const pool: EnemyClassId[] = ["stalker", "archer", "brute", "phaser", "flyer", "demodrone"];
   return pool.at((floor * 3 + index) % pool.length)!;
 }
 
 function weaponForEnemyClass(kind: EnemyClassId): WeaponArchetype {
   switch (kind) {
     case "dummy":
-    case "stalker": return "Sword";
-    case "brute": return "Broadsword";
+    case "stalker":
+    case "burrower":
+    case "demodrone": return "Sword";
+    case "brute": return "Plasma Cleaver";
     case "archer": return "Rapier";
     case "phaser": return "Plasma Cleaver";
     case "flyer": return "Rapier";
@@ -983,27 +1070,39 @@ function weaponForEnemyClass(kind: EnemyClassId): WeaponArchetype {
 
 const FLANK_SLOTS = Array.of(0, -0.95, 0.95, -1.75, 1.75, 2.5, -2.5, 3.14);
 
-function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: number, y: number, index = 0): Enemy {
+function getEarlyDamageFactor(floor: number): number {
+  if (floor <= 20) return 0.85;
+  if (floor <= 50) return 0.85 + ((floor - 20) / 30) * 0.25;
+  return 1.1 + (floor - 50) * 0.022;
+}
+
+function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: number, y: number, index = 0, burrowed = false): Enemy {
   const standardScale = 1 + (floor - 1) * 0.16;
   const baseHp =
     kind === "dummy" ? 9999 :
-    kind === "brute" ? 78 :
-    kind === "phaser" ? 52 :
+    kind === "brute" ? 86 :
+    kind === "phaser" ? 54 :
     kind === "archer" ? 44 :
     kind === "flyer" ? 42 :
+    kind === "burrower" ? 52 :
+    kind === "demodrone" ? 36 :
     kind === "bandit" ? 48 : 44;
   const hp = kind === "dummy" ? 9999 : Math.round(baseHp * standardScale);
   const baseSpeed =
     kind === "dummy" ? 0 :
     kind === "bandit" ? 132 :
+    kind === "demodrone" ? 128 :
+    kind === "burrower" ? 122 :
     kind === "flyer" ? 118 :
     kind === "archer" ? 96 :
     kind === "phaser" ? 92 :
-    kind === "brute" ? 70 : 102;
+    kind === "brute" ? 72 : 102;
   const baseDamage =
     kind === "dummy" ? 6 :
+    kind === "demodrone" ? 28 :
     kind === "brute" ? 20 :
     kind === "phaser" ? 16 :
+    kind === "burrower" ? 15 :
     kind === "archer" ? 14 :
     kind === "flyer" ? 15 :
     kind === "bandit" ? 0 : 13;
@@ -1017,8 +1116,8 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     z: kind === "flyer" ? 36 : 0,
     health: hp,
     maxHealth: hp,
-    speed: kind === "dummy" ? 0 : Math.min(176, baseSpeed + floor * 0.4),
-    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * 0.055)),
+    speed: kind === "dummy" ? 0 : Math.min(182, baseSpeed + floor * 0.4),
+    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * 0.055) * getEarlyDamageFactor(floor)),
     flankAngle: FLANK_SLOTS.at(index % FLANK_SLOTS.length) ?? 0,
     windupMs: 0,
     maxWindupMs: kind === "brute" ? 560 : 420,
@@ -1045,20 +1144,22 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     spawnTimerMs: 0,
     barrageRemainingMs: 0,
     barrageShotTimerMs: 0,
+    fuseMs: kind === "demodrone" ? 5000 : 0,
+    burrowed,
+    chargeDirX: -1,
+    chargeDirY: 0,
   };
 }
 
 function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] {
   const floor = roomIndex + 1;
-  const bossScale = 1 + (floor - 1) * 0.24;
   const enemies: Enemy[] = [];
 
   if (room.isBossFloor) {
     const spec = room.bossSpec ?? getBossSpecForFloor(floor);
-    const baseBossHp = room.isFinalBoss ? 780 : 240;
-    const bossHp = Math.round(baseBossHp * bossScale);
+    const bossHp = getBossMaxHpForFloor(floor);
     const bossPos = findClearEnemySpawn(room, 24, WORLD_WIDTH - 220, WORLD_WIDTH - 135, WORLD_HEIGHT / 2);
-    const isMatriarch = spec.archetype === "matriarch-30";
+    const isPassiveSummoner = spec.archetype === "matriarch-30" || spec.archetype === "vanguard-70";
 
     enemies.push({
       id: floor * 1000 + 1,
@@ -1070,12 +1171,12 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
       z: 0,
       health: bossHp,
       maxHealth: bossHp,
-      speed: isMatriarch ? 62 : Math.min(132, 74 + floor * 0.4),
-      damage: isMatriarch ? 0 : Math.round((room.isFinalBoss ? 36 : 24) * (1 + (floor - 1) * 0.06)),
+      speed: spec.archetype === "vanguard-70" ? 0 : spec.archetype === "matriarch-30" ? 62 : Math.min(138, 76 + floor * 0.4),
+      damage: isPassiveSummoner ? 0 : Math.round((room.isFinalBoss ? 36 : 24) * (1 + (floor - 1) * 0.06) * getEarlyDamageFactor(floor)),
       flankAngle: 0,
       windupMs: 0,
       maxWindupMs: 560,
-      abilityCooldownMs: 2100,
+      abilityCooldownMs: 2000,
       specialWindupMs: 0,
       maxSpecialWindupMs: 680,
       specialType: "none",
@@ -1095,15 +1196,19 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
       groundedVulnerableMs: 0,
       perchX: bossPos.x,
       perchY: bossPos.y,
-      spawnTimerMs: 3000,
+      spawnTimerMs: spec.archetype === "vanguard-70" ? 2000 : 3000,
       barrageRemainingMs: 0,
       barrageShotTimerMs: 0,
+      fuseMs: 0,
+      burrowed: false,
+      chargeDirX: -1,
+      chargeDirY: 0,
     });
   }
 
   const pipeTrees = room.props.filter((p) => p.kind === "pipe-tree" && !p.broken);
   const mobCount = room.isBossFloor
-    ? (room.bossSpec?.archetype === "matriarch-30" ? 0 : Math.min(4, 1 + Math.floor(floor / 25)))
+    ? (room.bossSpec?.archetype === "matriarch-30" || room.bossSpec?.archetype === "vanguard-70" ? 0 : Math.min(4, 1 + Math.floor(floor / 25)))
     : Math.min(11, 3 + Math.floor(floor / 4));
 
   for (let i = 0; i < mobCount; i++) {
@@ -1115,6 +1220,14 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
       spawn = { x: tree.x, y: tree.y };
     }
     enemies.push(makeEnemyEntity(floor, floor * 1000 + i + 10, kind, spawn.x, spawn.y, i));
+  }
+
+  if (!room.isBossFloor && floor >= 71) {
+    const burrowCount = 2 + (floor % 2);
+    for (let b = 0; b < burrowCount; b++) {
+      const bSpot = findClearEnemySpawn(room, 12, 260, WORLD_WIDTH - 95);
+      enemies.push(makeEnemyEntity(floor, floor * 1000 + 70 + b, "burrower", bSpot.x, bSpot.y, b, true));
+    }
   }
 
   if (!room.isBossFloor && Math.random() < 0.28) {
@@ -1152,8 +1265,8 @@ export function computePlayerMaxStats(level: number, stats: SurveyorStats, equip
     bonusAgi += eff.agility;
   }
   const skin = activeSkinId ? getSkinTheme(activeSkinId) : null;
-  const baseHp = 115 + (level - 1) * 8 + stats.healthPoints * 14 + bonusHp;
-  const baseAtk = 15 + (level - 1) * 2 + stats.damagePoints * 5 + bonusAtk;
+  const baseHp = 180 + (level - 1) * 14 + stats.healthPoints * 22 + bonusHp;
+  const baseAtk = 16 + (level - 1) * 2 + stats.damagePoints * 5 + bonusAtk;
   return {
     maxHealth: Math.round(baseHp * (1 + (skin?.healthPct ?? 0))),
     maxStamina: 65 + stats.agilityPoints * 5 + Math.round(bonusStamina * 0.25) + (skin?.staminaBonus ?? 0),
@@ -1202,7 +1315,6 @@ function generateDiamondShopOffers(floor: number): ShopOffer[] {
     { id: "shop-gear-featured", kind: "gear", label: `${featuredItem.name} (${featuredItem.rarity})`, description: `Tier ${featuredItem.power} ${featuredItem.slot.toUpperCase()} · Stackable for Fusion.`, diamondCost: featuredItem.rarity === "Legendary" ? 14 : 9, item: featuredItem, purchased: false },
   ];
 }
-
 export function createDeepSignalRun(profile: SurveyorProfile = createDefaultSurveyorProfile(), startFloor = 1, initialStatus: RunStatus = "title"): DeepSignalRun {
   const validStart = profile.unlockedSignalLinks.includes(startFloor) ? startFloor : 1;
   const roomIndex = Math.max(0, validStart - 1);
@@ -1212,6 +1324,14 @@ export function createDeepSignalRun(profile: SurveyorProfile = createDefaultSurv
     roomIndex,
     startFloor: validStart,
     tutorialStep: 1,
+    tutorialReps: 0,
+    dummySpeech: "",
+    dummySpeechFadeMs: 0,
+    dummyGone: false,
+    doorOpenProgress: 0,
+    doorSlamFlashMs: 0,
+    cutsceneTimerMs: 0,
+    dyingBoss: null,
     currentRoom: firstRoom,
     overdriveMode: false,
     profile,
@@ -1240,7 +1360,7 @@ export function createDeepSignalRun(profile: SurveyorProfile = createDefaultSurv
     lastBossEvent: null,
     pendingBossLore: null,
     lastAscensionResult: null,
-    message: "Press START DESCENT to enter the subterranean complex.",
+    message: "Press PLAY to enter the subterranean complex.",
     attackWasDown: false,
     dodgeWasDown: false,
     interactWasDown: false,
@@ -1251,27 +1371,81 @@ export function startDeepSignalRun(state: DeepSignalRun, requestedFloor?: number
   const chosenFloor = requestedFloor && state.profile.unlockedSignalLinks.includes(requestedFloor) ? requestedFloor : state.startFloor;
   if (chosenFloor === 1 && !state.profile.introWatched) {
     const trainingRoom = generateTrainingRoom();
-    const dummy = makeEnemyEntity(0, 99999, "dummy", 460, WORLD_HEIGHT / 2, 0);
+    const dummy = makeEnemyEntity(0, 99999, "dummy", 465, WORLD_HEIGHT / 2, 0);
     return {
-      ...createDeepSignalRun(state.profile, 1, "training"),
-      status: "training",
+      ...createDeepSignalRun(state.profile, 1, "entering-cave"),
+      status: "entering-cave",
+      cutsceneTimerMs: 4200,
       tutorialStep: 1,
+      tutorialReps: 0,
+      dummySpeech: "HA! YOU THINK YOU CAN SURVIVE DOWN THERE? PROVE IT—LEFT-CLICK TO SLASH ME (0/3)!",
+      dummySpeechFadeMs: 0,
+      dummyGone: false,
+      doorOpenProgress: 0,
       currentRoom: trainingRoom,
       enemies: [dummy],
-      message: "DRILL 1/4: Walk up and SLASH the Training Dummy [Click / J]!",
+      message: "APPROACHING BRIGHT TOMORROWS COMPANY OUTPOST...",
     };
   }
   const updatedProfile: SurveyorProfile = { ...state.profile, lastBattledFloor: chosenFloor };
   const fresh = createDeepSignalRun(updatedProfile, chosenFloor, "playing");
-  return { ...fresh, message: "FLOOR " + String(chosenFloor).padStart(2, "0") + " · " + fresh.currentRoom.biome.name };
+  const isBoss = chosenFloor % 10 === 0 && fresh.currentRoom.bossSpec;
+  return {
+    ...fresh,
+    status: isBoss ? "boss-intro" : "playing",
+    cutsceneTimerMs: isBoss ? 2200 : 0,
+    message: "FLOOR " + String(chosenFloor).padStart(2, "0") + " · " + fresh.currentRoom.biome.name,
+  };
 }
 
 export function skipTrainingTutorial(state: DeepSignalRun): DeepSignalRun {
   const updatedProfile: SurveyorProfile = { ...state.profile, introWatched: true, lastBattledFloor: 1 };
   const fresh = createDeepSignalRun(updatedProfile, 1, "playing");
-  return { ...fresh, message: "FLOOR 01 · " + fresh.currentRoom.biome.name };
+  return { ...fresh, doorSlamFlashMs: 900, message: "BULKHEAD SEALED BEHIND YOU · FLOOR 01" };
 }
 
+export function advanceCutscene(state: DeepSignalRun, dtMs: number): DeepSignalRun {
+  if (state.status === "entering-cave") {
+    const nextTimer = state.cutsceneTimerMs - dtMs;
+    if (nextTimer <= 0) {
+      return {
+        ...state,
+        status: "training",
+        cutsceneTimerMs: 0,
+        message: "OUTSIDE COURTYARD · PROVE YOUR SKILL TO THE TRAINING DUMMY",
+      };
+    }
+    return { ...state, cutsceneTimerMs: nextTimer };
+  }
+  if (state.status === "boss-intro") {
+    const nextTimer = state.cutsceneTimerMs - dtMs;
+    if (nextTimer <= 0) {
+      return { ...state, status: "playing", cutsceneTimerMs: 0 };
+    }
+    return { ...state, cutsceneTimerMs: nextTimer };
+  }
+  if (state.status === "boss-dying" && state.dyingBoss) {
+    const nextProgress = state.dyingBoss.progress + dtMs / 1750;
+    const particles = [...state.particles];
+    if (Math.random() < 0.75) {
+      spawnHitSparks(particles, state.dyingBoss.x + (Math.random() - 0.5) * 36, state.dyingBoss.y - 24 * (1 - Math.min(1, nextProgress)), state.dyingBoss.spec.glowColor, 3, 75);
+    }
+    if (nextProgress >= 1) {
+      return {
+        ...state,
+        status: "boss-lore",
+        dyingBoss: null,
+        particles,
+      };
+    }
+    return {
+      ...state,
+      dyingBoss: { ...state.dyingBoss, progress: nextProgress },
+      particles,
+    };
+  }
+  return state;
+}
 function moveCharacter(x: number, y: number, dx: number, dy: number, room: RoomDefinition, radius = PLAYER_RADIUS, ignoreBlockers = false) {
   let nextX = clamp(x + dx, 28, WORLD_WIDTH - 28);
   if (!ignoreBlockers && collidesWithBlocker(nextX, y, room, radius)) nextX = x;
@@ -1280,53 +1454,11 @@ function moveCharacter(x: number, y: number, dx: number, dy: number, room: RoomD
   return { x: nextX, y: nextY };
 }
 
-// Corner-unstuck steering: blends wall-tangent slide when fleeing near arena edges/corners
-function computeCornerSafeFleeTarget(enemyX: number, enemyY: number, awayX: number, awayY: number, distance: number) {
-  let dirX = awayX;
-  let dirY = awayY;
-  const margin = 76;
-  const nearLeft = enemyX < margin;
-  const nearRight = enemyX > WORLD_WIDTH - margin;
-  const nearTop = enemyY < margin;
-  const nearBottom = enemyY > WORLD_HEIGHT - margin;
-
-  if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
-    const toCenterX = WORLD_WIDTH / 2 - enemyX;
-    const toCenterY = WORLD_HEIGHT / 2 - enemyY;
-    const perpX = -dirY;
-    const perpY = dirX;
-    const sign = perpX * toCenterX + perpY * toCenterY >= 0 ? 1 : -1;
-    dirX = perpX * sign;
-    dirY = perpY * sign;
-  } else if (nearLeft || nearRight) {
-    dirX = nearLeft ? 0.35 : -0.35;
-    dirY = Math.abs(dirY) < 0.25 ? (enemyY < WORLD_HEIGHT / 2 ? 1 : -1) : Math.sign(dirY);
-  } else if (nearTop || nearBottom) {
-    dirY = nearTop ? 0.35 : -0.35;
-    dirX = Math.abs(dirX) < 0.25 ? (enemyX < WORLD_WIDTH / 2 ? 1 : -1) : Math.sign(dirX);
-  }
-
-  const n = normalized(dirX, dirY, 1, 0);
-  return {
-    x: clamp(enemyX + n.x * distance, 40, WORLD_WIDTH - 40),
-    y: clamp(enemyY + n.y * distance, 40, WORLD_HEIGHT - 40),
-  };
-}
-
 function moveEnemyToPoint(enemy: Enemy, targetX: number, targetY: number, seconds: number, room: RoomDefinition, ignoreBlockers = false) {
   const radius = enemy.kind === "boss" ? 20 : enemy.kind === "brute" ? 14 : 11;
   const stepDist = enemy.speed * seconds;
   const baseAngle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
-  const candidateAngles = [
-    baseAngle,
-    baseAngle + enemy.strafeSign * 0.5,
-    baseAngle - enemy.strafeSign * 0.5,
-    baseAngle + enemy.strafeSign * 1.0,
-    baseAngle - enemy.strafeSign * 1.0,
-    baseAngle + enemy.strafeSign * 1.5,
-    baseAngle - enemy.strafeSign * 1.5,
-  ];
-
+  const candidateAngles = [baseAngle, baseAngle + enemy.strafeSign * 0.5, baseAngle - enemy.strafeSign * 0.5, baseAngle + enemy.strafeSign * 1.1, baseAngle - enemy.strafeSign * 1.1];
   for (let i = 0; i < candidateAngles.length; i++) {
     const angle = candidateAngles.at(i)!;
     const vx = Math.cos(angle);
@@ -1340,7 +1472,6 @@ function moveEnemyToPoint(enemy: Enemy, targetX: number, targetY: number, second
       }
     }
   }
-
   const toward = normalized(targetX - enemy.x, targetY - enemy.y, -1, 0);
   const fallback = moveCharacter(enemy.x, enemy.y, toward.x * stepDist, toward.y * stepDist, room, radius, ignoreBlockers);
   return { x: fallback.x, y: fallback.y, flipStrafe: true };
@@ -1352,7 +1483,6 @@ function getWeaponSwingSpec(weapon?: WeaponArchetype) {
     case "Broadsword": return { range: 50, coneDot: -0.05, cooldown: 330, knockback: 18, damageMult: 1.14 };
     case "Plasma Cleaver": return { range: 58, coneDot: 0.08, cooldown: 285, knockback: 15, damageMult: 1.22 };
     case "Executioner": return { range: 56, coneDot: -0.15, cooldown: 370, knockback: 22, damageMult: 1.38 };
-    case "Sword":
     default: return { range: 48, coneDot: 0.12, cooldown: 270, knockback: 13, damageMult: 1.0 };
   }
 }
@@ -1365,472 +1495,377 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
   while (xp >= xpToNext) {
     xp -= xpToNext;
     level += 1;
-        unspentStatPoints += 1;
-        xpToNext = Math.round(xpToNext * 1.22 + 25);
-      }
-      return { xp, level, xpToNext, unspentStatPoints };
-    }
-    
-    function recordDiscoveredItem(profile: SurveyorProfile, baseKey: string, count = 1): SurveyorProfile {
-      const discoveredItems = profile.discoveredItems.includes(baseKey)
-        ? profile.discoveredItems
-        : [...profile.discoveredItems, baseKey];
-      const prevCount = profile.itemFoundCount[baseKey] ?? 0;
-      return {
-        ...profile,
-        discoveredItems,
-        totalItemsFound: profile.totalItemsFound + count,
-        itemFoundCount: { ...profile.itemFoundCount, [baseKey]: prevCount + count },
-      };
-    }
-    
-    function recordEnemyKillTelemetry(
-      profile: SurveyorProfile,
-      enemyKey: string,
-      equippedWeaponKey?: string,
-    ): SurveyorProfile {
-      const prev = profile.enemyRecords[enemyKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
-      const nextRecords = {
-        ...profile.enemyRecords,
-        [enemyKey]: { ...prev, kills: prev.kills + 1 },
-      };
-      const nextItemKills = equippedWeaponKey
-        ? { ...profile.itemKillsCount, [equippedWeaponKey]: (profile.itemKillsCount[equippedWeaponKey] ?? 0) + 1 }
-        : profile.itemKillsCount;
-      return {
-        ...profile,
-        enemyRecords: nextRecords,
-        itemKillsCount: nextItemKills,
-      };
-    }
-    
-    function recordEnemyLootTelemetry(
-      profile: SurveyorProfile,
-      enemyKey: string,
-      gold: number,
-      gems: number,
-      rarity?: GearRarity,
-    ): SurveyorProfile {
-      const prev = profile.enemyRecords[enemyKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
-      const bestRarity =
-        rarity && (!prev.bestRarity || RARITY_RANK[rarity] > RARITY_RANK[prev.bestRarity])
-          ? rarity
-          : prev.bestRarity;
-      return {
-        ...profile,
-        enemyRecords: {
-          ...profile.enemyRecords,
-          [enemyKey]: {
-            ...prev,
-            goldDropped: prev.goldDropped + gold,
-            gemsDropped: prev.gemsDropped + gems,
-            bestRarity,
-          },
-        },
-      };
-    }
-    
-    function recordEnemyDeathTelemetry(profile: SurveyorProfile, killerKey: string): SurveyorProfile {
-      const prev = profile.enemyRecords[killerKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
-      return {
-        ...profile,
-        enemyRecords: {
-          ...profile.enemyRecords,
-          [killerKey]: { ...prev, deathsTo: prev.deathsTo + 1 },
-        },
-      };
-    }
-    
-    function recordDiscoveredEnemies(profile: SurveyorProfile, enemies: Enemy[]): SurveyorProfile {
-      let list = [...profile.discoveredEnemies];
-      let changed = false;
-      for (const enemy of enemies) {
-        if (enemy.kind === "dummy") continue;
-        if (!list.includes(enemy.kind)) {
-          list.push(enemy.kind);
-          changed = true;
-        }
-      }
-      return changed ? { ...profile, discoveredEnemies: list } : profile;
-    }
-    
-    function spawnHitSparks(particles: VisualParticle[], x: number, y: number, color: string, count = 6, speed = 115) {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-        const spd = speed * (0.55 + Math.random() * 0.7);
-        particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + Math.random() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
-      }
-    }
-    
-    function spawnLootBounce(pickups: LootPickup[], x: number, y: number, payload: { item?: GearItem; tapeId?: string; goldAmount?: number; diamondAmount?: number }) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 42 + Math.random() * 68;
-      pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + Math.random() * 75, ...payload });
-    }
-    
-    function findDummyTeleportSpot(currentX: number, currentY: number, playerX: number, playerY: number): { x: number; y: number } {
-      const candidates = [
-        { x: 540, y: 120 },
-        { x: 540, y: 300 },
-        { x: 340, y: 115 },
-        { x: 340, y: 305 },
-        { x: 470, y: WORLD_HEIGHT / 2 },
-      ];
-      for (const spot of candidates) {
-        if (Math.hypot(spot.x - currentX, spot.y - currentY) > 90 && Math.hypot(spot.x - playerX, spot.y - playerY) > 105) {
-          return spot;
-        }
-      }
-      return { x: 480, y: WORLD_HEIGHT / 2 };
-    }
-    
-    export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs: number): DeepSignalRun {
-      if (state.status !== "playing" && state.status !== "training") return state;
-      const isTraining = state.status === "training";
-      const deltaMs = Math.min(50, Math.max(0, dtMs));
-      let hitstopMs = Math.max(0, state.hitstopMs - deltaMs);
-      const shakeMs = Math.max(0, state.shakeMs - deltaMs);
-      let lastHitSound = state.lastHitSound;
-      let lastKillSound = state.lastKillSound;
-      let lastPickupSound = state.lastPickupSound;
-      const combatPopups = state.combatPopups.map((p) => ({ ...p, y: p.y - 0.025 * deltaMs, lifeMs: p.lifeMs - deltaMs })).filter((p) => p.lifeMs > 0);
-      const particles = state.particles
-        .map((pt) => {
-          const s = deltaMs / 1000;
-          const nz = Math.max(0, pt.z + pt.vz * s);
-          return { ...pt, x: pt.x + pt.vx * s, y: pt.y + pt.vy * s, z: nz, vz: nz > 0 ? pt.vz - 460 * s : 0, lifeMs: pt.lifeMs - deltaMs };
-        })
-        .filter((pt) => pt.lifeMs > 0);
-    
-      if (hitstopMs > 0) return { ...state, hitstopMs, shakeMs, combatPopups, particles };
-    
-      const seconds = deltaMs / 1000;
-      const floor = state.roomIndex + 1;
-      let tutorialStep = state.tutorialStep;
-      let profile = {
-        ...recordDiscoveredEnemies(state.profile, state.enemies),
-        totalTimePlayedMs: state.profile.totalTimePlayedMs + deltaMs,
-      };
-      const computed = computePlayerMaxStats(state.player.level, state.player.stats, state.equippedGear, profile.slotUpgradeLevels, profile.activeSkin);
-      const player = { ...state.player, maxHealth: computed.maxHealth, maxStamina: computed.maxStamina, health: Math.min(computed.maxHealth, state.player.health) };
-    
-      player.attackCooldownMs = Math.max(0, player.attackCooldownMs - deltaMs);
-      player.attackMs = Math.max(0, player.attackMs - deltaMs);
-      player.dodgeCooldownMs = Math.max(0, player.dodgeCooldownMs - deltaMs);
-      player.dodgeMs = Math.max(0, player.dodgeMs - deltaMs);
-      player.invulnerableMs = Math.max(0, player.invulnerableMs - deltaMs);
-    
-      const hasLook = Math.hypot(input.lookX, input.lookY) > 0.1;
-      const hasMove = Math.hypot(input.moveX, input.moveY) > 0.1;
-      if (hasLook) {
-        const dir = normalized(input.lookX, input.lookY, player.facingX, player.facingY);
-        player.facingX = dir.x;
-        player.facingY = dir.y;
-      } else if (hasMove) {
-        const dir = normalized(input.moveX, input.moveY, player.facingX, player.facingY);
-        player.facingX = dir.x;
-        player.facingY = dir.y;
-      }
-    
-      // Invincible Dash (Space): 450ms full invulnerability frames + stamina cost
-      const dodgePressed = input.dodge && !state.dodgeWasDown;
-      if (dodgePressed && player.dodgeCooldownMs <= 0 && player.stamina >= 20) {
-        const dashDir = hasMove ? normalized(input.moveX, input.moveY) : { x: player.facingX, y: player.facingY };
-        player.vx = dashDir.x * 435;
-        player.vy = dashDir.y * 435;
-        player.dodgeMs = 210;
-        player.dodgeCooldownMs = 680;
-        player.invulnerableMs = 450;
-        player.stamina = Math.max(0, player.stamina - 20);
-        spawnHitSparks(particles, player.x, player.y, "#63d2ff", 8, 95);
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: "INVINCIBLE DASH", color: "#63d2ff", lifeMs: 520 });
-        if (isTraining && tutorialStep === 3) {
-          tutorialStep = 4;
-        }
-      }
-    
-      // Shield Guard (Right-Click / Shift / K): 280ms Just-Guard parry window (100% nullified) + 75% hold block
-      const wantsGuard = input.guard && player.stamina > 3 && player.dodgeMs <= 0;
-      if (wantsGuard && !player.guarding) {
-        player.guardStartMs = Date.now();
-      }
-      player.guarding = wantsGuard;
-      if (player.guarding) {
-        player.stamina = Math.max(0, player.stamina - 10 * seconds);
-      } else {
-        player.stamina = Math.min(player.maxStamina, player.stamina + 16 * seconds);
-      }
-    
-      if (player.dodgeMs > 0) {
-        const moved = moveCharacter(player.x, player.y, player.vx * seconds, player.vy * seconds, state.currentRoom);
-        player.x = moved.x;
-        player.y = moved.y;
-      } else if (hasMove) {
-        const moveDir = normalized(input.moveX, input.moveY);
-        const guardSlow = player.guarding ? 0.62 : 1;
-        const chargeSlow = player.chargeHoldMs > 180 ? 0.78 : 1;
-        const speed = (178 + computed.moveSpeedBonus) * guardSlow * chargeSlow;
-        const moved = moveCharacter(player.x, player.y, moveDir.x * speed * seconds, moveDir.y * speed * seconds, state.currentRoom);
-        player.x = moved.x;
-        player.y = moved.y;
-      }
-    
-      // Charge Attack (Hold Left-Click / J for 0.9s -> release for 2x damage cleave)
-      let triggerSwing = false;
-      let isChargedSwing = false;
-      if (input.attack) {
-        player.chargeHoldMs = Math.min(CHARGE_FULL_MS + 400, player.chargeHoldMs + deltaMs);
-        if (!state.attackWasDown && player.attackCooldownMs <= 0) {
-          // Quick tap starts tracking; if released early it fires normal attack, if held >= 900ms it fires 2x Charge Attack
-        }
-      } else if (state.attackWasDown && player.attackCooldownMs <= 0) {
-        triggerSwing = true;
-        isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
-        player.chargeHoldMs = 0;
-      } else if (!input.attack) {
-        player.chargeHoldMs = 0;
-      }
-    
-      let enemies = state.enemies.map((e) => ({
-        ...e,
-        attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
-        abilityCooldownMs: Math.max(0, e.abilityCooldownMs - deltaMs),
-        stunMs: Math.max(0, e.stunMs - deltaMs),
-        hitFlashMs: Math.max(0, e.hitFlashMs - deltaMs),
-        groundedVulnerableMs: Math.max(0, e.groundedVulnerableMs - deltaMs),
-        stealEscapeTimerMs: e.stealEscapeTimerMs > 0 ? Math.max(0, e.stealEscapeTimerMs - deltaMs) : 0,
-      }));
-    const props = state.currentRoom.props.map((p) => ({ ...p }));
-    let rareChest = state.currentRoom.rareChest ? { ...state.currentRoom.rareChest } : null;
-    let kills = state.kills;
-    let score = state.score;
-    let damageBlocked = state.damageBlocked;
-    const pickups = [...state.pickups];
-    let carriedGold = state.carriedGold;
-    let carriedDiamonds = state.carriedDiamonds;
-    let message = state.message;
-    let lastKillerName = "Subterranean Husk";
-    const newlySpawnedEnemies: Enemy[] = [];
-    const equippedWeaponKey = state.equippedGear.weapon?.baseKey;
-  
-    if (triggerSwing && player.attackCooldownMs <= 0) {
-      const swing = getWeaponSwingSpec(state.equippedGear.weapon?.weaponType);
-      player.attackMs = isChargedSwing ? 210 : 155;
-      player.attackCooldownMs = swing.cooldown;
-      player.lastSwingCharged = isChargedSwing;
-  
-      if (isChargedSwing) {
-        spawnHitSparks(particles, player.x + player.facingX * 20, player.y + player.facingY * 20, "#ffcf56", 12, 145);
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 26, text: "2X CHARGE CLEAVE!", color: "#ffcf56", lifeMs: 650 });
-      }
-  
-      const effectiveRange = isChargedSwing ? swing.range + 16 : swing.range;
-      const effectiveCone = isChargedSwing ? -0.35 : swing.coneDot;
-  
-      for (const prop of props) {
-        if (prop.broken) continue;
-        const dx = prop.x - player.x;
-        const dy = prop.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist <= effectiveRange + prop.radius) {
-          const dir = normalized(dx, dy, player.facingX, player.facingY);
-          const dot = player.facingX * dir.x + player.facingY * dir.y;
-          if (dot >= effectiveCone - 0.25 || dist < 30) {
-            prop.health -= Math.max(10, Math.round(computed.totalAttack * (isChargedSwing ? 1.5 : 0.7)));
-            spawnHitSparks(particles, prop.x, prop.y, prop.kind === "pipe-tree" ? "#63d2ff" : prop.kind === "crystal" ? "#79f2cc" : "#f5b971", prop.kind === "pipe-tree" ? 10 : 5, 95);
-            if (prop.health <= 0) {
-              prop.broken = true;
-              player.stamina = Math.min(player.maxStamina, player.stamina + 8);
-              combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 14, text: "+8 STA", color: "#6fe3c1", lifeMs: 520 });
-              if (prop.kind === "pipe-tree") {
-                spawnHitSparks(particles, prop.x, prop.y, "#9be8ff", 18, 135);
-              }
-              if (Math.random() < 0.72) {
-                spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4) + Math.floor(Math.random() * 8)) * computed.goldMultiplier) });
-              }
-              if (Math.random() < 0.14) {
-                spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
-              }
-            }
-          }
-        }
-      }
-  
-      enemies = enemies
-        .map((enemy) => {
-          if (enemy.kind === "flyer" && enemy.z > 10) return enemy;
-          const dx = enemy.x - player.x;
-          const dy = enemy.y - player.y;
-          const dist = Math.hypot(dx, dy);
-          const reach = enemy.kind === "boss" ? effectiveRange + 14 : effectiveRange;
-          if (dist > reach) return enemy;
-          const toEnemy = normalized(dx, dy, player.facingX, player.facingY);
-          const dot = player.facingX * toEnemy.x + player.facingY * toEnemy.y;
-          if (dist > 28 && dot < effectiveCone) return enemy;
-  
-          if (enemy.kind === "dummy") {
-            const dmg = Math.max(8, Math.round(computed.totalAttack * (isChargedSwing ? 2 : 1)));
-            const nextSpot = findDummyTeleportSpot(enemy.x, enemy.y, player.x, player.y);
-            spawnHitSparks(particles, enemy.x, enemy.y, "#63d2ff", 14, 140);
-            spawnHitSparks(particles, nextSpot.x, nextSpot.y, "#ffcf56", 14, 140);
-            lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-            combatPopups.push({
-              id: nextEntityId++,
-              x: enemy.x,
-              y: enemy.y - 20,
-              text: isChargedSwing ? `2X CHARGE -${dmg}! WARP!` : `-${dmg}! WARP!`,
-              color: isChargedSwing ? "#ffcf56" : "#63d2ff",
-              lifeMs: 700,
-            });
-            if (isTraining && tutorialStep === 1) {
-              tutorialStep = 2;
-            } else if (isTraining && tutorialStep === 2 && isChargedSwing) {
-              tutorialStep = 3;
-            }
-            return { ...enemy, x: nextSpot.x, y: nextSpot.y, hitFlashMs: 160 };
-          }
-  
-          const crit = Math.random() < 0.18;
-          const bruteArmorFactor = enemy.kind === "brute" ? 0.85 : 1;
-          const chargeMult = isChargedSwing ? 2.0 : 1.0;
-          const rawDamage = computed.totalAttack * swing.damageMult * chargeMult * bruteArmorFactor * (crit ? 1.5 : 1);
-          const finalDamage = Math.max(4, Math.round(rawDamage));
-          const push = (enemy.kind === "boss" ? swing.knockback * 0.25 : swing.knockback) * (isChargedSwing ? 1.45 : 1);
-          const pushed = moveCharacter(enemy.x, enemy.y, toEnemy.x * push, toEnemy.y * push, state.currentRoom, enemy.kind === "boss" ? 20 : 12);
-          const nextHp = enemy.health - finalDamage;
-          hitstopMs = enemy.kind === "boss" ? 28 : isChargedSwing ? 24 : 16;
-          lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-          spawnHitSparks(particles, enemy.x, enemy.y, isChargedSwing || crit ? "#ffcf56" : "#ff6b6b", isChargedSwing ? 11 : 6, 140);
-          combatPopups.push({
-            id: nextEntityId++,
-            x: enemy.x,
-            y: enemy.y - 18,
-            text: (isChargedSwing ? "2X -" : crit ? "CRIT -" : "-") + finalDamage,
-            color: isChargedSwing || crit ? "#ffcf56" : "#ffffff",
-            lifeMs: 650,
-          });
-  
-          const enemyRecordKey = enemy.kind === "boss" ? `boss-${floor}` : enemy.kind;
-  
-          if (nextHp <= 0) {
-            kills += 1;
-            profile = recordEnemyKillTelemetry(profile, enemyRecordKey, equippedWeaponKey);
-            const isBoss = enemy.kind === "boss";
-            const staminaGain = isBoss ? 45 : 22;
-            player.stamina = Math.min(player.maxStamina, player.stamina + staminaGain);
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: `+${staminaGain} STA`, color: "#79f2cc", lifeMs: 620 });
-            lastKillSound = { isBoss, seq: (lastKillSound?.seq ?? 0) + 1 };
-            score += isBoss ? 650 * floor : 95 + floor * 12;
-            const leveled = addXP(player, isBoss ? 90 + floor * 16 : 24 + floor * 4);
-            player.xp = leveled.xp;
-            player.level = leveled.level;
-            player.xpToNext = leveled.xpToNext;
-            if (leveled.unspentStatPoints > 0) {
-              profile = {
-                ...profile,
-                level: leveled.level,
-                xp: leveled.xp,
-                xpToNext: leveled.xpToNext,
-                stats: {
-                  ...profile.stats,
-                  damagePoints: profile.stats.damagePoints + leveled.unspentStatPoints,
-                },
-              };
-            }
-            spawnHitSparks(particles, enemy.x, enemy.y, isBoss ? "#ffcf56" : "#79f2cc", isBoss ? 22 : 12, 165);
-  
-            if (enemy.kind === "bandit") {
-              const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
-              const returnDiamonds = enemy.stolenDiamonds + (Math.random() < 0.45 ? 1 : 0);
-              profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
-              spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
-              if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
-            } else {
-              const coinPiles = isBoss ? 5 : 1 + (Math.random() < 0.45 ? 1 : 0);
-              let droppedGoldTotal = 0;
-              for (let c = 0; c < coinPiles; c++) {
-                const gAmt = Math.round((isBoss ? 18 + floor * 3 : 7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
-                droppedGoldTotal += gAmt;
-                spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
-              }
-              let droppedGemsTotal = 0;
-              let droppedRarity: GearRarity | undefined;
-              if (isBoss) {
-                const gemCount = 2 + Math.floor(floor / 15);
-                droppedGemsTotal = gemCount;
-                for (let g = 0; g < gemCount; g++) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
-                const bossGear = makeGear(floor + 2, undefined, floor >= 20 ? "Legendary" : "Epic");
-                droppedRarity = bossGear.rarity;
-                spawnLootBounce(pickups, enemy.x, enemy.y, { item: bossGear });
-                if (Math.random() < 0.65) spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 1, undefined, "Rare") });
-              } else {
-                if (Math.random() < 0.14 + Math.min(0.12, floor * 0.002)) {
-                  droppedGemsTotal = 1;
-                  spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
-                }
-                if (Math.random() < 0.42) {
-                  const gearDrop = makeGear(floor);
-                  droppedRarity = gearDrop.rarity;
-                  spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });
-                }
-              }
-              profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, droppedGemsTotal, droppedRarity);
-            }
-            return null;
-          }
-  
-          return {
-            ...enemy,
-            x: pushed.x,
-            y: pushed.y,
-            health: nextHp,
-            hitFlashMs: 130,
-            stunMs: enemy.kind === "bandit" ? 320 : enemy.stunMs,
-            windupMs: enemy.kind === "boss" ? enemy.windupMs : 0,
-          };
-        })
-        .filter((e): e is Enemy => e !== null);
-    }
-    let projectiles = state.projectiles
-    .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
-    .filter((proj) => {
-      if (proj.lifeMs <= 0) {
-        if (proj.explosive) spawnHitSparks(particles, proj.x, proj.y, "#9dff4d", 14, 150);
-        return false;
-      }
-      if (proj.x < 22 || proj.x > WORLD_WIDTH - 22 || proj.y < 22 || proj.y > WORLD_HEIGHT - 22) {
-        if (proj.explosive) spawnHitSparks(particles, proj.x, proj.y, "#9dff4d", 14, 150);
-        return false;
-      }
-      const hitsWall = state.currentRoom.blockers.some((b) => proj.x > b.x && proj.x < b.x + b.width && proj.y > b.y && proj.y < b.y + b.height);
-      if (hitsWall) {
-        if (proj.explosive) spawnHitSparks(particles, proj.x, proj.y, "#9dff4d", 14, 150);
-        return false;
-      }
-      return true;
-    });
+    unspentStatPoints += 1;
+    xpToNext = Math.round(xpToNext * 1.22 + 25);
+  }
+  return { xp, level, xpToNext, unspentStatPoints };
+}
 
-  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - 25) / 140);
+function recordDiscoveredItem(profile: SurveyorProfile, baseKey: string, count = 1): SurveyorProfile {
+  const discoveredItems = profile.discoveredItems.includes(baseKey) ? profile.discoveredItems : [...profile.discoveredItems, baseKey];
+  return { ...profile, discoveredItems, totalItemsFound: profile.totalItemsFound + count, itemFoundCount: { ...profile.itemFoundCount, [baseKey]: (profile.itemFoundCount[baseKey] ?? 0) + count } };
+}
+
+function recordEnemyKillTelemetry(profile: SurveyorProfile, enemyKey: string, equippedWeaponKey?: string): SurveyorProfile {
+  const prev = profile.enemyRecords[enemyKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
+  return {
+    ...profile,
+    enemyRecords: { ...profile.enemyRecords, [enemyKey]: { ...prev, kills: prev.kills + 1 } },
+    itemKillsCount: equippedWeaponKey ? { ...profile.itemKillsCount, [equippedWeaponKey]: (profile.itemKillsCount[equippedWeaponKey] ?? 0) + 1 } : profile.itemKillsCount,
+  };
+}
+
+function recordEnemyLootTelemetry(profile: SurveyorProfile, enemyKey: string, gold: number, gems: number, rarity?: GearRarity): SurveyorProfile {
+  const prev = profile.enemyRecords[enemyKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
+  const bestRarity = rarity && (!prev.bestRarity || RARITY_RANK[rarity] > RARITY_RANK[prev.bestRarity]) ? rarity : prev.bestRarity;
+  return { ...profile, enemyRecords: { ...profile.enemyRecords, [enemyKey]: { ...prev, goldDropped: prev.goldDropped + gold, gemsDropped: prev.gemsDropped + gems, bestRarity } } };
+}
+
+function recordEnemyDeathTelemetry(profile: SurveyorProfile, killerKey: string): SurveyorProfile {
+  const prev = profile.enemyRecords[killerKey] ?? { kills: 0, deathsTo: 0, goldDropped: 0, gemsDropped: 0 };
+  return { ...profile, enemyRecords: { ...profile.enemyRecords, [killerKey]: { ...prev, deathsTo: prev.deathsTo + 1 } } };
+}
+
+function spawnHitSparks(particles: VisualParticle[], x: number, y: number, color: string, count = 6, speed = 115) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+    const spd = speed * (0.55 + Math.random() * 0.7);
+    particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + Math.random() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
+  }
+}
+
+function spawnLootBounce(pickups: LootPickup[], x: number, y: number, payload: { item?: GearItem; tapeId?: string; goldAmount?: number; diamondAmount?: number }) {
+  const angle = Math.random() * Math.PI * 2;
+  const speed = 42 + Math.random() * 68;
+  pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + Math.random() * 75, ...payload });
+}
+
+function findDummyTeleportSpot(currentX: number, currentY: number, playerX: number, playerY: number) {
+  const candidates = [{ x: 520, y: 120 }, { x: 520, y: 300 }, { x: 340, y: 115 }, { x: 340, y: 305 }, { x: 465, y: WORLD_HEIGHT / 2 }];
+  for (const spot of candidates) {
+    if (Math.hypot(spot.x - currentX, spot.y - currentY) > 90 && Math.hypot(spot.x - playerX, spot.y - playerY) > 105) return spot;
+  }
+  return { x: 465, y: WORLD_HEIGHT / 2 };
+}
+
+export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs: number): DeepSignalRun {
+  if (state.status !== "playing" && state.status !== "training") return state;
+  const isTraining = state.status === "training";
+  const deltaMs = Math.min(50, Math.max(0, dtMs));
+  let hitstopMs = Math.max(0, state.hitstopMs - deltaMs);
+  const shakeMs = Math.max(0, state.shakeMs - deltaMs);
+  let lastHitSound = state.lastHitSound;
+  let lastKillSound = state.lastKillSound;
+  let lastPickupSound = state.lastPickupSound;
+  const doorSlamFlashMs = Math.max(0, state.doorSlamFlashMs - deltaMs);
+  const combatPopups = state.combatPopups.map((p) => ({ ...p, y: p.y - 0.025 * deltaMs, lifeMs: p.lifeMs - deltaMs })).filter((p) => p.lifeMs > 0);
+  const particles = state.particles
+    .map((pt) => {
+      const s = deltaMs / 1000;
+      const nz = Math.max(0, pt.z + pt.vz * s);
+      return { ...pt, x: pt.x + pt.vx * s, y: pt.y + pt.vy * s, z: nz, vz: nz > 0 ? pt.vz - 460 * s : 0, lifeMs: pt.lifeMs - deltaMs };
+    })
+    .filter((pt) => pt.lifeMs > 0);
+
+  if (hitstopMs > 0) return { ...state, hitstopMs, shakeMs, doorSlamFlashMs, combatPopups, particles };
+
+  const seconds = deltaMs / 1000;
+  const floor = state.roomIndex + 1;
+  let tutorialStep = state.tutorialStep;
+  let tutorialReps = state.tutorialReps;
+  let dummySpeech = state.dummySpeech;
+  let dummySpeechFadeMs = state.dummySpeechFadeMs > 0 ? Math.max(0, state.dummySpeechFadeMs - deltaMs) : 0;
+  let dummyGone = state.dummyGone;
+  let doorOpenProgress = dummyGone ? Math.min(1, state.doorOpenProgress + seconds * 1.4) : state.doorOpenProgress;
+
+  let profile = { ...state.profile, totalTimePlayedMs: state.profile.totalTimePlayedMs + deltaMs };
+  const computed = computePlayerMaxStats(state.player.level, state.player.stats, state.equippedGear, profile.slotUpgradeLevels, profile.activeSkin);
+  const player = { ...state.player, maxHealth: computed.maxHealth, maxStamina: computed.maxStamina, health: Math.min(computed.maxHealth, state.player.health) };
+
+  player.attackCooldownMs = Math.max(0, player.attackCooldownMs - deltaMs);
+  player.attackMs = Math.max(0, player.attackMs - deltaMs);
+  player.dodgeCooldownMs = Math.max(0, player.dodgeCooldownMs - deltaMs);
+  player.dodgeMs = Math.max(0, player.dodgeMs - deltaMs);
+  player.invulnerableMs = Math.max(0, player.invulnerableMs - deltaMs);
+
+  const hasLook = Math.hypot(input.lookX, input.lookY) > 0.1;
+  const hasMove = Math.hypot(input.moveX, input.moveY) > 0.1;
+  if (hasLook) {
+    const dir = normalized(input.lookX, input.lookY, player.facingX, player.facingY);
+    player.facingX = dir.x;
+    player.facingY = dir.y;
+  } else if (hasMove) {
+    const dir = normalized(input.moveX, input.moveY, player.facingX, player.facingY);
+    player.facingX = dir.x;
+    player.facingY = dir.y;
+  }
+
+  const dodgePressed = input.dodge && !state.dodgeWasDown;
+  if (dodgePressed && player.dodgeCooldownMs <= 0 && player.stamina >= 20) {
+    const dashDir = hasMove ? normalized(input.moveX, input.moveY) : { x: player.facingX, y: player.facingY };
+    player.vx = dashDir.x * 435;
+    player.vy = dashDir.y * 435;
+    player.dodgeMs = 210;
+    player.dodgeCooldownMs = 680;
+    player.invulnerableMs = 450;
+    player.stamina = Math.max(0, player.stamina - 20);
+    spawnHitSparks(particles, player.x, player.y, "#63d2ff", 8, 95);
+    combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: "INVINCIBLE DASH", color: "#63d2ff", lifeMs: 520 });
+    if (isTraining && tutorialStep === 3 && !dummyGone) {
+      tutorialReps += 1;
+      if (tutorialReps >= 3) {
+        tutorialStep = 4;
+        tutorialReps = 0;
+        dummySpeech = "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!";
+      } else {
+        dummySpeech = `GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH (${tutorialReps}/3)!`;
+      }
+    }
+  }
+
+  const wantsGuard = input.guard && player.stamina > 3 && player.dodgeMs <= 0;
+  if (wantsGuard && !player.guarding) player.guardStartMs = Date.now();
+  player.guarding = wantsGuard;
+  player.stamina = player.guarding ? Math.max(0, player.stamina - 10 * seconds) : Math.min(player.maxStamina, player.stamina + 16 * seconds);
+
+  if (player.dodgeMs > 0) {
+    const moved = moveCharacter(player.x, player.y, player.vx * seconds, player.vy * seconds, state.currentRoom);
+    player.x = moved.x;
+    player.y = moved.y;
+  } else if (hasMove) {
+    const moveDir = normalized(input.moveX, input.moveY);
+    const speed = (178 + computed.moveSpeedBonus) * (player.guarding ? 0.62 : 1) * (player.chargeHoldMs > 180 ? 0.78 : 1);
+    const moved = moveCharacter(player.x, player.y, moveDir.x * speed * seconds, moveDir.y * speed * seconds, state.currentRoom);
+    player.x = moved.x;
+    player.y = moved.y;
+  }
+
+  let triggerSwing = false;
+  let isChargedSwing = false;
+  if (input.attack) {
+    player.chargeHoldMs = Math.min(CHARGE_FULL_MS + 400, player.chargeHoldMs + deltaMs);
+  } else if (state.attackWasDown && player.attackCooldownMs <= 0) {
+    triggerSwing = true;
+    isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
+    player.chargeHoldMs = 0;
+  } else if (!input.attack) {
+    player.chargeHoldMs = 0;
+  }
+
+  let enemies = state.enemies.map((e) => ({
+    ...e,
+    attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
+    abilityCooldownMs: Math.max(0, e.abilityCooldownMs - deltaMs),
+    stunMs: Math.max(0, e.stunMs - deltaMs),
+    hitFlashMs: Math.max(0, e.hitFlashMs - deltaMs),
+    groundedVulnerableMs: Math.max(0, e.groundedVulnerableMs - deltaMs),
+    stealEscapeTimerMs: e.stealEscapeTimerMs > 0 ? Math.max(0, e.stealEscapeTimerMs - deltaMs) : 0,
+    fuseMs: e.kind === "demodrone" ? Math.max(0, e.fuseMs - deltaMs) : e.fuseMs,
+  }));
+
+  const surfaceAlive = enemies.some((e) => !e.burrowed);
+  if (!surfaceAlive && enemies.some((e) => e.burrowed)) {
+    enemies = enemies.map((e) => {
+      if (!e.burrowed) return e;
+      spawnHitSparks(particles, e.x, e.y, "#90a4ae", 12, 130);
+      combatPopups.push({ id: nextEntityId++, x: e.x, y: e.y - 22, text: "BURROWER AMBUSH!", color: "#cfd8dc", lifeMs: 750 });
+      return { ...e, burrowed: false };
+    });
+  }
+
+  const props = state.currentRoom.props.map((p) => ({ ...p }));
+  let rareChest = state.currentRoom.rareChest ? { ...state.currentRoom.rareChest } : null;
+  let kills = state.kills;
+  let score = state.score;
+  let damageBlocked = state.damageBlocked;
+  const pickups = [...state.pickups];
+  let carriedGold = state.carriedGold;
+  let carriedDiamonds = state.carriedDiamonds;
+  let message = state.message;
+  let dyingBoss = state.dyingBoss;
+  const newlySpawnedEnemies: Enemy[] = [];
+  const equippedWeaponKey = state.equippedGear.weapon?.baseKey;
+
+  if (triggerSwing && player.attackCooldownMs <= 0) {
+    const swing = getWeaponSwingSpec(state.equippedGear.weapon?.weaponType);
+    player.attackMs = isChargedSwing ? 210 : 155;
+    player.attackCooldownMs = swing.cooldown;
+    player.lastSwingCharged = isChargedSwing;
+
+    if (isChargedSwing) {
+      spawnHitSparks(particles, player.x + player.facingX * 20, player.y + player.facingY * 20, "#ffcf56", 12, 145);
+      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 26, text: "2X CHARGE CLEAVE!", color: "#ffcf56", lifeMs: 650 });
+    }
+
+    const effectiveRange = isChargedSwing ? swing.range + 16 : swing.range;
+    const effectiveCone = isChargedSwing ? -0.35 : swing.coneDot;
+
+    for (const prop of props) {
+      if (prop.broken) continue;
+      const dist = Math.hypot(prop.x - player.x, prop.y - player.y);
+      if (dist <= effectiveRange + prop.radius) {
+        prop.health -= Math.max(10, Math.round(computed.totalAttack * (isChargedSwing ? 1.5 : 0.7)));
+        spawnHitSparks(particles, prop.x, prop.y, prop.kind === "pipe-tree" ? "#63d2ff" : "#f5b971", 7, 95);
+        if (prop.health <= 0) {
+          prop.broken = true;
+          player.stamina = Math.min(player.maxStamina, player.stamina + 8);
+          if (Math.random() < 0.5) {
+            player.health = player.maxHealth;
+            spawnHitSparks(particles, player.x, player.y, "#69f0ae", 16, 130);
+            combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 22, text: "100% FULL HEAL!", color: "#69f0ae", lifeMs: 850 });
+          } else {
+            combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 14, text: "+8 STA", color: "#6fe3c1", lifeMs: 520 });
+          }
+          if (Math.random() < 0.72) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4)) * computed.goldMultiplier) });
+          if (Math.random() < 0.14) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
+        }
+      }
+    }
+
+    enemies = enemies
+      .map((enemy) => {
+        if (enemy.burrowed || (enemy.kind === "flyer" && enemy.z > 10)) return enemy;
+        const dx = enemy.x - player.x;
+        const dy = enemy.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        const reach = enemy.kind === "boss" ? effectiveRange + 14 : effectiveRange;
+        if (dist > reach) return enemy;
+        const toEnemy = normalized(dx, dy, player.facingX, player.facingY);
+        const dot = player.facingX * toEnemy.x + player.facingY * toEnemy.y;
+        if (dist > 28 && dot < effectiveCone) return enemy;
+
+        if (enemy.kind === "dummy") {
+          const dmg = Math.max(8, Math.round(computed.totalAttack * (isChargedSwing ? 2 : 1)));
+          const nextSpot = findDummyTeleportSpot(enemy.x, enemy.y, player.x, player.y);
+          spawnHitSparks(particles, enemy.x, enemy.y, "#63d2ff", 14, 140);
+          lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
+          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 20, text: isChargedSwing ? `2X CHARGE -${dmg}!` : `-${dmg}!`, color: isChargedSwing ? "#ffcf56" : "#63d2ff", lifeMs: 650 });
+
+          if (isTraining && tutorialStep === 1 && !isChargedSwing) {
+            tutorialReps += 1;
+            if (tutorialReps >= 3) {
+              tutorialStep = 2;
+              tutorialReps = 0;
+              dummySpeech = "TCH... PURE LUCK. HOLD LEFT-CLICK FOR 0.9s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!";
+            } else {
+              dummySpeech = `OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN (${tutorialReps}/3)!`;
+            }
+          } else if (isTraining && tutorialStep === 2 && isChargedSwing) {
+            tutorialReps += 1;
+            if (tutorialReps >= 3) {
+              tutorialStep = 3;
+              tutorialReps = 0;
+              dummySpeech = "STOP IT, I'M MADE OF BURLAP! PRESS SPACE TO DASH PAST ME (0/3)!";
+            } else {
+              dummySpeech = `OUCH!! QUIT SWINGING SO HARD! DO THAT 2X CHARGE AGAIN (${tutorialReps}/3)!`;
+            }
+          }
+          return { ...enemy, x: nextSpot.x, y: nextSpot.y, hitFlashMs: 160 };
+        }
+
+        if (enemy.kind === "boss" && enemy.bossSpec?.archetype === "vanguard-70") {
+          const blink = findClearEnemySpawn(state.currentRoom, 22, 220, WORLD_WIDTH - 90);
+          spawnHitSparks(particles, enemy.x, enemy.y, "#d9a066", 14, 140);
+          enemy = { ...enemy, x: blink.x, y: blink.y };
+        }
+
+        const crit = Math.random() < 0.18;
+        const bruteArmorFactor = enemy.kind === "brute" ? 0.78 : 1;
+        const chargeMult = isChargedSwing ? 2.0 : 1.0;
+        const finalDamage = Math.max(4, Math.round(computed.totalAttack * swing.damageMult * chargeMult * bruteArmorFactor * (crit ? 1.5 : 1)));
+        const push = (enemy.kind === "boss" ? swing.knockback * 0.2 : swing.knockback) * (isChargedSwing ? 1.45 : 1);
+        const pushed = moveCharacter(enemy.x, enemy.y, toEnemy.x * push, toEnemy.y * push, state.currentRoom, enemy.kind === "boss" ? 20 : 12);
+        const nextHp = enemy.health - finalDamage;
+        hitstopMs = enemy.kind === "boss" ? 26 : isChargedSwing ? 22 : 14;
+        lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
+        spawnHitSparks(particles, enemy.x, enemy.y, isChargedSwing || crit ? "#ffcf56" : "#ff6b6b", isChargedSwing ? 11 : 6, 140);
+        combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 18, text: (isChargedSwing ? "2X -" : crit ? "CRIT -" : "-") + finalDamage, color: isChargedSwing || crit ? "#ffcf56" : "#ffffff", lifeMs: 650 });
+
+        const enemyRecordKey = enemy.kind === "boss" ? `boss-${floor}` : enemy.kind;
+        if (nextHp <= 0) {
+          kills += 1;
+          profile = recordEnemyKillTelemetry(profile, enemyRecordKey, equippedWeaponKey);
+          const isBoss = enemy.kind === "boss";
+          player.stamina = Math.min(player.maxStamina, player.stamina + (isBoss ? 50 : 22));
+          lastKillSound = { isBoss, seq: (lastKillSound?.seq ?? 0) + 1 };
+          score += isBoss ? 1200 * floor : 95 + floor * 12;
+          const leveled = addXP(player, isBoss ? 240 + floor * 32 : 24 + floor * 4);
+          player.xp = leveled.xp;
+          player.level = leveled.level;
+          player.xpToNext = leveled.xpToNext;
+          if (leveled.unspentStatPoints > 0) {
+            profile = { ...profile, level: leveled.level, xp: leveled.xp, xpToNext: leveled.xpToNext, stats: { ...profile.stats, damagePoints: profile.stats.damagePoints + leveled.unspentStatPoints } };
+          }
+          spawnHitSparks(particles, enemy.x, enemy.y, isBoss ? "#ffcf56" : "#79f2cc", isBoss ? 26 : 12, 175);
+
+          if (isBoss && enemy.bossSpec) {
+            dyingBoss = { spec: enemy.bossSpec, x: enemy.x, y: enemy.y, facing: enemy.facingX >= 0 ? 1 : -1, progress: 0 };
+            let droppedGoldTotal = 0;
+            for (let c = 0; c < 8; c++) {
+              const gAmt = Math.round((28 + floor * 5) * computed.goldMultiplier);
+              droppedGoldTotal += gAmt;
+              spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
+            }
+            const gemCount = 4 + Math.floor(floor / 12);
+            for (let g = 0; g < gemCount; g++) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
+            const primaryRarity: GearRarity = floor >= 60 ? "Legendary" : floor >= 30 ? "Epic" : "Rare";
+            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 3, undefined, primaryRarity) });
+            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= 100 ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
+            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
+          } else if (enemy.kind === "bandit") {
+            const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
+            const returnDiamonds = enemy.stolenDiamonds + (Math.random() < 0.45 ? 1 : 0);
+            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
+            spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
+            if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
+          } else {
+            const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
+            spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
+            let droppedRarity: GearRarity | undefined;
+            if (Math.random() < 0.42) {
+              const gearDrop = makeGear(floor);
+              droppedRarity = gearDrop.rarity;
+              spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });
+            }
+            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, gAmt, 0, droppedRarity);
+          }
+          return null;
+        }
+        return { ...enemy, x: pushed.x, y: pushed.y, health: nextHp, hitFlashMs: 130, windupMs: enemy.kind === "boss" ? enemy.windupMs : 0 };
+      })
+      .filter((e): e is Enemy => e !== null);
+  }
+
+  let projectiles = state.projectiles
+    .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
+    .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
+
+  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - 25) / 150);
 
   enemies = enemies
     .map((enemy) => {
+      if (enemy.burrowed) return enemy;
       if (enemy.kind === "dummy") {
-        if (isTraining && tutorialStep === 4 && enemy.abilityCooldownMs <= 0) {
+        if (isTraining && tutorialStep === 4 && !dummyGone && enemy.abilityCooldownMs <= 0) {
           const aim = normalized(player.x - enemy.x, player.y - enemy.y, -1, 0);
-          projectiles.push({
-            id: nextEntityId++,
-            x: enemy.x + aim.x * 16,
-            y: enemy.y + aim.y * 16,
-            vx: aim.x * 165,
-            vy: aim.y * 165,
-            damage: 5,
-            lifeMs: 2800,
-            color: "#63d2ff",
-            isArrow: true,
-          });
-          return { ...enemy, abilityCooldownMs: 1850, facingX: aim.x, facingY: aim.y };
+          projectiles.push({ id: nextEntityId++, x: enemy.x + aim.x * 16, y: enemy.y + aim.y * 16, vx: aim.x * 175, vy: aim.y * 175, damage: 5, lifeMs: 2800, color: "#63d2ff", isArrow: true });
+          return { ...enemy, abilityCooldownMs: 1650, facingX: aim.x, facingY: aim.y };
         }
         return enemy;
+      }
+
+      if (enemy.kind === "demodrone") {
+        if (enemy.fuseMs <= 0 || Math.hypot(player.x - enemy.x, player.y - enemy.y) <= PLAYER_RADIUS + 16) {
+          spawnHitSparks(particles, enemy.x, enemy.y, "#ff6d00", 20, 175);
+          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 24, text: "DETONATED!", color: "#ff6d00", lifeMs: 700 });
+          if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 56 && player.invulnerableMs <= 0) {
+            const dmg = Math.max(8, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
+            player.health = Math.max(0, player.health - dmg);
+            if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "demodrone");
+            combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: `-${dmg}`, color: "#ff5f6d", lifeMs: 650 });
+          }
+          return null;
+        }
       }
 
       if (enemy.stunMs > 0) return enemy;
@@ -1839,241 +1874,60 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
       const dist = Math.hypot(dx, dy);
       const toward = normalized(dx, dy, enemy.facingX, enemy.facingY);
 
-      if (enemy.kind === "bandit") {
-        const hasStolen = enemy.stolenGold > 0 || enemy.stolenDiamonds > 0;
-        if (!hasStolen) {
-          if (dist <= PLAYER_RADIUS + 14) {
-            const stealGold = Math.min(carriedGold, 15 + floor * 3);
-            const stealDiamonds = Math.min(carriedDiamonds, 1 + Math.floor(floor / 20));
-            carriedGold -= stealGold;
-            carriedDiamonds -= stealDiamonds;
-            combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 24, text: stealGold > 0 || stealDiamonds > 0 ? `STOLE ${stealGold}G ${stealDiamonds}◆! 6.5s!` : "SNATCHED! 6.5s!", color: "#ffcf56", lifeMs: 900 });
-            spawnHitSparks(particles, player.x, player.y, "#ffcf56", 8, 110);
-            return { ...enemy, stolenGold: stealGold, stolenDiamonds: stealDiamonds, stealEscapeTimerMs: 6500, facingX: -toward.x, facingY: -toward.y };
-          }
-          const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds, state.currentRoom);
-          return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y, strafeSign: moved.flipStrafe ? -enemy.strafeSign : enemy.strafeSign };
-        } else {
-          if (enemy.stealEscapeTimerMs <= 0) {
-            spawnHitSparks(particles, enemy.x, enemy.y, "#b87aff", 14, 130);
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 22, text: "BANDIT ESCAPED WITH LOOT!", color: "#ff6b6b", lifeMs: 950 });
-            return null;
-          }
-          const flee = computeCornerSafeFleeTarget(enemy.x, enemy.y, -toward.x, -toward.y, 160);
-          const moved = moveEnemyToPoint(enemy, flee.x, flee.y, seconds * 1.08, state.currentRoom);
-          return { ...enemy, x: moved.x, y: moved.y, facingX: -toward.x, facingY: -toward.y, strafeSign: moved.flipStrafe ? -enemy.strafeSign : enemy.strafeSign };
-        }
-      }
-
-      if (enemy.kind === "flyer") {
-        if (enemy.groundedVulnerableMs > 0) {
-          return { ...enemy, z: 0 };
-        }
-        if (enemy.specialWindupMs > 0) {
-          const nextSpecial = enemy.specialWindupMs - deltaMs;
-          const progress = clamp(1 - nextSpecial / Math.max(1, enemy.maxSpecialWindupMs), 0, 1);
-          const swoopX = enemy.diveStartX + (enemy.aimTargetX - enemy.diveStartX) * progress;
-          const swoopY = enemy.diveStartY + (enemy.aimTargetY - enemy.diveStartY) * progress;
-          const swoopZ = Math.max(0, Math.round((1 - progress) * 36));
-          if (nextSpecial <= 0) {
-            const land = moveCharacter(enemy.aimTargetX, enemy.aimTargetY, 0, 0, state.currentRoom, 11, true);
-            if (Math.hypot(player.x - land.x, player.y - land.y) <= 34 && player.invulnerableMs <= 0) {
-              const justGuarded = player.guarding && Date.now() - player.guardStartMs <= 280;
-              const blocked = player.guarding && player.stamina > 2;
-              const dmg = justGuarded ? 0 : Math.max(4, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
-              if (dmg > 0) {
-                player.health = Math.max(0, player.health - dmg);
-                lastKillerName = ENEMY_LORE_CODEX.flyer.title;
-                if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "flyer");
-              } else {
-                damageBlocked += Math.round(enemy.damage * enemyPowerScale);
-              }
-              player.invulnerableMs = 260;
-              lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
-              combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? "JUST GUARD!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
-            }
-            spawnHitSparks(particles, land.x, land.y, "#63d2ff", 10, 125);
-            return { ...enemy, x: land.x, y: land.y, z: 0, specialWindupMs: 0, specialType: "none", groundedVulnerableMs: 1000, abilityCooldownMs: 2400 };
-          }
-          return { ...enemy, x: swoopX, y: swoopY, z: swoopZ, specialWindupMs: nextSpecial };
-        }
-        const targetZ = 36;
-        const nextZ = enemy.z < targetZ ? Math.min(targetZ, enemy.z + 90 * seconds) : targetZ;
-        if (dist <= 155 && enemy.abilityCooldownMs <= 0 && nextZ >= 28) {
-          return {
-            ...enemy,
-            z: nextZ,
-            specialType: "slam",
-            specialWindupMs: 440,
-            maxSpecialWindupMs: 440,
-            diveStartX: enemy.x,
-            diveStartY: enemy.y,
-            aimTargetX: player.x,
-            aimTargetY: player.y,
-            facingX: toward.x,
-            facingY: toward.y,
-          };
-        }
-        const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds * 0.72, state.currentRoom, true);
-        return { ...enemy, x: moved.x, y: moved.y, z: nextZ, facingX: toward.x, facingY: toward.y };
-      }
-
-      if (enemy.kind === "archer") {
-        if (enemy.specialWindupMs > 0) {
-          const nextSpecial = enemy.specialWindupMs - deltaMs;
-          if (nextSpecial <= 0) {
-            const aimDir = normalized(enemy.aimTargetX - enemy.x, enemy.aimTargetY - enemy.y, toward.x, toward.y);
-            projectiles.push({ id: nextEntityId++, x: enemy.x + aimDir.x * 14, y: enemy.y + aimDir.y * 14, vx: aimDir.x * 235, vy: aimDir.y * 235, damage: Math.max(5, Math.round(enemy.damage * enemyPowerScale)), lifeMs: 2200, color: "#8cff3b", isArrow: true });
-            return { ...enemy, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 1850, facingX: aimDir.x, facingY: aimDir.y };
-          }
-          return { ...enemy, specialWindupMs: nextSpecial };
-        }
-        if (dist < 130) {
-          const flee = computeCornerSafeFleeTarget(enemy.x, enemy.y, -toward.x, -toward.y, 130);
-          const moved = moveEnemyToPoint(enemy, flee.x, flee.y, seconds * 1.15, state.currentRoom);
-          return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y, strafeSign: moved.flipStrafe ? -enemy.strafeSign : enemy.strafeSign };
-        }
-        if (dist <= 310 && enemy.abilityCooldownMs <= 0) {
-          return { ...enemy, specialType: "arrow", specialWindupMs: 360, maxSpecialWindupMs: 360, aimTargetX: player.x, aimTargetY: player.y, facingX: toward.x, facingY: toward.y };
-        }
-        const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds * 0.7, state.currentRoom);
-        return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y };
-      }
-
-      if (enemy.kind === "phaser") {
-        if (enemy.specialWindupMs > 0) {
-          const nextSpecial = enemy.specialWindupMs - deltaMs;
-          if (nextSpecial <= 0) {
-            const tpPos = moveCharacter(enemy.aimTargetX, enemy.aimTargetY, 0, 0, state.currentRoom, 11);
-            spawnHitSparks(particles, enemy.x, enemy.y, "#ff4dff", 8, 105);
-            spawnHitSparks(particles, tpPos.x, tpPos.y, "#ff4dff", 10, 115);
-            return { ...enemy, x: tpPos.x, y: tpPos.y, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 2800, windupMs: 260, maxWindupMs: 260, facingX: toward.x, facingY: toward.y };
-          }
-          return { ...enemy, specialWindupMs: nextSpecial, facingX: toward.x, facingY: toward.y };
-        }
-        if (dist > 85 && dist <= 290 && enemy.abilityCooldownMs <= 0) {
-          const behindX = clamp(player.x - player.facingX * 36, 44, WORLD_WIDTH - 44);
-          const behindY = clamp(player.y - player.facingY * 36, 44, WORLD_HEIGHT - 44);
-          return { ...enemy, specialType: "laser-tp", specialWindupMs: 460, maxSpecialWindupMs: 460, aimTargetX: behindX, aimTargetY: behindY, facingX: toward.x, facingY: toward.y };
-        }
-      }
-
       if (enemy.kind === "boss" && enemy.bossSpec) {
         const arch = enemy.bossSpec.archetype;
-
-        if (arch === "matriarch-30") {
+        if (arch === "vanguard-70") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
-          const patrolY = WORLD_HEIGHT / 2 + Math.sin(Date.now() / 650) * 95;
-          const moved = moveEnemyToPoint(enemy, WORLD_WIDTH - 155, patrolY, seconds, state.currentRoom);
           if (nextSpawn <= 0) {
-            const activeFlyers = enemies.filter((e) => e.kind === "flyer").length;
-            if (activeFlyers < 6) {
-              for (let s = 0; s < 2; s++) {
-                const offsetY = s === 0 ? -36 : 36;
-                const flyer = makeEnemyEntity(floor, nextEntityId++, "flyer", clamp(moved.x - 24, 60, WORLD_WIDTH - 60), clamp(moved.y + offsetY, 50, WORLD_HEIGHT - 50), s);
-                flyer.z = 12;
-                flyer.groundedVulnerableMs = 850;
-                newlySpawnedEnemies.push(flyer);
-              }
-              spawnHitSparks(particles, moved.x, moved.y, "#63d2ff", 14, 130);
-              combatPopups.push({ id: nextEntityId++, x: moved.x, y: moved.y - 34, text: "SPAWNED 2 FLYERS!", color: "#7ae6ff", lifeMs: 850 });
+            for (let d = 0; d < 3; d++) {
+              newlySpawnedEnemies.push(makeEnemyEntity(floor, nextEntityId++, "demodrone", clamp(enemy.x - 24, 60, WORLD_WIDTH - 60), clamp(enemy.y + (d - 1) * 42, 50, WORLD_HEIGHT - 50), d));
             }
-            return { ...enemy, x: moved.x, y: moved.y, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
+            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: "SPAWNED 3 DEMO-DRONES!", color: "#ff6d00", lifeMs: 800 });
+            return { ...enemy, spawnTimerMs: 2000, facingX: toward.x, facingY: toward.y };
           }
-          return { ...enemy, x: moved.x, y: moved.y, spawnTimerMs: nextSpawn, facingX: toward.x, facingY: toward.y };
+          return { ...enemy, spawnTimerMs: nextSpawn, facingX: toward.x, facingY: toward.y };
         }
-
-        if (arch === "riot-20") {
-          if (enemy.specialWindupMs > 0) {
-            const nextSpecial = enemy.specialWindupMs - deltaMs;
-            if (nextSpecial <= 0) {
-              const baseAng = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-              for (let b = -1; b <= 1; b++) {
-                const ang = baseAng + b * 0.22;
-                const isExplosive = b === 0;
-                projectiles.push({ id: nextEntityId++, x: enemy.x + Math.cos(ang) * 20, y: enemy.y + Math.sin(ang) * 20, vx: Math.cos(ang) * 230, vy: Math.sin(ang) * 230, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * (isExplosive ? 1.25 : 0.85))), lifeMs: 2100, color: isExplosive ? "#c8ff80" : "#7ae62e", isArrow: !isExplosive, explosive: isExplosive });
-              }
-              return { ...enemy, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 1950 };
+        if (arch === "smelter-80") {
+          const nextSpawn = enemy.spawnTimerMs - deltaMs;
+          if (nextSpawn <= 0) {
+            for (let b = 0; b < 2; b++) {
+              newlySpawnedEnemies.push(makeEnemyEntity(floor, nextEntityId++, "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false));
             }
-            return { ...enemy, specialWindupMs: nextSpecial, facingX: toward.x, facingY: toward.y };
+            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: "SPAWNED 2 BURROWERS!", color: "#cfd8dc", lifeMs: 800 });
+            return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
+          }
+          enemy = { ...enemy, spawnTimerMs: nextSpawn };
+        }
+        if (arch === "armory-90") {
+          if (enemy.specialType === "aegis-charge") {
+            const nextX = enemy.x + enemy.chargeDirX * 420 * seconds;
+            const nextY = enemy.y + enemy.chargeDirY * 420 * seconds;
+            if (Math.hypot(player.x - nextX, player.y - nextY) <= PLAYER_RADIUS + 20 && player.invulnerableMs <= 0) {
+              const dmg = Math.max(12, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
+              player.health = Math.max(0, player.health - dmg);
+              player.invulnerableMs = 350;
+              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`);
+              combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: `M1-N0-74UR -${dmg}!`, color: "#ff26d4", lifeMs: 700 });
+            }
+            if (nextX <= 36 || nextX >= WORLD_WIDTH - 36 || nextY <= 46 || nextY >= WORLD_HEIGHT - 36) {
+              spawnHitSparks(particles, nextX, nextY, "#ff26d4", 18, 160);
+              combatPopups.push({ id: nextEntityId++, x: nextX, y: nextY - 28, text: "WALL IMPACT! STUNNED 2.0s!", color: "#80d8ff", lifeMs: 950 });
+              return { ...enemy, x: clamp(nextX, 38, WORLD_WIDTH - 38), y: clamp(nextY, 48, WORLD_HEIGHT - 48), specialType: "none", stunMs: 2000, abilityCooldownMs: 2600 };
+            }
+            return { ...enemy, x: nextX, y: nextY };
           }
           if (enemy.abilityCooldownMs <= 0) {
-            return { ...enemy, specialType: "explosive-shot", specialWindupMs: 480, maxSpecialWindupMs: 480, aimTargetX: player.x, aimTargetY: player.y, facingX: toward.x, facingY: toward.y };
-          }
-          const desiredX = clamp(player.x + 175, 220, WORLD_WIDTH - 95);
-          const moved = moveEnemyToPoint(enemy, desiredX, player.y, seconds * 0.85, state.currentRoom);
-          return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y };
-        }
-
-        if (arch === "archivist-40") {
-          if (enemy.specialWindupMs > 0) {
-            const nextSpecial = enemy.specialWindupMs - deltaMs;
-            if (nextSpecial <= 0) {
-              const tpPos = moveCharacter(enemy.aimTargetX, enemy.aimTargetY, 0, 0, state.currentRoom, 20);
-              for (let r = 0; r < 10; r++) {
-                const ang = (Math.PI * 2 * r) / 10;
-                projectiles.push({ id: nextEntityId++, x: tpPos.x + Math.cos(ang) * 18, y: tpPos.y + Math.sin(ang) * 18, vx: Math.cos(ang) * 195, vy: Math.sin(ang) * 195, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), lifeMs: 1650, color: "#f238ff" });
-              }
-              spawnHitSparks(particles, tpPos.x, tpPos.y, "#f238ff", 16, 155);
-              return { ...enemy, x: tpPos.x, y: tpPos.y, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 2800 };
-            }
-            return { ...enemy, specialWindupMs: nextSpecial, facingX: toward.x, facingY: toward.y };
-          }
-          if (enemy.abilityCooldownMs <= 0) {
-            const blinkX = clamp(player.x + (Math.random() < 0.5 ? 110 : -110), 60, WORLD_WIDTH - 60);
-            const blinkY = clamp(player.y + (Math.random() < 0.5 ? 75 : -75), 60, WORLD_HEIGHT - 60);
-            return { ...enemy, specialType: "laser-tp", specialWindupMs: 520, maxSpecialWindupMs: 520, aimTargetX: blinkX, aimTargetY: blinkY, facingX: toward.x, facingY: toward.y };
+            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: "PROTOCOL M1-N0-74UR!", color: "#ff26d4", lifeMs: 700 });
+            return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
           }
         }
-
-        if (arch === "thermal-60") {
-          if (enemy.specialWindupMs > 0) {
-            const nextSpecial = enemy.specialWindupMs - deltaMs;
-            if (nextSpecial <= 0) {
-              const aimDir = normalized(player.x - enemy.x, player.y - enemy.y, toward.x, toward.y);
-              projectiles.push({ id: nextEntityId++, x: enemy.x + aimDir.x * 22, y: enemy.y + aimDir.y * 22, vx: aimDir.x * 215, vy: aimDir.y * 215, damage: Math.max(10, Math.round(enemy.damage * enemyPowerScale * 1.15)), lifeMs: 2200, color: "#ff7a45", explosive: true });
-              return { ...enemy, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 2400 };
-            }
-            return { ...enemy, specialWindupMs: nextSpecial, facingX: toward.x, facingY: toward.y };
+        if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
+          for (let ic = 0; ic < 6; ic++) {
+            const ix = 90 + Math.random() * (WORLD_WIDTH - 180);
+            projectiles.push({ id: nextEntityId++, x: ix, y: 44, vx: 0, vy: 210, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), lifeMs: 1800, color: "#80deea", isArrow: true });
           }
-          if (dist > 95 && enemy.abilityCooldownMs <= 0) {
-            return { ...enemy, specialType: "lava-shot", specialWindupMs: 500, maxSpecialWindupMs: 500, aimTargetX: player.x, aimTargetY: player.y, facingX: toward.x, facingY: toward.y };
-          }
-        }
-
-        if (arch === "sovereign-100" || arch === "overdrive-apex") {
-          if (enemy.barrageRemainingMs > 0) {
-            const nextBarrage = Math.max(0, enemy.barrageRemainingMs - deltaMs);
-            let nextShot = enemy.barrageShotTimerMs - deltaMs;
-            if (nextShot <= 0) {
-              nextShot = 210;
-              const baseAng = Math.atan2(player.y - enemy.y, player.x - enemy.x) + (Math.random() - 0.5) * 0.28;
-              projectiles.push({ id: nextEntityId++, x: enemy.x + Math.cos(baseAng) * 22, y: enemy.y + Math.sin(baseAng) * 22, vx: Math.cos(baseAng) * 255, vy: Math.sin(baseAng) * 255, damage: Math.max(9, Math.round(enemy.damage * enemyPowerScale * 0.72)), lifeMs: 2100, color: "#ffcf33" });
-            }
-            return { ...enemy, barrageRemainingMs: nextBarrage, barrageShotTimerMs: nextShot, abilityCooldownMs: nextBarrage === 0 ? 2000 : enemy.abilityCooldownMs, facingX: toward.x, facingY: toward.y };
-          }
-          if (enemy.abilityCooldownMs <= 0) {
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 36, text: "CARRIER BARRAGE (3.0s)!", color: "#ffcf33", lifeMs: 850 });
-            return { ...enemy, barrageRemainingMs: 3000, barrageShotTimerMs: 0, facingX: toward.x, facingY: toward.y };
-          }
-        }
-
-        if (enemy.specialWindupMs > 0) {
-          const nextSpecial = enemy.specialWindupMs - deltaMs;
-          if (nextSpecial <= 0) {
-            const ringCount = arch === "warden-10" ? 8 : 10;
-            for (let r = 0; r < ringCount; r++) {
-              const ang = (Math.PI * 2 * r) / ringCount;
-              projectiles.push({ id: nextEntityId++, x: enemy.x + Math.cos(ang) * 18, y: enemy.y + Math.sin(ang) * 18, vx: Math.cos(ang) * 195, vy: Math.sin(ang) * 195, damage: Math.max(7, Math.round(enemy.damage * enemyPowerScale * 0.8)), lifeMs: 1650, color: enemy.bossSpec.glowColor });
-            }
-            spawnHitSparks(particles, enemy.x, enemy.y, enemy.bossSpec.primaryColor, 16, 155);
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: enemy.bossSpec.abilityLabel, color: enemy.bossSpec.glowColor, lifeMs: 800 });
-            return { ...enemy, specialWindupMs: 0, specialType: "none", abilityCooldownMs: 3200 };
-          }
-          return { ...enemy, specialWindupMs: nextSpecial, facingX: toward.x, facingY: toward.y };
-        }
-        if (dist <= 220 && enemy.abilityCooldownMs <= 0 && enemy.windupMs <= 0) {
-          return { ...enemy, specialType: "slam", specialWindupMs: 560, maxSpecialWindupMs: 560, aimTargetX: player.x, aimTargetY: player.y, facingX: toward.x, facingY: toward.y };
+          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: "ICICLE COLLAPSE!", color: "#80deea", lifeMs: 750 });
+          return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
         }
       }
 
@@ -2081,118 +1935,55 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
       if (enemy.windupMs > 0) {
         const nextWindup = enemy.windupMs - deltaMs;
         if (nextWindup <= 0) {
-          if (dist <= meleeReach + 8 && player.invulnerableMs <= 0) {
-            const toPlayer = normalized(player.x - enemy.x, player.y - enemy.y);
-            const frontal = player.facingX * -toPlayer.x + player.facingY * -toPlayer.y > -0.25;
-            if (player.guarding && frontal && player.stamina >= 10) {
-              player.stamina = Math.max(0, player.stamina - 10);
-              damageBlocked += Math.round(enemy.damage * enemyPowerScale);
-              lastHitSound = { kind: "parry", seq: (lastHitSound?.seq ?? 0) + 1 };
-              spawnHitSparks(particles, player.x, player.y, "#63d2ff", 9, 120);
-              combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: "PARRY!", color: "#63d2ff", lifeMs: 650 });
-              return { ...enemy, windupMs: 0, stunMs: 550, attackCooldownMs: 950 };
-            }
+          if (dist <= meleeReach + 8 && player.invulnerableMs <= 0 && enemy.damage > 0) {
             const justGuarded = player.guarding && Date.now() - player.guardStartMs <= 280;
             const blocked = player.guarding && player.stamina > 2;
             const dmg = justGuarded ? 0 : Math.max(3, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
             if (dmg > 0) {
               player.health = Math.max(0, player.health - dmg);
-              lastKillerName = enemy.bossSpec?.name ?? ENEMY_LORE_CODEX[enemy.kind].title;
-              if (player.health <= 0) {
-                profile = recordEnemyDeathTelemetry(profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
-              }
+              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
             } else {
               damageBlocked += Math.round(enemy.damage * enemyPowerScale);
             }
             player.invulnerableMs = 240;
             lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
-            spawnHitSparks(particles, player.x, player.y, blocked ? "#63d2ff" : "#ff5f6d", 7, 115);
             combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? "JUST GUARD!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
           }
-          return { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 820 : 920 };
+          return { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 780 : 900 };
         }
         return { ...enemy, windupMs: nextWindup, facingX: toward.x, facingY: toward.y };
       }
 
-      if (dist <= meleeReach && enemy.attackCooldownMs <= 0) {
+      if (dist <= meleeReach && enemy.attackCooldownMs <= 0 && enemy.damage > 0) {
         return { ...enemy, windupMs: enemy.maxWindupMs, facingX: toward.x, facingY: toward.y };
       }
-
-      const desiredDist = meleeReach - 4;
-      const targetX = player.x + Math.cos(enemy.flankAngle) * desiredDist;
-      const targetY = player.y + Math.sin(enemy.flankAngle) * desiredDist;
-      const moved = moveEnemyToPoint(enemy, targetX, targetY, seconds, state.currentRoom);
+      const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds, state.currentRoom);
       return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y, strafeSign: moved.flipStrafe ? -enemy.strafeSign : enemy.strafeSign };
     })
     .filter((e): e is Enemy => e !== null);
 
-  if (newlySpawnedEnemies.length > 0) {
-    enemies = [...enemies, ...newlySpawnedEnemies];
-  }
-
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies.at(i)!;
-    if (e.kind === "flyer" && e.z > 12) continue;
-    const minPlayerDist = PLAYER_RADIUS + (e.kind === "boss" ? 20 : e.kind === "brute" ? 14 : 11);
-    const pdx = e.x - player.x;
-    const pdy = e.y - player.y;
-    const pdist = Math.hypot(pdx, pdy);
-    if (pdist < minPlayerDist) {
-      const pushDir = pdist > 0.01 ? { x: pdx / pdist, y: pdy / pdist } : { x: 1, y: 0 };
-      const overlap = minPlayerDist - pdist;
-      const pushed = moveCharacter(e.x, e.y, pushDir.x * overlap, pushDir.y * overlap, state.currentRoom, e.kind === "boss" ? 20 : 11);
-      e.x = pushed.x;
-      e.y = pushed.y;
-    }
-    for (let j = i + 1; j < enemies.length; j++) {
-      const other = enemies.at(j)!;
-      if (other.kind === "flyer" && other.z > 12) continue;
-      const minPairDist = 22;
-      const edx = other.x - e.x;
-      const edy = other.y - e.y;
-      const edist = Math.hypot(edx, edy);
-      if (edist < minPairDist && edist > 0.01) {
-        const push = (minPairDist - edist) * 0.5;
-        const nx = edx / edist;
-        const ny = edy / edist;
-        const m1 = moveCharacter(e.x, e.y, -nx * push, -ny * push, state.currentRoom, 11);
-        const m2 = moveCharacter(other.x, other.y, nx * push, ny * push, state.currentRoom, 11);
-        e.x = m1.x;
-        e.y = m1.y;
-        other.x = m2.x;
-        other.y = m2.y;
-      }
-    }
-  }
+  if (newlySpawnedEnemies.length > 0) enemies = [...enemies, ...newlySpawnedEnemies];
 
   projectiles = projectiles.filter((proj) => {
     if (Math.hypot(proj.x - player.x, proj.y - player.y) > PLAYER_RADIUS + 5) return true;
-    if (proj.explosive) {
-      spawnHitSparks(particles, proj.x, proj.y, "#c8ff80", 16, 165);
-      combatPopups.push({ id: nextEntityId++, x: proj.x, y: proj.y - 26, text: "BOOM!", color: "#c8ff80", lifeMs: 650 });
-    }
     if (player.invulnerableMs <= 0) {
-      const justGuarded = player.guarding && Date.now() - player.guardStartMs <= 280;
       const blocked = player.guarding && player.stamina > 2;
-      if (blocked && isTraining && tutorialStep === 4) {
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 28, text: "DRILL 4 COMPLETE!", color: "#6fe3c1", lifeMs: 850 });
-        tutorialStep = 4;
-        enemies = [];
-      }
-      const dmg = justGuarded || isTraining ? 0 : Math.max(3, Math.round(proj.damage * (blocked ? 0.25 : 1)));
-      if (dmg > 0) {
-        player.health = Math.max(0, player.health - dmg);
-        if (player.health <= 0) {
-          const activeBoss = enemies.find((e) => e.kind === "boss");
-          profile = recordEnemyDeathTelemetry(profile, activeBoss ? `boss-${floor}` : "archer");
+      if (blocked && isTraining && tutorialStep === 4 && !dummyGone) {
+        tutorialReps += 1;
+        if (tutorialReps >= 3) {
+          dummyGone = true;
+          dummySpeech = "UNBELIEVABLE! FINE, GO IN—BUT MARK MY WORDS... I'LL HAVE MY REVENGE!";
+          dummySpeechFadeMs = 2600;
+          enemies = [];
+          spawnHitSparks(particles, 465, WORLD_HEIGHT / 2, "#ffd54f", 24, 150);
+        } else {
+          dummySpeech = `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${tutorialReps}/3)!`;
         }
-      } else {
-        damageBlocked += Math.round(proj.damage);
       }
+      const dmg = isTraining || blocked ? 0 : Math.max(3, Math.round(proj.damage));
+      if (dmg > 0) player.health = Math.max(0, player.health - dmg);
       player.invulnerableMs = 220;
-      lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
-      spawnHitSparks(particles, player.x, player.y, proj.color, 7, 110);
-      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded || isTraining ? "BLOCKED!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
+      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: blocked || isTraining ? "BLOCKED!" : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
     }
     return false;
   });
@@ -2204,16 +1995,10 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
     const nx = clamp(pk.x + pk.vx * seconds, 32, WORLD_WIDTH - 32);
     const ny = clamp(pk.y + pk.vy * seconds, 32, WORLD_HEIGHT - 32);
     const nz = Math.max(0, pk.z + pk.vz * seconds);
-    const nvz = nz > 0 ? pk.vz - 460 * seconds : 0;
-    const nvx = nz > 0 ? pk.vx * 0.96 : pk.vx * 0.78;
-    const nvy = nz > 0 ? pk.vy * 0.96 : pk.vy * 0.78;
-
     const toPlayer = normalized(player.x - nx, player.y - ny, 0, 0);
-    const dist = Math.hypot(player.x - nx, player.y - ny);
-    const magPull = dist < 110 ? 220 : 0;
+    const magPull = Math.hypot(player.x - nx, player.y - ny) < 115 ? 220 : 0;
     const mx = clamp(nx + toPlayer.x * magPull * seconds, 32, WORLD_WIDTH - 32);
     const my = clamp(ny + toPlayer.y * magPull * seconds, 32, WORLD_HEIGHT - 32);
-
     if (Math.hypot(player.x - mx, player.y - my) <= PLAYER_RADIUS + 14) {
       if (pk.goldAmount) {
         carriedGold += pk.goldAmount;
@@ -2230,46 +2015,22 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
         profile = recordDiscoveredItem(profile, pk.item.baseKey, pk.item.count);
         lastPickupSound = { kind: "gear", seq: (lastPickupSound?.seq ?? 0) + 1 };
         combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 24, text: pk.item.name, color: "#79f2cc", lifeMs: 750 });
-      } else if (pk.tapeId) {
-        if (!carriedTapes.includes(pk.tapeId)) carriedTapes.push(pk.tapeId);
       }
     } else {
-      remainingPickups.push({ ...pk, x: mx, y: my, z: nz, vx: nvx, vy: nvy, vz: nvz });
+      remainingPickups.push({ ...pk, x: mx, y: my, z: nz, vx: nz > 0 ? pk.vx * 0.96 : pk.vx * 0.78, vy: nz > 0 ? pk.vy * 0.96 : pk.vy * 0.78, vz: nz > 0 ? pk.vz - 460 * seconds : 0 });
     }
   }
 
-  const interactPressed = input.interact && !state.interactWasDown;
-  if (rareChest && !rareChest.opened && Math.hypot(player.x - rareChest.x, player.y - rareChest.y) <= 38 && (interactPressed || triggerSwing)) {
-    rareChest.opened = true;
-    const reward = makeGear(floor + 2, undefined, rareChest.rarity);
-    spawnLootBounce(remainingPickups, rareChest.x, rareChest.y, { item: reward });
-    spawnLootBounce(remainingPickups, rareChest.x, rareChest.y, { goldAmount: 20 + floor * 3 });
-    spawnHitSparks(particles, rareChest.x, rareChest.y, "#ffcf56", 14, 130);
-    message = `Opened Relic Chest: ${reward.name}!`;
-  }
-
   if (player.health <= 0 && !isTraining) {
-    const lost = carriedGear.length;
-    const savedProfile: SurveyorProfile = {
-      ...profile,
-      gold: profile.gold + Math.floor(carriedGold * 0.4),
-      deepestFloor: Math.max(profile.deepestFloor, floor),
-      lastBattledFloor: floor,
-    };
     return {
       ...state,
       status: "defeated",
-      profile: savedProfile,
+      profile: { ...profile, gold: profile.gold + Math.floor(carriedGold * 0.4), deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
       player,
       enemies,
       projectiles,
       combatPopups,
       particles,
-      hitstopMs,
-      shakeMs,
-      lastHitSound,
-      lastKillSound,
-      lastPickupSound,
       pickups: remainingPickups,
       carriedGear: [],
       carriedTapes: [],
@@ -2278,8 +2039,8 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
       kills,
       score,
       damageBlocked,
-      lostGearCount: lost,
-      message: `Suit integrity lost to ${lastKillerName}! Unbanked gear dropped in the shaft.`,
+      lostGearCount: carriedGear.length,
+      message: "Suit integrity lost! Unbanked gear dropped in the shaft.",
       attackWasDown: input.attack,
       dodgeWasDown: input.dodge,
       interactWasDown: input.interact,
@@ -2293,52 +2054,20 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
 
   if (isTraining) {
     if (roomCleared) {
-      message = "ALL DRILLS COMPLETE! Walk right into the Cave Entrance to begin Floor 01!";
-      if (player.x >= WORLD_WIDTH - 92) {
-        return skipTrainingTutorial({ ...state, profile });
-      }
-    } else if (tutorialStep === 1) {
-      message = "DRILL 1/4: Walk up and SLASH the Training Dummy [Click / J]!";
-    } else if (tutorialStep === 2) {
-      message = "DRILL 2/4: HOLD [Left-Click / J] for 0.9s until glowing, then RELEASE for 2X CHARGE!";
-    } else if (tutorialStep === 3) {
-      message = "DRILL 3/4: Press [SPACE] to perform an INVINCIBLE DASH!";
-    } else {
-      message = "DRILL 4/4: Hold [Right-Click / Shift / K] to SHIELD BLOCK the Dummy's bolt!";
+      message = "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!";
+      if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile });
     }
   } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec) {
     const spec = state.currentRoom.bossSpec;
     const nextLink = floor + 1;
-    const unlockedLinks = profile.unlockedSignalLinks.includes(nextLink)
-      ? profile.unlockedSignalLinks
-      : [...profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
+    const unlockedLinks = profile.unlockedSignalLinks.includes(nextLink) ? profile.unlockedSignalLinks : [...profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
     const loreTape = SIGNAL_TAPES_DB.find((t) => t.floorFound === floor) ?? null;
-    const updatedTapes = loreTape && !profile.decodedTapes.includes(loreTape.id)
-      ? [...profile.decodedTapes, loreTape.id]
-      : profile.decodedTapes;
-
-    profile = {
-      ...profile,
-      unlockedSignalLinks: unlockedLinks,
-      decodedTapes: updatedTapes,
-      deepestFloor: Math.max(profile.deepestFloor, floor),
-      lastBattledFloor: nextLink,
-    };
-
-    const event: BossEvent = {
-      bossFloor: floor,
-      bossName: spec.name,
-      bossTitle: spec.title,
-      abilityLabel: spec.abilityLabel,
-      subtitle: `SIGNAL LINK F${String(nextLink).padStart(2, "0")} SYNCHRONIZED`,
-      unlockedLink: nextLink,
-      bossSpec: spec,
-      loreTape,
-      timestamp: Date.now(),
-    };
+    const updatedTapes = loreTape && !profile.decodedTapes.includes(loreTape.id) ? [...profile.decodedTapes, loreTape.id] : profile.decodedTapes;
+    profile = { ...profile, unlockedSignalLinks: unlockedLinks, decodedTapes: updatedTapes, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: nextLink };
+    const event: BossEvent = { bossFloor: floor, bossName: spec.name, bossTitle: spec.title, abilityLabel: spec.abilityLabel, subtitle: `SIGNAL LINK F${String(nextLink).padStart(2, "0")} SYNCHRONIZED`, unlockedLink: nextLink, bossSpec: spec, loreTape, timestamp: Date.now() };
     lastBossEvent = event;
     pendingBossLore = event;
-    nextStatus = "boss-lore";
+    nextStatus = dyingBoss ? "boss-dying" : "boss-lore";
   } else if (roomCleared && player.x >= WORLD_WIDTH - 92) {
     nextStatus = state.currentRoom.isFinalBoss && !state.overdriveMode ? "victory-ending" : "floor-clear";
   }
@@ -2347,6 +2076,13 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
     ...state,
     status: nextStatus,
     tutorialStep,
+    tutorialReps,
+    dummySpeech,
+    dummySpeechFadeMs,
+    dummyGone,
+    doorOpenProgress,
+    doorSlamFlashMs,
+    dyingBoss,
     currentRoom: { ...state.currentRoom, props, rareChest },
     profile: { ...profile, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
     player,
@@ -2381,15 +2117,16 @@ export function acknowledgeBossLore(state: DeepSignalRun): DeepSignalRun {
   if (state.status !== "boss-lore") return state;
   return { ...state, status: "playing", pendingBossLore: null, message: "GUARDIAN NEUTRALIZED — Enter the Extraction Lift on the right!" };
 }
-
 export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
   const nextIndex = state.roomIndex + 1;
   const nextFloor = nextIndex + 1;
   const nextRoom = generateProceduralRoom(nextIndex);
   const nextPlayer = { ...state.player, x: 74, y: WORLD_HEIGHT / 2, vx: 0, vy: 0, dodgeMs: 0, attackMs: 0 };
+  const isBoss = nextFloor % 10 === 0 && Boolean(nextRoom.bossSpec);
   return {
     ...state,
-    status: "playing",
+    status: isBoss ? "boss-intro" : "playing",
+    cutsceneTimerMs: isBoss ? 2200 : 0,
     roomIndex: nextIndex,
     currentRoom: nextRoom,
     profile: { ...state.profile, lastBattledFloor: nextFloor },

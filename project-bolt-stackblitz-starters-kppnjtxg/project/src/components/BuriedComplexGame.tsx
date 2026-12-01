@@ -2,12 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { deepSignalAudio } from "../lib/deep-signal-audio";
 import {
   SURVEYOR_SKINS,
+  drawAbandonedLabIntroScene,
+  drawComplexWireframeMap,
   drawExactBoss,
   drawExactEnemy,
+  drawExactGoldCoin,
+  drawExactSapphireGem,
   drawExactSurveyor,
   drawPixelBlocker,
   drawPixelProp,
   drawPixelatedRoomMap,
+  drawPixelatedTrainingBackground,
+  getSkinTheme,
 } from "../lib/Pixel-skins";
 import {
   ALL_GEAR_SLOTS,
@@ -20,6 +26,7 @@ import {
   SIGNAL_TAPES_DB,
   WORLD_HEIGHT,
   WORLD_WIDTH,
+  advanceCutscene,
   acknowledgeBossLore,
   buyDiamondShopOffer,
   computePlayerMaxStats,
@@ -240,8 +247,6 @@ export function PixelGearIcon({
     </svg>
   );
 }
-
-// Live Interactive Mini-Surveyor Paperdoll (tracks cursor like Minecraft inventory & renders equipped/held items)
 export function SurveyorPaperdollCanvas({
   skinId,
   equipped,
@@ -284,18 +289,25 @@ export function SurveyorPaperdollCanvas({
         }
 
         ctx.fillStyle = "#162923";
-        ctx.fillRect(Math.round(canvas.width / 2 - 26), Math.round(canvas.height * 0.78), 52, 8);
+        ctx.fillRect(Math.round(canvas.width / 2 - 26), Math.round(canvas.height * 0.8), 52, 8);
         ctx.fillStyle = "#6fe3c1";
-        ctx.fillRect(Math.round(canvas.width / 2 - 24), Math.round(canvas.height * 0.78), 48, 2);
+        ctx.fillRect(Math.round(canvas.width / 2 - 24), Math.round(canvas.height * 0.8), 48, 2);
 
-        ctx.save();
-        ctx.translate(Math.round(canvas.width / 2), Math.round(canvas.height * 0.64));
-        ctx.scale(1.65, 1.65);
-        drawExactSurveyor(ctx, 0, 0, lookRef.current.fx, lookRef.current.fy, skinId, equipped, {
+        drawExactSurveyor(ctx, {
+          x: Math.round(canvas.width / 2),
+          y: Math.round(canvas.height * 0.78),
+          facing: lookRef.current.fx < 0 ? -1 : 1,
           walkPhase: now * 0.004,
+          moving: false,
+          skin: getSkinTheme(skinId),
+          attackProgress: 0,
+          isGuarding: false,
+          invulnerableMs: 0,
+          weaponArchetype: equipped.weapon?.weaponType,
+          weaponRarity: equipped.weapon?.rarity,
           previewItem,
+          scale: 1.85,
         });
-        ctx.restore();
       }
       raf = window.requestAnimationFrame(render);
     };
@@ -341,8 +353,8 @@ export function EnemyMiniPreviewCanvas({ enemyKind }: { enemyKind: EnemyClassId 
           id: 1,
           kind: enemyKind,
           weapon: "Sword",
-          x: 0,
-          y: 0,
+          x: Math.round(canvas.width / 2),
+          y: Math.round(canvas.height * 0.78),
           z: 0,
           health: 100,
           maxHealth: 100,
@@ -374,13 +386,13 @@ export function EnemyMiniPreviewCanvas({ enemyKind }: { enemyKind: EnemyClassId 
           spawnTimerMs: 0,
           barrageRemainingMs: 0,
           barrageShotTimerMs: 0,
+          fuseMs: 5000,
+          burrowed: false,
+          chargeDirX: -1,
+          chargeDirY: 0,
         };
 
-        ctx.save();
-        ctx.translate(Math.round(canvas.width / 2), Math.round(canvas.height * 0.68));
-        ctx.scale(1.85, 1.85);
-        drawExactEnemy(ctx, dummyEnemy, now);
-        ctx.restore();
+        drawExactEnemy(ctx, dummyEnemy, now, 1.9);
       }
       raf = window.requestAnimationFrame(render);
     };
@@ -427,8 +439,13 @@ export function BossMiniPreviewCanvas({ bossSpec }: { bossSpec: BossSpec }) {
           ctx.stroke();
         }
 
-        drawExactBoss(ctx, canvas.width / 2, canvas.height * 0.72, -1, 0, bossSpec, now, {
-          scaleOverride: 1.75,
+        drawExactBoss(ctx, {
+          boss: bossSpec,
+          x: canvas.width / 2,
+          y: canvas.height * 0.82,
+          facing: -1,
+          nowMs: now,
+          scale: 1.55,
         });
       }
       raf = window.requestAnimationFrame(render);
@@ -448,6 +465,55 @@ export function BossMiniPreviewCanvas({ bossSpec }: { bossSpec: BossSpec }) {
   );
 }
 
+function drawSpeechBubble(ctx: CanvasRenderingContext2D, text: string, targetX: number, targetY: number, alpha = 1) {
+  if (!text || alpha <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.font = "bold 9px monospace";
+
+  const maxLineW = 240;
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    const test = current ? `${current} ${w}` : w;
+    if (ctx.measureText(test).width > maxLineW && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+
+  const boxW = Math.min(258, Math.max(130, ...lines.map((l) => ctx.measureText(l).width + 18)));
+  const boxH = lines.length * 12 + 12;
+  const bx = Math.max(16, Math.min(WORLD_WIDTH - boxW - 16, Math.round(targetX - boxW / 2)));
+  const by = Math.max(44, Math.round(targetY - boxH - 44));
+
+  ctx.fillStyle = "#f4f8f7";
+  ctx.fillRect(bx, by, boxW, boxH);
+  ctx.strokeStyle = "#0b1411";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx, by, boxW, boxH);
+
+  // Pointer triangle
+  ctx.fillStyle = "#f4f8f7";
+  ctx.beginPath();
+  ctx.moveTo(targetX - 5, by + boxH);
+  ctx.lineTo(targetX + 5, by + boxH);
+  ctx.lineTo(targetX, by + boxH + 7);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#0b1411";
+  ctx.textAlign = "center";
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, bx + boxW / 2, by + 13 + idx * 12);
+  });
+  ctx.restore();
+}
+
 function render25DScene(
   ctx: CanvasRenderingContext2D,
   state: DeepSignalRun,
@@ -455,6 +521,7 @@ function render25DScene(
   cutsceneProgress: number,
 ) {
   const biome = state.currentRoom.biome;
+  const skin = getSkinTheme(state.profile.activeSkin);
   ctx.imageSmoothingEnabled = false;
 
   ctx.save();
@@ -463,61 +530,23 @@ function render25DScene(
     ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
   }
 
-  const scrollOffset = state.status === "title" ? nowMs * 0.035 : state.player.x * 0.08;
-  drawPixelatedRoomMap(ctx, WORLD_WIDTH, WORLD_HEIGHT, biome, nowMs, scrollOffset);
-
   if (state.status === "title") {
-    const walkX = 120 + ((nowMs * 0.05) % (WORLD_WIDTH - 240));
-    drawExactSurveyor(
-      ctx,
-      walkX,
-      WORLD_HEIGHT * 0.58,
-      1,
-      0,
-      state.profile.activeSkin,
-      state.equippedGear,
-      { walkPhase: nowMs * 0.01 },
-    );
+    drawAbandonedLabIntroScene(ctx, WORLD_WIDTH, WORLD_HEIGHT, 0.35 + Math.sin(nowMs * 0.0005) * 0.1, skin, nowMs);
     ctx.restore();
     return;
   }
 
   if (state.status === "entering-cave") {
-    const shaftX = WORLD_WIDTH - 135;
-    ctx.fillStyle = "#050908";
-    ctx.fillRect(shaftX, 26, 86, WORLD_HEIGHT - 52);
-    ctx.strokeStyle = biome.accentColor;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(shaftX, 26, 86, WORLD_HEIGHT - 52);
-
-    const walkX = 80 + cutsceneProgress * (shaftX - 55);
-    drawExactSurveyor(
-      ctx,
-      walkX,
-      WORLD_HEIGHT / 2 + 12,
-      1,
-      0,
-      state.profile.activeSkin,
-      state.equippedGear,
-      { walkPhase: nowMs * 0.015 },
-    );
+    drawAbandonedLabIntroScene(ctx, WORLD_WIDTH, WORLD_HEIGHT, cutsceneProgress, skin, nowMs);
     ctx.restore();
     return;
   }
 
-  const liftX = WORLD_WIDTH - 78;
-  const liftY = WORLD_HEIGHT / 2 - 44;
-  ctx.fillStyle = state.roomCleared ? "rgba(111, 227, 193, 0.22)" : "rgba(255, 84, 66, 0.12)";
-  ctx.fillRect(liftX, liftY, 54, 88);
-  ctx.strokeStyle = state.roomCleared ? "#6fe3c1" : "#ff6b5e";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(liftX, liftY, 54, 88);
-
-  ctx.fillStyle = state.roomCleared ? "#79f2cc" : "#ff8a75";
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "center";
-  const exitLabel = state.status === "training" ? (state.roomCleared ? "CAVE ENTRANCE" : "DRILLS") : state.roomCleared ? "EXTRACT" : "LOCKED";
-  ctx.fillText(exitLabel, liftX + 27, liftY - 6);
+  if (state.status === "training") {
+    drawPixelatedTrainingBackground(ctx, WORLD_WIDTH, WORLD_HEIGHT, state.doorOpenProgress, nowMs);
+  } else {
+    drawPixelatedRoomMap(ctx, WORLD_WIDTH, WORLD_HEIGHT, biome, state.roomCleared, state.doorSlamFlashMs, nowMs);
+  }
 
   if (state.currentRoom.rareChest) {
     const ch = state.currentRoom.rareChest;
@@ -535,12 +564,11 @@ function render25DScene(
   }
 
   for (const prop of state.currentRoom.props) {
-    drawPixelProp(ctx, prop, biome.id, biome.accentColor, nowMs);
+    drawPixelProp(ctx, prop, biome);
   }
 
-  // Exact Thin/Oval Gold Coins & Pointed Sapphire Gems (matching friend's sprite sheet)
   const hoverBob = Math.sin(nowMs * 0.008) * 2;
-  const coinSpinPhase = Math.floor(nowMs / 170) % 2 === 0;
+  const coinSpinPhase = Math.floor(nowMs / 170) % 2;
   for (const pk of state.pickups) {
     const px = Math.round(pk.x);
     const py = Math.round(pk.y - pk.z + hoverBob);
@@ -548,29 +576,9 @@ function render25DScene(
     ctx.fillRect(px - 6, Math.round(pk.y + 9), 12, 3);
 
     if (pk.goldAmount) {
-      if (coinSpinPhase) {
-        ctx.fillStyle = "#8c6208";
-        ctx.fillRect(px - 5, py - 6, 10, 12);
-        ctx.fillStyle = "#f5c425";
-        ctx.fillRect(px - 4, py - 5, 8, 10);
-        ctx.fillStyle = "#fff380";
-        ctx.fillRect(px - 3, py - 4, 3, 4);
-      } else {
-        ctx.fillStyle = "#8c6208";
-        ctx.fillRect(px - 2, py - 6, 4, 12);
-        ctx.fillStyle = "#fff380";
-        ctx.fillRect(px - 1, py - 5, 2, 10);
-      }
+      drawExactGoldCoin(ctx, px, py + 6, coinSpinPhase, 1.15);
     } else if (pk.diamondAmount) {
-      ctx.fillStyle = "#10216b";
-      ctx.fillRect(px - 2, py - 8, 4, 16);
-      ctx.fillRect(px - 4, py - 6, 8, 12);
-      ctx.fillRect(px - 6, py - 4, 12, 8);
-      ctx.fillStyle = "#3a66f2";
-      ctx.fillRect(px - 2, py - 6, 4, 12);
-      ctx.fillRect(px - 4, py - 4, 8, 8);
-      ctx.fillStyle = "#80e8ff";
-      ctx.fillRect(px - 2, py - 4, 2, 4);
+      drawExactSapphireGem(ctx, px, py + 6, 1.15);
     } else if (pk.tapeId) {
       ctx.fillStyle = "#ffcf56";
       ctx.fillRect(px - 7, py - 5, 14, 10);
@@ -594,35 +602,47 @@ function render25DScene(
 
   const depthList: DepthEntity[] = [
     ...state.currentRoom.blockers.map((b) => ({ kind: "blocker" as const, ySort: b.y + b.height, blocker: b })),
-    ...state.enemies.filter((e) => e.health > 0).map((e) => ({ kind: "enemy" as const, ySort: e.y, enemy: e })),
+    ...state.enemies.filter((e) => e.health > 0 && !e.burrowed).map((e) => ({ kind: "enemy" as const, ySort: e.y, enemy: e })),
     { kind: "player" as const, ySort: state.player.y },
   ];
   depthList.sort((a, b) => a.ySort - b.ySort);
 
   for (const entry of depthList) {
     if (entry.kind === "blocker") {
-      drawPixelBlocker(ctx, entry.blocker, biome.trimColor, biome.accentColor, biome.id);
+      drawPixelBlocker(ctx, entry.blocker, biome);
     } else if (entry.kind === "enemy") {
-      drawExactEnemy(ctx, entry.enemy, nowMs);
+      if (entry.enemy.kind === "boss" && entry.enemy.bossSpec) {
+        const atkProg = entry.enemy.windupMs > 0 ? 1 - entry.enemy.windupMs / Math.max(1, entry.enemy.maxWindupMs) : 0;
+        drawExactBoss(ctx, {
+          boss: entry.enemy.bossSpec,
+          x: entry.enemy.x,
+          y: entry.enemy.y,
+          facing: entry.enemy.facingX < 0 ? -1 : 1,
+          nowMs,
+          hitFlashMs: entry.enemy.hitFlashMs,
+          attackProgress: atkProg,
+          scale: state.status === "boss-intro" ? 1.45 : 1.15,
+        });
+      } else {
+        drawExactEnemy(ctx, entry.enemy, nowMs);
+      }
     } else {
       const moving = Math.hypot(state.player.vx, state.player.vy) > 10;
       const chargeRatio = state.player.chargeHoldMs / CHARGE_FULL_MS;
-      drawExactSurveyor(
-        ctx,
-        state.player.x,
-        state.player.y,
-        state.player.facingX,
-        state.player.facingY,
-        state.profile.activeSkin,
-        state.equippedGear,
-        {
-          walkPhase: moving ? nowMs * 0.015 : 0,
-          guarding: state.player.guarding,
-          attacking: state.player.attackMs > 0,
-          invulnerable: state.player.invulnerableMs > 0,
-          chargeRatio,
-        },
-      );
+      drawExactSurveyor(ctx, {
+        x: state.player.x,
+        y: state.player.y,
+        facing: state.player.facingX < 0 ? -1 : 1,
+        walkPhase: moving ? nowMs * 0.015 : 0,
+        moving,
+        skin,
+        attackProgress: state.player.attackMs > 0 ? 1 - state.player.attackMs / 210 : 0,
+        chargeRatio,
+        isGuarding: state.player.guarding,
+        invulnerableMs: state.player.invulnerableMs,
+        weaponArchetype: state.equippedGear.weapon?.weaponType,
+        weaponRarity: state.equippedGear.weapon?.rarity,
+      });
 
       if (state.player.attackMs > 0) {
         const ang = Math.atan2(state.player.facingY, state.player.facingX);
@@ -641,6 +661,26 @@ function render25DScene(
         ctx.restore();
       }
     }
+  }
+
+  if (state.status === "boss-dying" && state.dyingBoss) {
+    drawExactBoss(ctx, {
+      boss: state.dyingBoss.spec,
+      x: state.dyingBoss.x,
+      y: state.dyingBoss.y,
+      facing: state.dyingBoss.facing,
+      nowMs,
+      scale: 1.2,
+      dissolveProgress: state.dyingBoss.progress,
+    });
+  }
+
+  if (state.status === "training" && state.dummySpeech) {
+    const dummy = state.enemies.find((e) => e.kind === "dummy");
+    const bx = dummy ? dummy.x : 465;
+    const by = dummy ? dummy.y : WORLD_HEIGHT / 2;
+    const alpha = state.dummyGone ? Math.min(1, state.dummySpeechFadeMs / 900) : 1;
+    drawSpeechBubble(ctx, state.dummySpeech, bx, by, alpha);
   }
 
   for (const proj of state.projectiles) {
@@ -686,6 +726,51 @@ function render25DScene(
   }
 
   ctx.restore();
+}
+function ComplexMapCanvas({
+  selectedSector,
+  highestUnlockedFloor,
+}: {
+  selectedSector: number;
+  highestUnlockedFloor: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    drawComplexWireframeMap(ctx, canvas.width, canvas.height, selectedSector, highestUnlockedFloor);
+  }, [selectedSector, highestUnlockedFloor]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={305}
+      height={272}
+      className="rounded-lg border border-[#1d3f7a] bg-[#03060c] shrink-0 mx-auto"
+      style={{ imageRendering: "pixelated" }}
+    />
+  );
+}
+
+function TypewriterText({ text, speedMs = 16 }: { text: string; speedMs?: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    setShown(0);
+    const id = window.setInterval(() => {
+      setShown((prev) => {
+        if (prev >= text.length) {
+          window.clearInterval(id);
+          return text.length;
+        }
+        return prev + 2;
+      });
+    }, speedMs);
+    return () => window.clearInterval(id);
+  }, [text, speedMs]);
+
+  return <span>{text.slice(0, shown)}</span>;
 }
 
 export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => void }) {
@@ -786,22 +871,14 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   }, [runState.lastHitSound, runState.lastKillSound, runState.lastPickupSound, runState.lastBossEvent]);
 
   useEffect(() => {
-    if (runState.status !== "entering-cave") return;
-    setCaveCutsceneProgress(0);
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const pct = Math.min(1, (now - start) / 2000);
-      setCaveCutsceneProgress(pct);
-      if (pct >= 1) {
-        setRunState((prev) => startDeepSignalRun(prev, selectedStartFloor));
-      } else {
-        raf = window.requestAnimationFrame(tick);
-      }
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
-  }, [runState.status, selectedStartFloor]);
+    if (runState.status !== "entering-cave") {
+      setCaveCutsceneProgress(0);
+      return;
+    }
+    const pct = Math.max(0, Math.min(1, 1 - runState.cutsceneTimerMs / 4200));
+    setCaveCutsceneProgress(pct);
+  }, [runState.status, runState.cutsceneTimerMs]);
+
 
   // Q or I/Tab closes/toggles the Armory & Field Book without exiting browser fullscreen!
   useEffect(() => {
@@ -865,6 +942,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
         dodge: Boolean(keys["Space"]),
         interact: Boolean(keys["KeyE"]),
       };
+      const curSt = runStateRef.current.status;
+      if (!showArmory && (curSt === "entering-cave" || curSt === "boss-intro" || curSt === "boss-dying")) {
+        setRunState((prev) => advanceCutscene(prev, dt));
+      }
 
       if (!showArmory && (runStateRef.current.status === "playing" || runStateRef.current.status === "training")) {
         if (input.attack && !runStateRef.current.attackWasDown && runStateRef.current.player.attackCooldownMs <= 0) {
@@ -1271,16 +1352,12 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             </div>
           </div>
         )}
-
         {runState.status === "title" && !showArmory && (
-          <div className="absolute inset-0 bg-gradient-to-t from-[#060c0a]/95 via-[#060c0a]/45 to-[#060c0a]/80 flex flex-col justify-between p-6">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#060c0a]/92 via-[#060c0a]/38 to-[#060c0a]/72 flex flex-col justify-between p-6">
             <div className="flex items-start justify-between">
               <div className="px-3 py-1.5 rounded bg-[#0c1714]/90 border border-[#29453b] text-xs">
                 <div className="text-[#6fe3c1] font-extrabold">
-                  SURVEYOR LV.{runState.profile.level} · DEEPEST F{String(runState.profile.deepestFloor).padStart(2, "0")}
-                </div>
-                <div className="text-[#8fb5a6] text-[11px]">
-                  INDEX DISCOVERED: {runState.profile.discoveredItems.length} / {FULL_ITEM_CATALOG.length} ITEMS
+                  CURRENT FLOOR: F{String(selectedStartFloor).padStart(2, "0")} · LV.{runState.profile.level}
                 </div>
               </div>
 
@@ -1322,19 +1399,16 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             </div>
 
             <div className="text-center my-auto">
-              <div className="text-xs tracking-[0.3em] text-[#6fe3c1] font-bold mb-1">
-                JB PLAYNET FLAGSHIP EXTRACTION ARPG · v4.0
+              <div className="inline-block px-3 py-1 rounded-full bg-[#0c1a15]/90 border border-[#2f5749] text-[11px] tracking-[0.25em] text-[#6fe3c1] font-black mb-2">
+                VERSION 5.0 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
               </div>
-              <h1 className="text-4xl sm:text-5xl font-black tracking-wider text-[#f2fff9] drop-shadow-[0_3px_0_#133027]">
+              <h1 className="text-4xl sm:text-6xl font-black tracking-widest text-[#f2fff9] drop-shadow-[0_4px_0_#133027]">
                 THE SIGNAL BELOW
               </h1>
-              <p className="text-xs text-[#9ec4b5] mt-2 max-w-md mx-auto">
-                Push through 12 subterranean sectors. Charge-cleave (2x DMG), invincible-dash through hazards, and extract alive.
-              </p>
 
               {runState.profile.unlockedSignalLinks.length > 1 && (
                 <div className="mt-4 flex items-center justify-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] text-[#8fb5a6] font-bold">DEPLOY FLOOR:</span>
+                  <span className="text-[11px] text-[#8fb5a6] font-bold">FLOOR:</span>
                   {runState.profile.unlockedSignalLinks.map((fl) => (
                     <button
                       key={fl}
@@ -1352,43 +1426,49 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                 </div>
               )}
 
-              <div className="mt-5 flex items-center justify-center gap-4 flex-wrap">
+              <div className="mt-6 flex items-center justify-center gap-4 flex-wrap">
                 <button
                   type="button"
                   onClick={() => {
                     deepSignalAudio.playUiChime("extract");
-                    setRunState((prev) => ({ ...prev, status: "entering-cave" }));
+                    setRunState((prev) => startDeepSignalRun(prev, selectedStartFloor));
                   }}
-                  className="px-8 py-3.5 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-base tracking-wider shadow-lg"
+                  className="px-10 py-4 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-lg tracking-widest shadow-xl"
                 >
-                  ▶ START DESCENT (F{String(selectedStartFloor).padStart(2, "0")})
+                  ▶ PLAY (FLOOR {String(selectedStartFloor).padStart(2, "0")})
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowArmory(true)}
-                  className="px-6 py-3.5 rounded-xl bg-[#13221d] hover:bg-[#1b3029] border-2 border-[#34574b] text-[#d8eee4] font-extrabold text-sm"
+                  className="px-6 py-4 rounded-xl bg-[#13221d]/90 hover:bg-[#1b3029] border-2 border-[#34574b] text-[#d8eee4] font-extrabold text-sm"
                 >
                   ARMORY &amp; FIELD BOOK
                 </button>
               </div>
             </div>
 
-            <div className="text-center text-[11px] text-[#7ca394]">
-              MOVE: WASD · SLASH / HOLD 0.9s (2X CHARGE): CLICK / J · SHIELD PARRY: RIGHT-CLICK / SHIFT · INVINCIBLE DASH: SPACE · MENU: [I] / CLOSE: [Q]
-            </div>
+            <div className="h-4" />
           </div>
         )}
 
         {runState.status === "entering-cave" && (
-          <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-5">
-            <div className="text-xs font-extrabold tracking-widest text-[#6fe3c1]">
-              ENTERING BTC SUBTERRANEAN COMPLEX · FLOOR {String(selectedStartFloor).padStart(2, "0")}...
+          <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 bg-gradient-to-t from-[#050908]/80 via-transparent to-[#050908]/65">
+            <div className="text-center space-y-1">
+              <div className="text-xs font-black tracking-[0.28em] text-[#6fe3c1]">
+                JB PLAYNET PRESENTS · VERSION 5.0
+              </div>
+              <div className="text-xs font-extrabold tracking-widest text-[#e6f5ee]">
+                CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+              </div>
             </div>
-            <div className="self-end pointer-events-auto">
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold text-[#9be8cf] bg-[#0b1613]/90 px-3 py-1.5 rounded border border-[#2a4a3f]">
+                APPROACHING SEALED BRIGHT TOMORROWS COMPANY LABORATORY...
+              </div>
               <button
                 type="button"
-                onClick={() => setRunState((prev) => startDeepSignalRun(prev, selectedStartFloor))}
-                className="px-4 py-2 rounded-lg bg-[#0d1c17] border border-[#6fe3c1] text-xs font-bold text-[#d8eee4]"
+                onClick={() => setRunState((prev) => ({ ...prev, status: "training", cutsceneTimerMs: 0 }))}
+                className="pointer-events-auto px-4 py-2 rounded-lg bg-[#0d1c17] border border-[#6fe3c1] text-xs font-bold text-[#d8eee4]"
               >
                 SKIP →
               </button>
@@ -1396,157 +1476,134 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           </div>
         )}
 
+        {runState.status === "boss-intro" && activeBoss?.bossSpec && !showArmory && (
+          <div className="absolute inset-0 bg-[#070508]/75 flex flex-col justify-between p-6 z-20">
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 rounded bg-[#ff5442] text-[#090d0c] font-black text-xs tracking-widest">
+                SECTOR {Math.min(11, Math.ceil(floorNum / 10))} GUARDIAN ENCOUNTERED
+              </span>
+              <button
+                type="button"
+                onClick={() => setRunState((prev) => ({ ...prev, status: "playing", cutsceneTimerMs: 0 }))}
+                className="px-4 py-1.5 rounded-lg bg-[#141f1c] border border-[#6fe3c1] text-xs font-bold text-[#d8eee4]"
+              >
+                SKIP →
+              </button>
+            </div>
+            <div className="my-auto text-center pointer-events-none">
+              <div className="text-xs font-black tracking-[0.3em] text-[#ffcf56]">
+                FLOOR {String(floorNum).padStart(2, "0")} · {activeBoss.bossSpec.title}
+              </div>
+              <div className="text-4xl sm:text-5xl font-black tracking-wider text-[#ffffff] drop-shadow-[0_4px_0_#3b0d0d] mt-1">
+                {activeBoss.bossSpec.name}
+              </div>
+              <div className="text-xs font-extrabold text-[#ff9e94] mt-2">
+                {activeBoss.maxHealth.toLocaleString()} HP · {activeBoss.bossSpec.abilityLabel}
+              </div>
+            </div>
+            <div className="h-4" />
+          </div>
+        )}
+
+        {runState.status === "boss-dying" && runState.dyingBoss && !showArmory && (
+          <div className="absolute inset-0 pointer-events-none flex items-end justify-center p-6 z-20">
+            <div className="px-4 py-2 rounded-lg bg-[#0b1411]/90 border border-[#ffcf56] text-xs font-black tracking-widest text-[#ffcf56]">
+              CARRIER SIGNATURE DISSOLVING INTO DATA STREAM...
+            </div>
+          </div>
+        )}
+
         {runState.status === "boss-lore" && runState.pendingBossLore && !showArmory && (
           <div className="absolute inset-0 bg-[#060b0a]/95 flex flex-col items-center justify-center p-5 gap-4 text-center z-20">
             <div className="text-xs font-black tracking-[0.25em] text-[#ffcf56]">
-              GUARDIAN NEUTRALIZED · SIGNAL TRANSMISSION DECODED
+              GUARDIAN DIGITIZED · LORE TRANSMISSION DECODED
             </div>
 
             <div className="max-w-xl w-full p-4 rounded-xl bg-[#0c1613] border-2 border-[#3a5c50] flex flex-col sm:flex-row items-center gap-4 text-left shadow-2xl">
               <BossMiniPreviewCanvas bossSpec={runState.pendingBossLore.bossSpec} />
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 flex-1">
                 <div className="text-base font-black text-[#ffdf6b]">
                   {runState.pendingBossLore.bossName}
                 </div>
                 <div className="text-[11px] font-bold text-[#6fe3c1]">
-                  {runState.pendingBossLore.bossTitle} · SIGNATURE: {runState.pendingBossLore.abilityLabel}
+                  {runState.pendingBossLore.bossTitle} · {runState.pendingBossLore.abilityLabel}
                 </div>
                 {runState.pendingBossLore.loreTape ? (
                   <>
                     <div className="text-xs font-extrabold text-[#e6f5ee] pt-1">
                       {runState.pendingBossLore.loreTape.title}
                     </div>
-                    <p className="text-xs text-[#a5ccc0] leading-relaxed">
-                      “{runState.pendingBossLore.loreTape.transcript}”
+                    <p className="text-xs text-[#a5ccc0] leading-relaxed font-mono">
+                      “<TypewriterText text={runState.pendingBossLore.loreTape.transcript} />”
                     </p>
                   </>
                 ) : (
-                  <p className="text-xs text-[#a5ccc0] leading-relaxed">
-                    Regional carrier wave stabilized. Signal Link F{runState.pendingBossLore.unlockedLink} permanently locked for future deployments.
+                  <p className="text-xs text-[#a5ccc0] leading-relaxed font-mono">
+                    <TypewriterText
+                      text={`Regional carrier wave stabilized. Signal Link F${runState.pendingBossLore.unlockedLink} permanently locked for future deployments.`}
+                    />
                   </p>
                 )}
               </div>
             </div>
 
             <button
+            type="button"
+            onClick={() => {
+              deepSignalAudio.playUiChime("extract");
+              setRunState((prev) => acknowledgeBossLore(prev));
+            }}
+            className="px-8 py-3.5 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-sm tracking-wider shadow-lg"
+          >
+            CONTINUE TO EXTRACTION LIFT →
+          </button>
+        </div>
+      )}
+
+      {runState.status === "floor-clear" && !showArmory && (
+        <div className="absolute inset-0 bg-[#060c0a]/90 flex flex-col items-center justify-center p-5 gap-3 text-center">
+          <div className="text-2xl font-black text-[#6fe3c1]">
+            FLOOR {String(floorNum).padStart(2, "0")} CLEARED!
+          </div>
+          <div className="text-xs text-[#b8d8cc]">
+            Unbanked Haul: <span className="text-[#ffcf4d] font-bold">{runState.carriedGold} Gold</span> ·{" "}
+            <span className="text-[#5ec8ff] font-bold">{runState.carriedDiamonds} Gems</span> ·{" "}
+            <span className="font-bold">{runState.carriedGear.reduce((a, b) => a + b.count, 0)} Gear</span>
+          </div>
+
+          <div className="max-w-lg w-full p-3 rounded-lg bg-[#0c1714] border border-[#29473c] text-left text-[11px] text-[#a5ccc0] space-y-1">
+            <div className="text-[#6fe3c1] font-black text-xs tracking-wider">FIELD CONTROLS &amp; TACTICS</div>
+            <div>• <strong className="text-[#e6f5ee]">MOVE:</strong> W A S D / Arrow Keys</div>
+            <div>• <strong className="text-[#e6f5ee]">SLASH / 2X CHARGE CLEAVE:</strong> Left-Click (Hold 0.9s until gold for 2x DMG)</div>
+            <div>• <strong className="text-[#e6f5ee]">INVINCIBLE DASH:</strong> Spacebar (phases through attacks &amp; explosions)</div>
+            <div>• <strong className="text-[#e6f5ee]">SHIELD BLOCK / JUST GUARD:</strong> Right-Click (tap right on impact for 0 DMG parry)</div>
+            <div>• <strong className="text-[#e6f5ee]">ARMORY &amp; FIELD BOOK:</strong> [I] or [Tab] (Close with [Q])</div>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-4 mt-2">
+            <button
               type="button"
               onClick={() => {
                 deepSignalAudio.playUiChime("extract");
-                setRunState((prev) => acknowledgeBossLore(prev));
+                const next = extractWithLoot(runState);
+                saveSurveyorProfile(next.profile);
+                setRunState(next);
+                setShowArmory(true);
               }}
-              className="px-8 py-3.5 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-sm tracking-wider shadow-lg"
+              className="px-6 py-3 rounded-xl bg-[#2b220d] hover:bg-[#3b2f12] border-2 border-[#ffcf56] text-[#ffe394] text-sm font-extrabold"
             >
-              CONTINUE TO EXTRACTION LIFT →
+              EXTRACT &amp; OPEN ARMORY
+            </button>
+            <button
+              type="button"
+              onClick={() => setRunState((prev) => descendToNextFloor(prev))}
+              className="px-7 py-3 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] text-sm font-black"
+            >
+              DESCEND TO FLOOR {floorNum + 1} →
             </button>
           </div>
-        )}
-
-        {runState.status === "shop" && !showArmory && (
-          <div className="absolute inset-0 bg-[#060c10]/92 flex flex-col items-center justify-center p-5 gap-4">
-            <div className="text-lg font-black tracking-wider text-[#5ec8ff]">
-              ◆ SUBTERRANEAN DIAMOND MERCHANT ◆
-            </div>
-            <div className="text-xs text-[#a5cde0]">
-              Available Diamonds:{" "}
-              <span className="font-extrabold text-[#5ec8ff]">
-                {runState.profile.diamonds + runState.carriedDiamonds}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-2xl">
-              {runState.shopOffers.map((offer) => {
-                const canBuy =
-                  !offer.purchased && runState.profile.diamonds + runState.carriedDiamonds >= offer.diamondCost;
-                return (
-                  <div
-                    key={offer.id}
-                    className="p-3.5 rounded-lg bg-[#0d1c26] border border-[#2a4f66] flex flex-col justify-between gap-2.5"
-                  >
-                  
-                    <div>
-                      <div className="text-xs font-extrabold text-[#e6f6ff]">{offer.label}</div>
-                      <div className="text-[11px] text-[#8fb3c7] mt-1">{offer.description}</div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!canBuy}
-                      onClick={() => {
-                        deepSignalAudio.playUiChime("shop");
-                        setRunState((prev) => buyDiamondShopOffer(prev, offer.id));
-                      }}
-                      className={`w-full py-2.5 rounded-lg text-xs font-extrabold ${
-                        offer.purchased
-                          ? "bg-[#1d2d36] text-[#6d8a99]"
-                          : canBuy
-                            ? "bg-[#5ec8ff] hover:bg-[#82d6ff] text-[#05131c]"
-                            : "bg-[#14222b] text-[#4c6775]"
-                      }`}
-                    >
-                      {offer.purchased ? "PURCHASED" : `BUY (${offer.diamondCost} GEMS)`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  deepSignalAudio.playUiChime("extract");
-                  const next = extractWithLoot(runState);
-                  saveSurveyorProfile(next.profile);
-                  setRunState(next);
-                }}
-                className="px-6 py-3 rounded-xl bg-[#2b220d] border border-[#ffcf56] text-[#ffe394] text-sm font-extrabold"
-              >
-                EXTRACT &amp; BANK ALL
-              </button>
-              <button
-                type="button"
-                onClick={() => setRunState((prev) => descendToNextFloor(prev))}
-                className="px-7 py-3 rounded-xl bg-[#6fe3c1] text-[#06120e] text-sm font-black"
-              >
-                DESCEND TO FLOOR {floorNum + 1} →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {runState.status === "floor-clear" && !showArmory && (
-          <div className="absolute inset-0 bg-[#060c0a]/88 flex flex-col items-center justify-center p-5 gap-3 text-center">
-            <div className="text-2xl font-black text-[#6fe3c1]">
-              FLOOR {String(floorNum).padStart(2, "0")} CLEARED!
-            </div>
-            <div className="text-xs text-[#b8d8cc]">
-              Unbanked Haul: <span className="text-[#ffcf4d] font-bold">{runState.carriedGold} Gold</span> ·{" "}
-              <span className="text-[#5ec8ff] font-bold">{runState.carriedDiamonds} Gems</span> ·{" "}
-              <span className="font-bold">{runState.carriedGear.reduce((a, b) => a + b.count, 0)} Gear</span>
-            </div>
-            <div className="flex flex-wrap justify-center gap-4 mt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  deepSignalAudio.playUiChime("extract");
-                  const next = extractWithLoot(runState);
-                  saveSurveyorProfile(next.profile);
-                  setRunState(next);
-                  setShowArmory(true);
-                }}
-                className="px-6 py-3 rounded-xl bg-[#2b220d] hover:bg-[#3b2f12] border-2 border-[#ffcf56] text-[#ffe394] text-sm font-extrabold"
-              >
-                EXTRACT &amp; OPEN ARMORY
-              </button>
-              <button
-                type="button"
-                onClick={() => setRunState((prev) => descendToNextFloor(prev))}
-                className="px-7 py-3 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] text-sm font-black"
-              >
-                DESCEND TO FLOOR {floorNum + 1} →
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
+      )}
 
         {(runState.status === "escaped" || runState.status === "defeated" || runState.status === "victory-ending") &&
           !showArmory && (
@@ -2259,86 +2316,107 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   ))}
                 </div>
 
-                {/* CHAPTER 1: COMPLEX MAP (Sectors 0–11 + Deploy / Continue Sector Button) */}
-                {bookChapter === "map" && (
-                  <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-black text-[#6fe3c1]">
-                          BTC SUBTERRANEAN COMPLEX SCHEMATIC (SECTORS 0–11)
+                {/* CHAPTER 1: COMPLEX WIREFRAME WORLD MAP (Max's Schematic + Boss Floor vs Next Floor Deploy) */}
+                {bookChapter === "map" && (() => {
+                  const activeSector = Math.min(11, Math.max(0, Math.ceil(selectedStartFloor / 10)));
+                  const highestUnlocked = Math.max(1, ...runState.profile.unlockedSignalLinks);
+                  const sectorBossFloor = activeSector >= 1 && activeSector <= 10 ? activeSector * 10 : activeSector === 11 ? 110 : 0;
+                  const sectorNextFloor = activeSector >= 1 && activeSector <= 10 ? activeSector * 10 + 1 : activeSector === 11 ? 101 : 1;
+                  const bossUnlocked = sectorBossFloor > 0 && runState.profile.unlockedSignalLinks.includes(sectorNextFloor);
+
+                  return (
+                    <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-black text-[#6fe3c1]">
+                            BTC COMPLEX WORLD MAP (SECTORS 0–11)
+                          </div>
+                          <div className="text-[10px] text-[#9bc4b4]">
+                            Select any unlocked sector to refight its Boss or push deeper!
+                          </div>
                         </div>
-                        <div className="text-[10px] text-[#9bc4b4]">
-                          Defeat each Sector Guardian (F10, F20, ..., F100) to permanently link the next floor!
+                        <div className="flex items-center gap-1.5">
+                          {bossUnlocked && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deepSignalAudio.playUiChime("extract");
+                                setRunState((prev) => startDeepSignalRun(prev, sectorBossFloor));
+                                setShowArmory(false);
+                                showToast(`CHALLENGING GUARDIAN F${sectorBossFloor}`);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#2b1412] hover:bg-[#3d1c19] border border-[#ff6b5e] text-[#ff9e94] text-[10px] font-black"
+                            >
+                              ⚔ BOSS F{sectorBossFloor}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deepSignalAudio.playUiChime("extract");
+                              setRunState((prev) => startDeepSignalRun(prev, selectedStartFloor));
+                              setShowArmory(false);
+                              showToast(`DEPLOYING TO FLOOR ${String(selectedStartFloor).padStart(2, "0")}`);
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] text-[10px] font-black shadow"
+                          >
+                            ▶ DEPLOY F{String(selectedStartFloor).padStart(2, "0")}
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          deepSignalAudio.playUiChime("extract");
-                          setRunState((prev) => startDeepSignalRun(prev, selectedStartFloor));
-                          setShowArmory(false);
-                          showToast(`DEPLOYING TO FLOOR ${String(selectedStartFloor).padStart(2, "0")}`);
-                        }}
-                        className="px-3.5 py-2 rounded-lg bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] text-[11px] font-black shrink-0 shadow"
-                      >
-                        ▶ DEPLOY SECTOR (F{String(selectedStartFloor).padStart(2, "0")})
-                      </button>
-                    </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 flex-1">
-                      {BIOMES.map((b) => {
-                        const deployTarget = b.minFloor === 0 ? 1 : b.minFloor;
-                        const unlocked = b.minFloor <= 1 || runState.profile.unlockedSignalLinks.includes(deployTarget);
-                        const isSelected =
-                          (b.minFloor === 0 && selectedStartFloor === 1 && !runState.profile.introWatched) ||
-                          (selectedStartFloor >= Math.max(1, b.minFloor) && selectedStartFloor <= b.maxFloor);
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 min-h-0 items-center">
+                        <div className="sm:col-span-6 flex justify-center">
+                          <ComplexMapCanvas selectedSector={activeSector} highestUnlockedFloor={highestUnlocked} />
+                        </div>
+                        <div className="sm:col-span-6 grid grid-cols-2 gap-1 max-h-64 overflow-y-auto pr-0.5">
+                          {BIOMES.map((b) => {
+                            const deployTarget = b.minFloor === 0 ? 1 : b.minFloor;
+                            const unlocked = b.minFloor <= 1 || runState.profile.unlockedSignalLinks.includes(deployTarget);
+                            const isSelected =
+                              (b.minFloor === 0 && selectedStartFloor === 1 && !runState.profile.introWatched) ||
+                              (selectedStartFloor >= Math.max(1, b.minFloor) && selectedStartFloor <= b.maxFloor);
 
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            disabled={!unlocked && b.minFloor > 0}
-                            onClick={() => {
-                              if (b.minFloor === 0) {
-                                setSelectedStartFloor(1);
-                                setRunState((prev) => ({
-                                  ...prev,
-                                  profile: { ...prev.profile, introWatched: false },
-                                }));
-                                showToast("TRAINING YARD SELECTED");
-                              } else if (unlocked) {
-                                setSelectedStartFloor(deployTarget);
-                              }
-                            }}
-                            className={`p-2 rounded border text-left flex flex-col justify-between transition ${
-                              isSelected
-                                ? "border-[#6fe3c1] bg-[#132922]"
-                                : unlocked || b.minFloor === 0
-                                  ? "border-[#253f36] bg-[#080e0c] hover:bg-[#101c18]"
-                                  : "border-[#16241f] bg-[#070b0a] opacity-45"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[10px] font-black text-[#e6f5ee] truncate">
-                                S{b.sectorNumber}: {b.name}
-                              </span>
-                              <span
-                                className="w-2.5 h-2.5 rounded-sm shrink-0"
-                                style={{ backgroundColor: b.accentColor }}
-                              />
-                            </div>
-                            <div className="text-[9px] font-bold text-[#ffcf4d]">
-                              {b.floorRangeLabel}
-                            </div>
-                            <div className="text-[9px] text-[#8fb5a6] truncate">
-                              {unlocked || b.minFloor === 0 ? b.ambientNote : `🔒 Defeat F${b.minFloor - 1} Boss`}
-                            </div>
-                          </button>
-                        );
-                      })}
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                disabled={!unlocked && b.minFloor > 0}
+                                onClick={() => {
+                                  if (b.minFloor === 0) {
+                                    setSelectedStartFloor(1);
+                                    setRunState((prev) => ({
+                                      ...prev,
+                                      profile: { ...prev.profile, introWatched: false },
+                                    }));
+                                    showToast("SECTOR 0 COURTYARD SELECTED");
+                                  } else if (unlocked) {
+                                    setSelectedStartFloor(deployTarget);
+                                  }
+                                }}
+                                className={`p-1.5 rounded border text-left transition ${
+                                  isSelected
+                                    ? "border-[#6fe3c1] bg-[#132922]"
+                                    : unlocked || b.minFloor === 0
+                                      ? "border-[#253f36] bg-[#080e0c] hover:bg-[#101c18]"
+                                      : "border-[#16241f] bg-[#070b0a] opacity-45"
+                                }`}
+                              >
+                                <div className="text-[9px] font-black text-[#e6f5ee] truncate">
+                                  S{b.sectorNumber}: {b.name}
+                                </div>
+                                <div className="text-[8px] font-bold text-[#ffcf4d]">
+                                  {unlocked || b.minFloor === 0 ? b.floorRangeLabel : `🔒 Defeat F${b.minFloor - 1}`}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
+
 
                 {/* CHAPTER 2: ITEM INDEX (Compact 15x7 Matrix + Live Item-In-Hand Preview & Stats) */}
                 {bookChapter === "index" && (
@@ -2515,11 +2593,11 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                     </div>
                   )}
 
-                  {/* CHAPTER 4: ENEMIES (All 6 Husk Classes + Kills, Deaths To & Loot Recovered) */}
+                  {/* CHAPTER 4: ALL 8 ENEMIES (Sprite Always Visible; Lore & Combat Intel Locked Until Defeated) */}
                   {bookChapter === "enemies" && (
                     <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-                        {(["stalker", "brute", "archer", "phaser", "flyer", "bandit"] as const).map((eid) => {
+                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
+                        {(["stalker", "brute", "archer", "phaser", "flyer", "bandit", "burrower", "demodrone"] as const).map((eid) => {
                           const entry = ENEMY_LORE_CODEX[eid];
                           const selected = selectedEnemyCodexId === eid;
                           return (
@@ -2527,7 +2605,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                               key={eid}
                               type="button"
                               onClick={() => setSelectedEnemyCodexId(eid)}
-                              className={`py-1.5 px-1 rounded border text-[9px] font-black truncate ${
+                              className={`py-1 px-1 rounded border text-[8px] font-black truncate ${
                                 selected
                                   ? "border-[#6fe3c1] bg-[#132922] text-[#6fe3c1]"
                                   : "border-[#253f36] bg-[#080e0c] text-[#9bc4b4]"
@@ -2547,15 +2625,29 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           goldDropped: 0,
                           gemsDropped: 0,
                         };
+                        const unlocked = rec.kills > 0;
                         return (
                           <div className="p-3 rounded bg-[#080e0c] border border-[#1f362e] flex flex-col sm:flex-row items-center gap-3 flex-1">
                             <EnemyMiniPreviewCanvas enemyKind={selectedEnemyCodexId} />
                             <div className="flex-1 min-w-0 space-y-1.5">
-                              <div className="text-sm font-black text-[#e6f5ee]">{entry.title}</div>
-                              <div className="text-[10px] font-bold text-[#6fe3c1]">
-                                ABILITY: {entry.abilityName} · WEAPON: {entry.weapon}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="text-sm font-black text-[#e6f5ee]">{entry.title}</div>
+                                <span className="px-2 py-0.5 rounded bg-[#132922] border border-[#2f5749] text-[9px] font-black text-[#6fe3c1]">
+                                  {entry.role.toUpperCase()}
+                                </span>
                               </div>
-                              <p className="text-[11px] text-[#a5ccc0] leading-snug">{entry.lore}</p>
+                              {unlocked ? (
+                                <>
+                                  <p className="text-[10px] text-[#a5ccc0] leading-snug">{entry.lore}</p>
+                                  <div className="p-1.5 rounded bg-[#0d1915] border border-[#25453a] text-[10px] text-[#ffdf6b] leading-snug">
+                                    <strong>WHAT THEY CAN DO:</strong> {entry.combatIntel}
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="p-2.5 rounded bg-[#0d1412] border border-[#1f332c] text-[10px] text-[#7ca394] italic">
+                                  🔒 Defeat at least 1 <strong>{entry.title}</strong> in combat to unlock its Lore and Combat Intel!
+                                </div>
+                              )}
                               <div className="grid grid-cols-4 gap-1.5 pt-1 text-[10px]">
                                 <div className="p-1.5 rounded bg-[#0d1714] border border-[#1f362e]">
                                   <div className="text-[#7ca394] text-[8px]">SLAIN</div>
@@ -2583,20 +2675,19 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                     </div>
                   )}
 
-                  {/* CHAPTER 5: BOSSES (F10–F100 Guardians + Kills, Deaths To, Loot & Signal Tapes) */}
+                  {/* CHAPTER 5: ALL 11 SECTOR BOSSES (Sprite Always Visible; Lore & Combat Intel Locked Until Defeated) */}
                   {bookChapter === "bosses" && (
                     <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
-                      <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
-                        {SIGNAL_TAPES_DB.map((t) => {
-                          const selected = selectedBossFloor === t.floorFound;
-                          const unlocked =
-                            runState.profile.decodedTapes.includes(t.id) ||
-                            runState.profile.unlockedSignalLinks.includes(t.floorFound + 1);
+                      <div className="grid grid-cols-6 sm:grid-cols-11 gap-1">
+                        {Array.of(10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110).map((fl) => {
+                          const selected = selectedBossFloor === fl;
+                          const rec = runState.profile.enemyRecords[`boss-${fl}`];
+                          const unlocked = (rec?.kills ?? 0) > 0 || runState.profile.unlockedSignalLinks.includes(fl + 1);
                           return (
                             <button
-                              key={t.id}
+                              key={fl}
                               type="button"
-                              onClick={() => setSelectedBossFloor(t.floorFound)}
+                              onClick={() => setSelectedBossFloor(fl)}
                               className={`py-1 rounded border text-[9px] font-black ${
                                 selected
                                   ? "border-[#ffcf56] bg-[#241e0d] text-[#ffdf6b]"
@@ -2605,7 +2696,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                                     : "border-[#16241f] bg-[#070b0a] text-[#4e695f]"
                               }`}
                             >
-                              F{t.floorFound}
+                              F{fl}
                             </button>
                           );
                         })}
@@ -2635,18 +2726,24 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                               <div className="text-[10px] font-bold text-[#9bc4b4]">
                                 {bossSpec.title} · {bossSpec.abilityLabel}
                               </div>
-                              <p className="text-[10px] text-[#a5ccc0] leading-snug">
-                                {unlocked && tape
-                                  ? `“${tape.transcript}”`
-                                  : "Defeat this Sector Guardian to decode its Signal Tape transmission."}
-                              </p>
+                              {unlocked ? (
+                                <p className="text-[10px] text-[#a5ccc0] leading-snug">
+                                  {tape
+                                    ? `“${tape.transcript}”`
+                                    : "A fourth-dimensional entity that imitates the beings in our dimension. Chase him through the endless Digital Complex!"}
+                                </p>
+                              ) : (
+                                <div className="p-2 rounded bg-[#0d1412] border border-[#1f332c] text-[10px] text-[#7ca394] italic">
+                                  🔒 Defeat <strong>{bossSpec.name}</strong> on Floor {selectedBossFloor} to decode its Lore &amp; Combat Intel!
+                                </div>
+                              )}
                               <div className="grid grid-cols-4 gap-1.5 pt-1 text-[10px]">
                                 <div className="p-1.5 rounded bg-[#0d1714] border border-[#1f362e]">
                                   <div className="text-[#7ca394] text-[8px]">VICTORIES</div>
                                   <div className="font-black text-[#6fe3c1]">{rec.kills}</div>
                                 </div>
                                 <div className="p-1.5 rounded bg-[#0d1714] border border-[#1f362e]">
-                                  <div className="text-[#7ca394] text-[8px]">DEATHS TO</div>
+                                <div className="text-[#7ca394] text-[8px]">DEATHS TO</div>
                                   <div className="font-black text-[#ff786b]">{rec.deathsTo}</div>
                                 </div>
                                 <div className="p-1.5 rounded bg-[#0d1714] border border-[#1f362e]">
@@ -2677,5 +2774,3 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
 }
 
 export default BuriedComplexGame;
-
-

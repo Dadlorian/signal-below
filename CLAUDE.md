@@ -99,3 +99,4 @@ run ids against the ledger with `mm3 view MM3-####`.
   in `UPDATE-INSTRUCTION.md`; this file keeps rules and hosting facts. Added the one-pass rule and
   the no-key-strings-in-docs rule (both cost extra scan reports today). Fixed the stale
   `allowedHosts` wording (the live site is nginx now).
+- **2026-11-30.** Update v5.0 ("Burlap & Burrowers") scanned, deployed and committed as the new baseline; zip moved to `zips/`.

@@ -96,6 +96,15 @@ Then open the address it prints (usually `http://localhost:5173`).
 
 ## 📰 What's new
 
+### v5.0 · Burlap & Burrowers
+
+- 🪆 **Floor 70: Dummy's Revenge.** The training dummy came back. Bigger. Angrier.
+- 🐛 **Floor 80: the Burrower Leviathan.** Three burrowers fused into one problem.
+- 💣 **Meet the Demo-Drone.** Lit fuse, five seconds. Dash clear!
+- ⛏️ **Mutant Burrowers hide until the room's clear.** Then the pickaxe ambush wave erupts.
+- 🏭 **Sector 0 is now the Facility Courtyard.** Same warm-up, new name.
+- 🌌 **Animated lab backdrop on the menu.** Signal dust drifts behind your suit.
+
 ### v4.0 · The Field Book
 
 - 🏭 **Sector 0: the Training Yard.** Four quick drills before you drop in. Skip if you're a pro.
