@@ -60,3 +60,4 @@ kaggle-coder/**/*.log
 kaggle-coder/**/*.ipynb
 kaggle-coder/**/output/
 kaggle-coder/**/downloads/
+_tmp/
