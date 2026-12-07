@@ -82,6 +82,12 @@ Want to see how it works, or build your own? Start with **[Signal Hacker](https:
   <img src="project-bolt-stackblitz-starters-kppnjtxg/project/docs/img/guide.png" alt="Signal Hacker: You built a game. Now learn to hack it." width="760">
 </p>
 
+Then open the **[Field Manual](https://signal.gamelab.link/docs/field-manual.html)**, the map of how the whole game fits together: the front door, the screen, the heartbeat, the world builder and the save file. Each floor starts with a short version you can read in ten seconds, and a "Want to know more?" tab opens the detail when you're curious.
+
+<p align="center">
+  <img src="project-bolt-stackblitz-starters-kppnjtxg/project/docs/img/manual.png" alt="Field Manual: You built an arcade. Here's what's inside it." width="760">
+</p>
+
 ## Run it yourself
 
 You'll need [Node.js](https://nodejs.org/).
