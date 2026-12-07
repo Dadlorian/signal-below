@@ -290,6 +290,52 @@ td { color: var(--ink-2); }
 @media (prefers-reduced-motion: no-preference) {
   .copy, .elevator a { transition: color .15s, border-color .15s; }
 }
+
+/* ===== Focus-value layout (v6.0 short-first edition): short version up front, depth behind "Want to know more?" ===== */
+.hero .lede { max-width: 30em; }
+.readbox { display: grid; gap: 10px; padding: 16px 20px; max-width: var(--measure); background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--brass); border-radius: 6px; }
+.readbox ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: var(--t-sm); color: var(--ink-2); }
+.readbox b { color: var(--ink); }
+.tools-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tools-row:empty { display: none; }
+.btn { font: 500 var(--t-xs)/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); background: var(--raise); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 14px; min-height: 44px; cursor: pointer; }
+.btn:hover { color: var(--ink); border-color: var(--brass); }
+
+.short { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--signal); border-radius: 6px; max-width: 46rem; }
+.short ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.short li { position: relative; padding-left: 1.3em; color: var(--ink); line-height: 1.5; }
+.short li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; background: var(--signal); }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.facts li { font: 400 var(--t-xs)/1.3 var(--f-mono); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; }
+.facts code { border: 0; background: none; padding: 0; color: var(--ink); }
+.look { font-size: var(--t-sm); color: var(--ink-2); max-width: var(--measure); }
+.look b { color: var(--brass); font: 500 var(--t-xs)/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; margin-right: 0.7em; }
+.floor .oneliner, .section .oneliner { font-size: var(--t-lg); line-height: 1.4; color: var(--ink-2); max-width: 34em; }
+
+details.more { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+details.more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 9px 16px; border-radius: 6px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "+"; flex: none; width: 1.1em; text-align: center; font: 500 1.35rem/1 var(--f-mono); color: var(--brass); }
+details.more[open] > summary::before { content: "\2212"; }
+details.more > summary:hover { background: var(--raise); }
+details.more > summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+details.more[open] > summary { border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+.q { font: 500 var(--t-xs)/1.3 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); white-space: nowrap; }
+.what { color: var(--ink); font-size: var(--t-sm); line-height: 1.35; }
+.more-body { display: grid; gap: 18px; padding: 18px 16px 20px; min-width: 0; }
+.more-body > p { max-width: var(--measure); }
+.more-body details.more { background: var(--ground); }
+
+.issue .short-line { color: var(--ink); max-width: var(--measure); }
+.ideas-list .why { max-width: var(--measure); }
+.habits.one { grid-template-columns: minmax(0, 1fr); }
+.waffle-wrap .short { align-self: start; }
+
+@media (max-width: 640px) {
+  details.more > summary { flex-wrap: wrap; row-gap: 2px; }
+  .q { white-space: normal; }
+  .short { padding: 14px; }
+}
 </style>
 </head>
 <body>
@@ -304,14 +350,13 @@ td { color: var(--ink-2); }
     <li><a href="#world"><span class="d">036</span>The world builder</a></li>
     <li><a href="#memory"><span class="d">048</span>The memory</a></li>
     <li><a href="#paint"><span class="d">060</span>The paint closet</a></li>
-    <li><a href="#vault"><span class="d">072</span>The vault</a></li>
-    <li><a href="#range"><span class="d">084</span>The night range</a></li>
+    <li><a href="#attic"><span class="d">072</span>The attic</a></li>
     <li><a href="#workshop"><span class="d">096</span>The workshop</a></li>
     <li class="sealed-link"><a href="#kitchen"><span class="d">184</span>The kitchen</a></li>
   </ol>
   <div class="eyebrow">Field kit</div>
   <ol>
-    <li><a href="#fix"><span class="d">01</span>Fix these first</a></li>
+    <li><a href="#fix"><span class="d">01</span>Worth a look first</a></li>
     <li><a href="#faster"><span class="d">02</span>Make it faster</a></li>
     <li><a href="#better"><span class="d">03</span>Make it better</a></li>
     <li><a href="#habits"><span class="d">04</span>Your habits</a></li>
@@ -324,19 +369,39 @@ td { color: var(--ink-2); }
 <main class="main">
 
 <header class="hero">
-  <div class="eyebrow">JB Playnet Beta · Field manual 01</div>
+  <div class="eyebrow">JB Playnet · Field manual 02 · v6.0 edition</div>
   <h1>You built an arcade.<br><em>Here's what's inside it.</em></h1>
-  <p class="lede">Your game sends players down through a buried complex, one floor at a time. This manual does the same with your code. Each floor is one part of the project: what it does, where it lives, and what you could change next.</p>
-  <div class="stamp"><span>Code read <b>2,770 lines</b></span><span>Floors <b>10</b></span><span>Survey date <b>16 Nov 2026</b></span></div>
+  <p class="lede">Your game sends players down a buried complex, one floor at a time. This manual does the same with your code.</p>
+  <div class="stamp"><span>Code read <b>about 10,400 lines</b></span><span>Floors <b>9</b></span><span>Checked against the code <b>7 Dec 2026</b></span></div>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">About this manual</span></summary><div class="more-body">
+<p>Your game sends players down through a buried complex, one floor at a time. This manual does the same with your code. Each floor is one part of the project: what it does, where it lives, and what you could explore next. It was rewritten for version 6.0, with your hand-drawn art.</p>
+</div></details>
 </header>
+
+<aside class="readbox" aria-label="How to read this manual">
+  <div class="eyebrow">How to read this</div>
+  <ol>
+    <li><b>Short version first.</b> Each floor starts with three quick points. That's enough to get the idea.</li>
+    <li><b>Curious? Tap a "Want to know more?" tab.</b> The full story is inside, and it stays closed until you ask.</li>
+    <li><b>Chips and "Look at it" lines</b> tell you which file to open, and where.</li>
+  </ol>
+  <div class="tools-row" id="tools-row"></div>
+</aside>
 
 <section class="section" id="before">
   <h2>Three ideas before you go down</h2>
   <div class="ideas">
+    <div><h3>Code is a list of instructions</h3><p>The computer does exactly what the file says, top to bottom.</p></div>
+    <div><h3>Files are rooms, folders are floors</h3><p>Everything that runs in the game is in <code>src/</code>.</p></div>
+    <div><h3>A game is a loop</h3><p>Read buttons, update the world, draw it. About 60 times a second.</p></div>
+  </div>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What each idea means</span></summary><div class="more-body">
+<div class="ideas">
     <div><h3>Code is a list of instructions</h3><p>The computer does exactly what the file says, top to bottom, very fast. A <b>function</b> is a named recipe it can run again and again, like <code>rollRarity</code> for loot.</p></div>
-    <div><h3>Files are rooms, folders are floors</h3><p>Everything that runs in the game is in the <code>src/</code> folder. The other folders are tools, old copies, and a server that isn't plugged in yet.</p></div>
+    <div><h3>Files are rooms, folders are floors</h3><p>Everything that runs in the game is in the <code>src/</code> folder. The other folders are tools, an old copy, and a server that isn't plugged in yet.</p></div>
     <div><h3>A game is a loop</h3><p>Read the buttons, update the world a tiny bit, draw it, repeat about 60 times a second. Once you see that loop, the rest of the code makes sense.</p></div>
   </div>
+</div></details>
 </section>
 
 <section class="section" id="map">
@@ -344,8 +409,8 @@ td { color: var(--ink-2); }
   <p class="intro">Here's the whole project on one page. You come in at the top. The arrows show who talks to whom.</p>
   <div class="map-wrap">
     <svg viewBox="0 0 760 532" role="img" aria-labelledby="map-title map-desc">
-      <title id="map-title">Architecture map of JB Playnet</title>
-      <desc id="map-desc">The player enters through the front door, which routes to the lobby pages or The Signal Below screen. The screen trades input and frames with the engine. Pages and the screen save to the memory. Five hidden games have no route. A workshop builds everything, a paint closet styles everything, and a sealed kitchen sits below, not connected.</desc>
+      <title id="map-title">Architecture map of JB Playnet, version 6.0</title>
+      <desc id="map-desc">The player enters through the front door, which shows either the hub or The Signal Below screen. The screen trades input and frames with the engine and draws with your art files. The hub and the screen save to the memory. One leftover game, Zombie Sniper, has no route. A workshop builds everything, a paint closet styles everything, and a sealed kitchen sits below, not connected.</desc>
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-head"/></marker>
         <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-head-rust"/></marker>
@@ -359,11 +424,11 @@ td { color: var(--ink-2); }
       <rect x="60" y="84" width="26" height="362" class="m-band"/>
       <text transform="translate(77,265) rotate(-90)" text-anchor="middle" class="m-s">096 · WORKSHOP · VITE BUILDS ALL OF THIS</text>
       <rect x="722" y="84" width="26" height="362" class="m-band"/>
-      <text transform="translate(739,265) rotate(-90)" text-anchor="middle" class="m-s">060 · PAINT CLOSET · STYLES ALL OF THIS</text>
+      <text transform="translate(739,265) rotate(-90)" text-anchor="middle" class="m-s">060 · PAINT CLOSET · STYLES + ART</text>
 
       <rect x="250" y="84" width="260" height="58" rx="4" class="m-box m-live"/>
       <text x="380" y="108" text-anchor="middle" class="m-t">000 · THE FRONT DOOR</text>
-      <text x="380" y="127" text-anchor="middle" class="m-s">main.tsx · router in App.tsx</text>
+      <text x="380" y="127" text-anchor="middle" class="m-s">main.tsx · App.tsx picks the screen</text>
 
       <path d="M300,142 V168 H190 V192" class="m-arrow" marker-end="url(#ah)"/>
       <path d="M380,142 V192" class="m-arrow" marker-end="url(#ah)"/>
@@ -371,16 +436,16 @@ td { color: var(--ink-2); }
       <text x="624" y="163" class="m-rust">no route</text>
 
       <rect x="100" y="196" width="180" height="58" rx="4" class="m-box m-live"/>
-      <text x="190" y="220" text-anchor="middle" class="m-t">LOBBY + PAGES</text>
-      <text x="190" y="239" text-anchor="middle" class="m-s">friends · profile</text>
+      <text x="190" y="220" text-anchor="middle" class="m-t">THE HUB</text>
+      <text x="190" y="239" text-anchor="middle" class="m-s">your card · Play button</text>
 
       <rect x="300" y="196" width="200" height="58" rx="4" class="m-box m-live"/>
       <text x="400" y="220" text-anchor="middle" class="m-t">012 · THE SCREEN</text>
       <text x="400" y="239" text-anchor="middle" class="m-s">BuriedComplexGame.tsx</text>
 
       <rect x="520" y="196" width="190" height="58" rx="4" class="m-box m-hidden"/>
-      <text x="615" y="220" text-anchor="middle" class="m-t">072–084 · THE VAULT</text>
-      <text x="615" y="239" text-anchor="middle" class="m-s">5 games, switched off</text>
+      <text x="615" y="220" text-anchor="middle" class="m-t">072 · THE ATTIC</text>
+      <text x="615" y="239" text-anchor="middle" class="m-s">Zombie Sniper, switched off</text>
 
       <path d="M370,254 V288" class="m-arrow" marker-end="url(#ah)"/>
       <text x="363" y="276" text-anchor="end" class="m-s">your keys</text>
@@ -393,12 +458,12 @@ td { color: var(--ink-2); }
 
       <path d="M190,254 V382" class="m-arrow" marker-end="url(#ah)"/>
       <path d="M500,225 H514 V382" class="m-arrow" marker-end="url(#ah)"/>
-      <text x="196" y="372" class="m-s">saves</text>
-      <text x="508" y="372" text-anchor="end" class="m-s">banks gear</text>
+      <text x="196" y="372" class="m-s">reads save</text>
+      <text x="508" y="372" text-anchor="end" class="m-s">saves + banks gear</text>
 
       <rect x="100" y="386" width="420" height="58" rx="4" class="m-box m-live"/>
       <text x="310" y="410" text-anchor="middle" class="m-t">048 · THE MEMORY</text>
-      <text x="310" y="429" text-anchor="middle" class="m-s">localStorage · arcade-store.ts · deep-signal-store.ts</text>
+      <text x="310" y="429" text-anchor="middle" class="m-s">localStorage · deep-signal-store.ts</text>
 
       <line x1="60" y1="468" x2="748" y2="468" class="m-rule"/>
       <text x="60" y="461" class="m-s">184 M · SEALED</text>
@@ -410,238 +475,281 @@ td { color: var(--ink-2); }
   <div class="map-key"><span><i class="k-live"></i>Live: runs when you play</span><span><i class="k-hidden"></i>Built, but nothing leads to it</span><span><i class="k-sealed"></i>Sealed: not connected</span></div>
 </section>
 
-<!-- ============ FLOOR 000 ============ -->
+<!-- ============ FLOORS ============ -->
+
 <section class="floor" id="front-door">
-  <div class="plate"><span class="depth">000 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0007</a></div>
+  <div class="plate"><span class="depth">000 M</span><span class="chip live">Live</span></div>
   <h2>The front door</h2>
-  <p class="oneliner">Where the arcade starts, and how it picks which screen you see.</p>
-  <div class="prose">
+  <p class="oneliner">The first thing that runs. It picks which screen you see.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>A web address starting with <code>/play/deep-signal</code> opens the game. Anything else opens the <b>hub</b>.</li><li>The hub shows your saved card and a Play button.</li><li>If a screen crashes, players see a "Something went wrong" box with a Try again button, not a blank page.</li></ul></div>
+  <ul class="facts"><li><code>src/App.tsx</code> · 464 lines</li><li><code>App()</code> · line 130</li><li><code>src/main.tsx</code> · 17 lines</li></ul>
+  <p class="look"><b>Look at it</b> Open <code>src/App.tsx</code> and find <code>App()</code> at line 130. It's one address check and one <code>if</code>.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How it works, one visit step by step</span></summary><div class="more-body">
+<p>Where the arcade starts, and how it picks which screen you see.</p>
+<div class="prose">
     <p>When someone opens the arcade, the browser runs <code>src/main.tsx</code> first. It wraps the whole app in a safety net called an error boundary. If one screen crashes, players get a "Something went wrong" box with a Try again button instead of a blank white page.</p>
-    <p>Then <code>src/App.tsx</code> takes over. It's the map of the arcade. A small package called <b>wouter</b> reads the web address, like <code>/friends</code>, and shows the matching page. Every page sits inside <code>AppShell</code>, which draws the top bar and footer so they stay put while the middle changes. All the addresses are listed in one place, the <code>Router</code> function at <code>src/App.tsx:357</code>. When you wonder where a page comes from, look there first.</p>
-    <p>That list holds a surprise. It has only four addresses: the lobby, friends, profile, and <code>/play/deep-signal</code>. Snake, Memory, Tic-Tac-Toe, 2048 and Zombie Sniper are all still in the code, but no address leads to them. Your design notes say to focus on one flagship game first, so this may be on purpose. Either way, they're one route away from coming back.</p>
+    <p>Then <code>App()</code> in <code>src/App.tsx</code> (line 130) takes over, and its job is simple. It looks at the web address. If the address starts with <code>/play/deep-signal</code>, it shows the game, <code>BuriedComplexGame</code>. Anything else shows the <b>hub</b>: your saved surveyor card, built from <code>loadSurveyorProfile</code>, and a Play button that switches on after about two seconds while the screen settles in.</p>
+    <p>There is no router package any more, just that one address check. A package called <code>wouter</code> is still on the shopping list from the early days, but no file uses it. That makes the front door small and easy to follow: two screens, one <code>if</code>.</p>
   </div>
-  <div class="block">
+<div class="block">
     <div class="label">One visit, step by step</div>
     <ol class="steps">
       <li>The browser loads <code>index.html</code>, which loads <code>src/main.tsx</code>.</li>
       <li><code>main.tsx</code> starts React inside the error boundary.</li>
-      <li>The router compares the address with its list of four.</li>
-      <li><code>AppShell</code> draws the header, then the page, then the footer.</li>
-      <li>The page reads your saved name and scores from the browser (floor 048).</li>
+      <li><code>App()</code> reads the web address and your saved profile (floor 048).</li>
+      <li>A <code>/play/deep-signal</code> address opens the game. Any other address shows the hub.</li>
+      <li>The game's back button returns to the hub.</li>
     </ol>
   </div>
-  <div class="block">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Which files, and words to know</span></summary><div class="more-body">
+<div class="block">
     <div class="label">Where it lives</div>
     <ul class="files">
-      <li><span class="p">src/main.tsx</span><span class="r">The starting point and the safety net.</span></li>
-      <li><span class="p">src/App.tsx</span><span class="r">Header, lobby, friends, profile, the Deep Signal page, the router, and the hidden games. 370 lines.</span></li>
-      <li><span class="p">src/components/error-boundary.tsx</span><span class="r">The crash screen.</span></li>
-      <li><span class="p">src/pages/not-found.tsx</span><span class="r">An old "page not found" screen that nothing uses. The real one is inside App.tsx.</span></li>
+      <li><span class="p">src/main.tsx</span><span class="r">The starting point and the safety net. 17 lines.</span></li>
+      <li><span class="p">src/App.tsx</span><span class="r">The hub screen and the switch into the game. 464 lines.</span></li>
+      <li><span class="p">src/components/error-boundary.tsx</span><span class="r">The crash screen. 106 lines.</span></li>
+      <li><span class="p">src/pages/not-found.tsx</span><span class="r">An old "page not found" screen that nothing uses. 23 lines.</span></li>
     </ul>
   </div>
-  <dl class="words">
-    <div><dt>component</dt><dd>A function that returns one piece of the screen, like the header or a page.</dd></div>
-    <div><dt>router</dt><dd>The part that reads the web address and decides which screen to show.</dd></div>
+<dl class="words">
+    <div><dt>component</dt><dd>A function that returns one piece of the screen, like the hub or the game.</dd></div>
+    <div><dt>pathname</dt><dd>The part of the web address after the site name, like <code>/play/deep-signal</code>.</dd></div>
     <div><dt>error boundary</dt><dd>A safety net that catches a crashing screen and shows a friendly message instead.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 012 ============ -->
 <section class="floor" id="screen">
-  <div class="plate"><span class="depth">012 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0003</a></div>
+  <div class="plate"><span class="depth">012 M</span><span class="chip live">Live</span></div>
   <h2>The screen</h2>
-  <p class="oneliner">Draws The Signal Below about 60 times a second and listens to your keyboard and mouse.</p>
-  <div class="prose">
-    <p><code>BuriedComplexGame.tsx</code> has three jobs. It <b>draws</b>: every frame it paints the floor, walls, enemies, loot and you onto a canvas. It <b>listens</b>: WASD, J, K, Space, E and the mouse are all caught here. And it <b>shows the words</b>: health and stamina bars, floor messages, and the Begin, Continue and Extract panels.</p>
+  <p class="oneliner">The eyes and hands of the game. It draws and it listens.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>It paints the room, enemies, loot and you onto a canvas about 60 times a second.</li><li>It catches your keyboard and mouse, and shows the bars, the armory and the shop.</li><li>It never decides what happens. The engine does. The screen is the eyes and hands; the engine is the brain.</li></ul></div>
+  <ul class="facts"><li><code>BuriedComplexGame.tsx</code> · 2,801 lines</li><li><code>render25DScene</code> · line 517</li><li>canvas · 720 × 400</li></ul>
+  <p class="look"><b>Look at it</b> Open <code>src/components/BuriedComplexGame.tsx</code> and search for <code>render25DScene</code>.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How the screen works, one frame step by step</span></summary><div class="more-body">
+<p>Draws The Signal Below about 60 times a second and listens to your keyboard and mouse.</p>
+<div class="prose">
+    <p><code>BuriedComplexGame.tsx</code> is the biggest file in the project (2,801 lines) and it has three jobs. It <b>draws</b>: every frame it paints the room, enemies, loot and you onto a canvas, in <code>render25DScene</code> (line 517). It <b>listens</b>: the keyboard and the mouse are caught here. And it <b>shows the words</b>: health and stamina bars, floor messages, the armory, the shop and the Begin, Continue and Extract panels.</p>
     <p>It never decides what happens. Each frame it hands your buttons to the engine on the next floor down and gets the new world back. The screen is the eyes and hands. The engine is the brain.</p>
-    <p>There's a smart trick in here that real game developers use. React redraws part of the page whenever its <b>state</b> changes, and doing that 60 times a second would be slow. So this file keeps the live game in a <b>ref</b>, a sticky note that doesn't trigger a redraw, and copies it into React state only every 40 milliseconds (line 317). The canvas still moves every frame. Only the bars and text catch up 25 times a second.</p>
+    <p>Two ideas in here are worth knowing. First, <b>the whole game is laid out once at a fixed 1024-pixel-wide design</b> and then enlarged as one piece to fit your window, like zooming a picture. Nothing is rearranged, so every bar and button keeps its proportions at any size (lines 784–800). Second, <b>the room is a picture</b>: each sector has its own background and its own stairway exit, and your hand-drawn characters are drawn on top (floor 060 has the details). The canvas itself is 720 × 400 game pixels (<code>WORLD_WIDTH</code> and <code>WORLD_HEIGHT</code> in the engine).</p>
   </div>
-  <div class="block">
+<div class="block">
     <div class="label">One frame, step by step</div>
     <ol class="steps">
-      <li>You press a key. A listener writes it onto a sticky note (lines 262–285).</li>
-      <li>The browser calls the loop just before it shows the next picture (lines 297–330).</li>
-      <li>The loop sends your buttons and the time that passed to the engine.</li>
-      <li><code>render3DComplex</code> paints the backdrop, sorts everything by depth, and draws it back to front so near things cover far things (lines 79–238).</li>
-      <li>When a run ends, your score goes up to the front door to be saved.</li>
+      <li>You press a key. A listener writes it onto a sticky note, <code>keysRef</code> (the keyboard effect, lines 904–928).</li>
+      <li>The browser calls the frame loop just before it shows the next picture (lines 950–992).</li>
+      <li>The loop sends your buttons and the time that passed to <code>stepDeepSignalRun</code> in the engine.</li>
+      <li><code>render25DScene</code> paints the background, the blockers and props, the loot, the enemies and you, back to front.</li>
+      <li>When a run ends in defeat, the profile is saved to the browser (line 976).</li>
     </ol>
   </div>
-  <div class="block">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Which files, and words to know</span></summary><div class="more-body">
+<div class="block">
     <div class="label">Where it lives</div>
     <ul class="files">
-      <li><span class="p">src/components/BuriedComplexGame.tsx</span><span class="r">The drawing, the input, the loop, and the panels. 508 lines.</span></li>
-      <li><span class="p">src/components/BuriedComplexGame.css</span><span class="r">How the HUD, panels and buttons look, including phone layouts.</span></li>
+      <li><span class="p">src/components/BuriedComplexGame.tsx</span><span class="r">The drawing, the input, the frame loop, and the panels. 2,801 lines.</span></li>
+      <li><span class="p">src/components/BuriedComplexGame.css</span><span class="r">How the HUD, panels and buttons look. 145 lines.</span></li>
+      <li><span class="p">src/lib/deep-signal-audio.ts</span><span class="r">All the sound: weapon swings, hits, chimes and the music. One audio context, created when first needed. 694 lines.</span></li>
     </ul>
   </div>
-  <dl class="words">
+<dl class="words">
     <div><dt>canvas</dt><dd>A blank rectangle on the page that code paints pixels onto, like a digital whiteboard.</dd></div>
     <div><dt>requestAnimationFrame</dt><dd>A browser helper that runs your function right before each new picture.</dd></div>
     <div><dt>ref</dt><dd>A sticky note that holds a value without making React redraw.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 024 ============ -->
 <section class="floor" id="heartbeat">
-  <div class="plate"><span class="depth">024 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0002</a></div>
+  <div class="plate"><span class="depth">024 M</span><span class="chip live">Live</span></div>
   <h2>The heartbeat</h2>
-  <p class="oneliner">The rules for one tiny slice of time: moving, swinging, guarding, dodging, getting hit, levelling up, and picking up loot.</p>
-  <div class="prose">
-    <p>Every frame, the screen calls one function: <code>stepDeepSignalRun</code> in <code>src/lib/deep-signal-engine.ts</code> (line 363). It gets three things. The <b>state</b> is everything the game remembers right now: your health, every enemy's position, what's in your bag. The <b>input</b> is which buttons are held. And <b>deltaMs</b> is how many milliseconds passed since the last frame. It returns a brand-new state, one slice of time later.</p>
-    <p>Delta time is the clever bit. Computers don't run at a perfectly steady speed, so every movement is multiplied by the time that actually passed. A fast laptop and a slow one move you the same distance per second. Line 365 also caps a frame at 50 milliseconds, so if you switch tabs and come back, enemies don't teleport ten seconds forward.</p>
-    <p>The function never changes the old state. It copies what it needs, changes the copies, and hands back a fresh one at the end. That makes bugs much easier to track down. The downside is size: it's one 320-line function, so you can't test the guard rule on its own without running a whole frame.</p>
+  <p class="oneliner">The rules for one tiny slice of time.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>One function runs every frame: <code>stepDeepSignalRun</code>. It moves you, swings, guards, dodges, hits, and drops loot.</li><li>It gets the state (everything the game remembers), your buttons, and how many milliseconds passed. It hands back a new state.</li><li>Time is capped at 50 ms, so switching tabs can't teleport enemies ten seconds ahead.</li></ul></div>
+  <ul class="facts"><li><code>deep-signal-engine.ts</code></li><li><code>stepDeepSignalRun</code> · line 1551</li><li>about 600 lines (1551–2166)</li><li>time cap · line 1554</li></ul>
+  <p class="look"><b>Look at it</b> Search for <code>stepDeepSignalRun</code> in <code>src/lib/deep-signal-engine.ts</code>, then look at line 1554 for the 50 ms cap.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Inside one heartbeat, and why delta time matters</span></summary><div class="more-body">
+<p>The rules for one tiny slice of time: moving, swinging, guarding, dodging, getting hit, levelling up, and picking up loot.</p>
+<div class="prose">
+    <p>Every frame, the screen calls one function: <code>stepDeepSignalRun</code> in <code>src/lib/deep-signal-engine.ts</code> (line 1551). It gets three things. The <b>state</b> is everything the game remembers right now: your health, every enemy's position, what's on the floor. The <b>input</b> is which buttons are held. And <b>dtMs</b> is how many milliseconds passed since the last frame. It returns a brand-new state, one slice of time later.</p>
+    <p>Delta time is the clever bit. Computers don't run at a perfectly steady speed, so every movement is multiplied by the time that actually passed. A fast laptop and a slow one move you the same distance per second. Line 1554 also caps a frame at 50 milliseconds (<code>Math.min(50, ...)</code>), so if you switch tabs and come back, enemies don't teleport ten seconds forward.</p>
+    <p>The function never changes the old state. It copies what it needs, changes the copies, and hands back a fresh one at the end. That makes bugs much easier to track down. The cost is size: it's one function of about 600 lines (1551 to 2166), so you can't test the guard rule on its own without running a whole frame.</p>
   </div>
-  <div class="block">
+<div class="block">
     <div class="label">Inside one heartbeat</div>
     <ol class="steps">
-      <li>Cap the time and tick down cooldowns: attack, dodge, and the short moment you can't be hurt.</li>
-      <li>Move you. If you're swinging, hit enemies in reach and knock them back. Your weapon's bonus is added here (line 428).</li>
-      <li>Enemies chase you, wind up, and strike. Your guard blocks if you have stamina and you're facing them.</li>
-      <li>Defeated enemies give XP and score and may drop loot. Walk over loot to pick it up.</li>
-      <li>Room empty? Walk to the relay door. Every 5th floor is a safe room, where you bank your loot or risk it deeper. Floor 100 holds the final boss.</li>
+      <li>If the game isn't "playing" or "training", do nothing. Cap the time, then tick down the shake, the hit-pause and the floating damage numbers. During a hit-pause the function stops early, which is what makes a big hit feel heavy.</li>
+      <li>Work out your stats from your gear, then handle dodge and guard. Guarding needs stamina.</li>
+      <li>Move you. If you're swinging, hit the enemies in reach and knock them back. Breakable props and crates take hits too.</li>
+      <li>Enemies chase you, wind up, and strike, each in its own way: archers shoot, flyers swoop and slam, burrowers pop up from the ground.</li>
+      <li>Shots fly, enemies that run out of health die, and they drop gold and gear that bounce onto the floor. Walk over loot to pick it up.</li>
+      <li>Room clear? Walk into the Extraction Lift on the right. A panel lets you go down to the next floor, or extract and bank your loot (<code>descendToNextFloor</code> at line 2172, <code>extractFromCave</code> at line 2247). Every 10th floor has a boss, and floor 100 holds the final boss.</li>
     </ol>
   </div>
-  <dl class="words">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>game loop</dt><dd>Read buttons, update the world a little, draw it, repeat.</dd></div>
     <div><dt>delta time</dt><dd>How long the last frame took. Multiplying speeds by it keeps movement fair on any computer.</dd></div>
     <div><dt>state</dt><dd>The game's memory at one moment: every number it needs to draw the next picture.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 036 ============ -->
 <section class="floor" id="world">
-  <div class="plate"><span class="depth">036 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0008</a></div>
+  <div class="plate"><span class="depth">036 M</span><span class="chip live">Live</span></div>
   <h2>The world builder</h2>
-  <p class="oneliner">Builds every run: the random rooms, the enemies inside them, your starting stats, and how lucky your loot is.</p>
-  <div class="prose">
-    <p>Every run gets a new dungeon built from dice rolls instead of by hand. That's called <b>procedural generation</b>. Each floor drops 3 to 5 blockers (pillars, crates, consoles) in random spots. Every 10th floor is a boss floor with just 2. Rooms start with about 3 enemies and climb to 8, and every third one is a tougher Warden. Enemy health grows 14% per floor, so a floor-50 monster has about 7.9 times the health of a floor-1 one.</p>
-    <p>Loot luck lives in <code>rollRarity</code> (line 326). It rolls a number from 0 to 100, adds a depth bonus of 0.45 per floor (never more than 35), and checks the total against fixed lines. The deeper you go, the more often you cross the high ones. Legendary can't drop at all before floor 41.</p>
-  </div>
+  <p class="oneliner">Every floor is built from dice rolls, and the deeper you go, the luckier the loot.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>A training yard, then eleven sectors down to the Signal Core at floor 100. Every 10th floor is a boss.</li><li>Enemies get 16% tougher each floor, and new kinds show up as you go deeper.</li><li>Deeper floors drop rarer gear. The chart below shows how the odds change.</li></ul></div>
+  <ul class="facts"><li><code>rollRarity</code> · line 874</li><li><code>getBiomeForFloor</code> · line 395</li><li><code>pickEnemyClassForFloor</code> · line 1038</li><li><code>makeEnemyEntity</code> · line 1079</li></ul>
+  <p class="look"><b>Look at it</b> Search for <code>rollRarity</code> in <code>src/lib/deep-signal-engine.ts</code>. Try working out one floor's odds by hand.</p>
   <figure class="chart" style="margin:0">
-    <h3>Loot odds by floor</h3>
-    <p class="sub">Share of drops at each rarity. Bars are to scale. Hover a segment for the exact number.</p>
-    <div class="legend" aria-hidden="true">
+  <h3>Loot odds by floor</h3>
+  <p class="sub">Share of drops at each rarity. Bars are to scale. Hover a segment for the exact number.</p>
+  <div class="legend" aria-hidden="true">
       <span><i style="background:var(--r1)"></i>Common</span><span><i style="background:var(--r2)"></i>Uncommon</span><span><i style="background:var(--r3)"></i>Rare</span><span><i style="background:var(--r4)"></i>Epic</span><span><i style="background:var(--r5)"></i>Legendary</span>
     </div>
-    <div class="bars" id="rarity-bars" aria-hidden="true"></div>
-    <div class="tbl-wrap">
+  <div class="bars" id="rarity-bars" aria-hidden="true"></div>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">The exact numbers</span></summary><div class="more-body">
+<div class="tbl-wrap">
       <table>
         <thead><tr><th>Floor</th><th>Common</th><th>Uncommon</th><th>Rare</th><th>Epic</th><th>Legendary</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td>47.6%</td><td>28%</td><td>22%</td><td>2.5%</td><td>0%</td></tr>
-          <tr><td>50</td><td>25.5%</td><td>28%</td><td>22%</td><td>20%</td><td>4.5%</td></tr>
-          <tr><td>78 and deeper</td><td>13%</td><td>28%</td><td>22%</td><td>20%</td><td>17%</td></tr>
+          <tr><td>1</td><td>51.5%</td><td>28%</td><td>20.5%</td><td>0%</td><td>0%</td></tr>
+          <tr><td>50</td><td>27%</td><td>28%</td><td>22%</td><td>20%</td><td>3%</td></tr>
+          <tr><td>88 and deeper</td><td>8%</td><td>28%</td><td>22%</td><td>20%</td><td>22%</td></tr>
         </tbody>
       </table>
     </div>
-  </figure>
-  <div class="prose">
-    <p>Gear power is the rarity rank times 3, plus 1 for every 3 floors, so a floor-1 Legendary has power 15 and a floor-100 one has 48. You start each run with 110 health and 100 stamina, plus the best shell and module you've banked. Notice the middle three columns never change. Only Common and the top two trade places as you go deeper.</p>
+</div></details>
+</figure>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How floors, enemies, bosses and loot are decided</span></summary><div class="more-body">
+<p>Builds every floor: the sector, the blockers, the enemies and bosses inside, and how lucky your loot is.</p>
+<div class="prose">
+    <p>Every floor is built from dice rolls instead of by hand. That's called <b>procedural generation</b>. The depth decides the <b>sector</b> (<code>getBiomeForFloor</code>, line 395). There's a training yard at floor 0, then eleven sectors from the Outer Bunker (floors 1–10) down through the Science Labs, CPU Towers, the Archives, Coolant Conduits, Thermal Core, Security Barracks, Alloy Refinery, Executioner Armory and Vault Antechamber, ending in the Signal Core at floor 100. Each sector has its own picture and exit door.</p>
+    <p>Each regular floor drops 2 to 4 blockers (pillars, crates, consoles) in random spots. Every 10th floor is a boss floor with just 2. Regular rooms start with about 3 enemies and climb to 11 by floor 32. Which kinds you can meet grows with depth (<code>pickEnemyClassForFloor</code>, line 1038): stalkers and brutes early, archers from floor 3, phasers from floor 11, flyers from floor 21 and demo-drones from floor 61. From floor 71, two or three burrowers also hide in the ground, and now and then a bandit shows up. Regular enemies gain 16% of their starting health for every floor (<code>makeEnemyEntity</code>, line 1079), so a floor-50 one has about 8.8 times the health of a floor-1 one.</p>
+    <p>Bosses come from a list of archetypes, one per tenth floor: Warden (10), Riot (20), Matriarch (30), Archivist (40), Cryo (50), Thermal (60), Vanguard (70), Smelter (80), Armory (90) and the Sovereign (100). After the ending there's an overdrive mode with an Apex boss.</p>
+    <p>Loot luck lives in <code>rollRarity</code> (line 874). It rolls a number from 0 to 100, adds half a point per floor (never more than 44), and checks the total against fixed lines: above 52 is Uncommon, 80 Rare, 102 Epic and 122 Legendary. The deeper you go, the more often you cross the high ones. The first Epic is possible from floor 5, and Legendary can't drop at all before floor 45.</p>
   </div>
-  <dl class="words">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How the loot numbers were worked out, and words to know</span></summary><div class="more-body">
+<div class="prose">
+    <p>These numbers come from working out the <code>rollRarity</code> lines by hand, so they hold if the lines stay as they are (some drops, like boss rewards, ask for a minimum rarity on top). Gear power starts from each item's base power and goes up by 1 every 6 floors (<code>makeGearFromBlueprint</code>, line 888). Notice that Uncommon stays at 28% on every floor, and that the bonus stops growing at floor 88, so the odds stop changing there too.</p>
+  </div>
+<dl class="words">
     <div><dt>procedural generation</dt><dd>Letting code build levels with random rolls instead of drawing each one by hand.</dd></div>
     <div><dt>rarity roll</dt><dd>A random number, plus a bonus, compared against fixed lines to pick how rare a drop is.</dd></div>
-    <div><dt>seed</dt><dd>A starting number for the dice. The same seed always gives the same rolls, so everyone can play the same dungeon.</dd></div>
+    <div><dt>archetype</dt><dd>A template for a kind of boss: its name, its special move and how it fights.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 048 ============ -->
 <section class="floor" id="memory">
-  <div class="plate"><span class="depth">048 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0004</a></div>
+  <div class="plate"><span class="depth">048 M</span><span class="chip live">Live</span></div>
   <h2>The memory</h2>
-  <p class="oneliner">Remembers your name, friends, best scores and banked gear between visits.</p>
-  <div class="prose">
-    <p>When you finish a game or add a friend, the code packs everything into text and puts it in <b>localStorage</b>, a small notebook the browser keeps for each website. There are two notebooks. <code>src/lib/arcade-store.ts</code> holds your profile, friends and scores. <code>src/lib/deep-signal-store.ts</code> holds your banked gear.</p>
-    <p>That notebook lives in one browser on one computer. A friend's computer starts blank. Clearing browser data wipes it. And anyone can open the browser's developer tools and change what's written, so these are honest-player scores. A leaderboard nobody can fake needs the kitchen at the bottom of this manual.</p>
-    <p>This floor is careful work. Before trusting the notebook, <code>isArcadeState</code> (lines 31–46) checks that everything has the right shape. If the save is broken, the game quietly starts fresh instead of crashing. It also only writes when something changes, never every frame.</p>
+  <p class="oneliner">Remembers your level, gold, gems, gear and upgrades between visits.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>Your <b>surveyor profile</b> is saved in the browser's notebook (<b>localStorage</b>) when a run ends or you change gear.</li><li>It lives in one browser on one computer. A friend's computer starts blank, and clearing browser data wipes it.</li><li>Old save versions are carried forward when the game changes, so players keep their gear.</li></ul></div>
+  <ul class="facts"><li><code>deep-signal-store.ts</code></li><li>save version 5</li><li><code>SurveyorProfile</code> · line 43</li><li><code>loadSurveyorProfile</code> · line 426</li><li><code>saveSurveyorProfile</code> · line 562</li></ul>
+  <p class="look"><b>Look at it</b> Search for <code>saveSurveyorProfile</code> in <code>src/lib/deep-signal-store.ts</code> and read what it writes.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How saving and loading work, step by step</span></summary><div class="more-body">
+<p>Remembers your level, gold, gems, banked gear and upgrades between visits.</p>
+<div class="prose">
+    <p>When a run ends or you change your gear, the code packs your <b>surveyor profile</b> into text and puts it in <b>localStorage</b>, a small notebook the browser keeps for each website. The live notebook is <code>src/lib/deep-signal-store.ts</code>. The profile (<code>SurveyorProfile</code>, line 43) holds your level, XP, gold, diamonds, stats, slot upgrades, banked gear, equipped gear, discovered items and decoded tapes.</p>
+    <p>That notebook lives in one browser on one computer. A friend's computer starts blank. Clearing browser data wipes it. And anyone can open the browser's developer tools and change what's written, so these are honest-player saves. A leaderboard nobody can fake needs the kitchen at the bottom of this manual.</p>
+    <p>This floor is careful work. The save has a version number (it's version 5 now, under the key <code>jb-playnet-deep-signal-profile-v5</code>). If a version 5 save isn't there, the loader looks for the older v4, v3, v2 and v1 saves and brings them forward, so players don't lose gear when the game changes. Loading <code>loadSurveyorProfile</code> (line 426) checks the shape of what it reads rather than trusting it.</p>
+    <p>One leftover to know about: <code>src/lib/arcade-store.ts</code> is an older notebook from when the arcade had friends and scores. Nothing imports it any more.</p>
   </div>
-  <div class="block">
+<div class="block">
     <div class="label">One save, step by step</div>
     <ol class="steps">
-      <li>A game ends and calls <code>recordGameResult</code>.</li>
-      <li>The code reads the notebook and turns the text back into data with <code>JSON.parse</code>.</li>
-      <li>It keeps the higher of your old and new score.</li>
-      <li><code>JSON.stringify</code> turns it back into text, and it's written to the notebook.</li>
-      <li>Next visit: read, check, and use it, or reset if it's damaged.</li>
+      <li>A run ends, or you equip, fuse or upgrade something.</li>
+      <li>The screen calls <code>saveSurveyorProfile</code> (store line 562).</li>
+      <li><code>JSON.stringify</code> turns the profile into text, and it's written to the notebook.</li>
+      <li>Next visit: <code>loadSurveyorProfile</code> reads the text, turns it back into data with <code>JSON.parse</code>, checks it, and the game starts from there.</li>
+      <li>No v5 save? It tries the older versions, then falls back to a fresh default profile.</li>
     </ol>
   </div>
-  <dl class="words">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>localStorage</dt><dd>A small per-website notebook the browser keeps on this computer.</dd></div>
-    <div><dt>JSON</dt><dd>A text format for writing data down, like <code>{"score": 10}</code>.</dd></div>
-    <div><dt>validation</dt><dd>Checking data before you trust it, like a bouncer checking an ID.</dd></div>
+    <div><dt>JSON</dt><dd>A text format for writing data down, like <code>{"gold": 10}</code>.</dd></div>
+    <div><dt>migration</dt><dd>Moving an old save format forward to the newest one, so nothing is lost.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 060 ============ -->
 <section class="floor" id="paint">
-  <div class="plate"><span class="depth">060 M</span><span class="chip live">Live</span><a class="mm3tag" href="#checked">MM3-0011</a></div>
+  <div class="plate"><span class="depth">060 M</span><span class="chip live">Live</span></div>
   <h2>The paint closet</h2>
-  <p class="oneliner">Colours, fonts and spacing for the whole arcade, plus a box of ready-made parts nobody has opened.</p>
-  <div class="prose">
-    <p>Almost everything you see is styled by one file, <code>src/index.css</code>, written in <b>CSS</b>. The best idea in it is the <b>theme variables</b>: named paint tubes like <code>--primary</code>, mixed once at the top and used everywhere else. Change one tube and every button that uses it changes too.</p>
+  <p class="oneliner">How the page looks, and how your drawings get onto the canvas.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>One file, <code>src/index.css</code>, sets the page's colours with named "paint tubes" (theme variables).</li><li>Your hand-drawn art is 138 files in <code>src/assets/sprites/</code>. <code>sprite-art.ts</code> loads them all with one line.</li><li>If a picture isn't ready, the original grid art is drawn instead, so the game never breaks.</li></ul></div>
+  <ul class="facts"><li>138 art files (104 PNG + 34 JPG)</li><li><code>sprite-art.ts</code> · 243 lines</li><li><code>Pixel-skins.ts</code> · 1,361 lines</li><li><code>PLAYER_ART_HEIGHT = 28</code></li></ul>
+  <p class="look"><b>Look at it</b> Add <code>?art=off</code> or <code>?bgpx=3</code> to the game's web address and compare. No rebuild needed.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How the page is styled</span></summary><div class="more-body">
+<p>Colours, fonts and spacing for the page, and the whole pipeline that gets your drawings onto the canvas.</p>
+<div class="prose">
+    <p>The page around the game is styled by one file, <code>src/index.css</code>, written in <b>CSS</b>. The best idea in it is the <b>theme variables</b>: named paint tubes like <code>--primary</code>, mixed once at the top and used everywhere else. Change one tube and every button that uses it changes too.</p>
   </div>
-  <div class="term" aria-label="Two real lines from src/index.css"><span class="c">/* src/index.css:98, the gold paint tube, mixed once */</span>
+<div class="term" aria-label="Two real lines from src/index.css"><span class="c">/* src/index.css:99, the gold paint tube, mixed once */</span>
 --primary: 42 91% 60%;
 
-<span class="c">/* src/index.css:22, handed to Tailwind so any button can use it */</span>
+<span class="c">/* src/index.css:23, handed to Tailwind so any button can use it */</span>
 --color-primary: hsl(var(--primary));</div>
-  <div class="prose">
-    <p>Tailwind adds tiny one-job class names like <code>flex</code> or <code>mt-4</code>. The last 300 or so lines are hand-written rules that give the arcade its look and style each game's pieces.</p>
-    <p>Then there's <code>src/components/ui/</code>: 55 ready-made parts (buttons, dialogs, menus) from a kit called shadcn/ui. The live arcade uses none of them. The build leaves unused code out of the download, so players don't pay for it. You do, though: 27 extra packages to install and 55 files to wade past.</p>
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How your art gets onto the canvas</span></summary><div class="more-body">
+<div class="prose">
+    <p>Tailwind adds tiny one-job class names like <code>flex</code> or <code>mt-4</code>. Then there's <code>src/components/ui/</code>: 55 ready-made parts (buttons, dialogs, menus) from a kit called shadcn/ui. The live game uses none of them. The build leaves unused code out of the download, so players don't pay for it. You do, though: lots of extra packages to install and 55 files to wade past.</p>
+    <p><b>Your art pipeline is the newest part of the closet.</b> Your hand-drawn pictures live in <code>src/assets/sprites/</code>: 138 files, 104 small PNGs for characters and enemies and 34 big JPGs for the room backgrounds and stairway doors. <code>src/lib/sprite-art.ts</code> (243 lines) collects them all with one line, <code>import.meta.glob</code> (line 12), so adding a picture means dropping a file in the folder. The small PNGs start loading right away. The big JPGs wait until a sector first asks for them, so a player only downloads the sectors they reach.</p>
+    <p>The drawing helpers (<code>drawSprite</code>, <code>drawBackgroundArt</code>, <code>drawArtRegion</code>) return <b>true</b> when they drew your picture and <b>false</b> when they couldn't, for example if it's still loading. In <code>src/lib/Pixel-skins.ts</code> (1,361 lines) the caller then draws the original letter-grid art instead, so the game never breaks because of a picture. A big background is shrunk once, blown back up as chunky squares to match your characters, and the result is kept (cached) so later frames just copy it. The height of the player is set in one place (<code>PLAYER_ART_HEIGHT = 28</code>), and enemies and bosses are sized from it: small ones 0.6 times, bosses 1.5 times.</p>
   </div>
-  <dl class="words">
+<div class="term" aria-label="Try these in the web address"><span class="c"># add these to the game's web address to compare, no rebuild needed</span>
+?art=off      <span class="c">show the original grid art instead of your pictures</span>
+?bgpx=3       <span class="c">background square size: 1 smooth, 2 matches characters, 3 or 4 chunkier</span></div>
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>CSS</dt><dd>The rules for how things look: colour, size, spacing, position.</dd></div>
-    <div><dt>theme variable</dt><dd>A named colour or size. Change it in one place and it changes everywhere.</dd></div>
-    <div><dt>Tailwind class</dt><dd>A tiny class name that does one styling job, like <code>flex</code>.</dd></div>
+    <div><dt>sprite</dt><dd>A small picture of a character or object that the game draws onto the canvas.</dd></div>
+    <div><dt>fallback</dt><dd>The plan B the game uses when plan A isn't ready, like the grid art while a picture loads.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 072 ============ -->
-<section class="floor" id="vault">
-  <div class="plate"><span class="depth">072 M</span><span class="chip hidden">Hidden</span><a class="mm3tag" href="#checked">MM3-0009</a></div>
-  <h2>The vault</h2>
-  <p class="oneliner">Snake, Memory, Tic-Tac-Toe and 2048. Finished, playable, and switched off.</p>
-  <p>All four live in <code>src/App.tsx</code>, lines 155 to 301. Each game is a single function. Each one reports its score once through <code>finish()</code>, and <code>GamePage</code> (line 302) saves it. The only missing piece is an address in the router.</p>
-  <div class="games">
-    <div><h3>Snake</h3><span class="where">App.tsx:162</span><p>The snake is a list of squares on an 18×18 board. Every 145 ms a timer adds a new head and drops the tail, unless the snake just ate.</p></div>
-    <div><h3>Memory</h3><span class="where">App.tsx:219</span><p>16 cards, 8 pairs. Flip two. A lock ignores extra clicks during the 0.7 second pause.</p></div>
-    <div><h3>Tic-Tac-Toe</h3><span class="where">App.tsx:240</span><p>Nine squares. After each move it checks the 8 lines that can win.</p></div>
-    <div><h3>2048</h3><span class="where">App.tsx:273</span><p>The cleverest trick in the project. To slide any direction it rotates the board so that direction becomes "left", slides left, then rotates back. One rule covers all four directions.</p></div>
+<section class="floor" id="attic">
+  <div class="plate"><span class="depth">072 M</span><span class="chip hidden">Hidden</span></div>
+  <h2>The attic</h2>
+  <p class="oneliner">Zombie Sniper, a 3D shooting gallery that's still in the code, with nothing leading to it.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>Two files hold it: the rules in one, the picture in another. Splitting them like that is the best habit in the project.</li><li>No other file imports either one, so nothing in the live game depends on it.</li><li>Keep it, delete it, or bring it back? That's your call.</li></ul></div>
+  <ul class="facts"><li><code>zombie-sniper-engine.ts</code> · 191 lines</li><li><code>ZombieSniperGame.tsx</code> · 176 lines</li><li>picture refreshes every 90 ms</li></ul>
+  <p class="look"><b>Look at it</b> Open <code>src/lib/zombie-sniper-engine.ts</code> and see how the rules work with no drawing at all.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's in the attic, and why it's switched off</span></summary><div class="more-body">
+<p>Earlier versions of the arcade had a vault of small games: Snake, Memory, Tic-Tac-Toe and 2048. Those were taken out of the code. What's left in the attic is Zombie Sniper, in two files, and no other file imports either of them.</p>
+<div class="split">
+    <div><h3>The rulebook</h3><span class="mono" style="font-size:var(--t-xs);color:var(--muted)">src/lib/zombie-sniper-engine.ts · 191 lines</span><p>5-round magazine, 0.95 second reload, 3 lives. 100 points for a body shot, 250 for a headshot. A zombie that reaches the far edge costs a life. Plain functions, no drawing at all.</p></div>
+    <div><h3>The picture</h3><span class="mono" style="font-size:var(--t-xs);color:var(--muted)">src/components/ZombieSniperGame.tsx · 176 lines</span><p>A 3D scene built with react-three-fiber. It would need two 3D packages (<code>three</code> and <code>@react-three/fiber</code>) that are not on <code>package.json</code> any more, so the first person to add a route to it would see a build error.</p></div>
   </div>
-  <p class="aside"><strong>Two bugs are waiting in here.</strong> In Snake, two quick key presses in one tick can turn the snake back into its own neck. And Memory's shuffle isn't fair: some card layouts come up more often than others. Both are in <a href="#fix">Fix these first</a>.</p>
-  <dl class="words">
-    <div><dt>interval</dt><dd>A timer that runs the same function over and over, every so many milliseconds.</dd></div>
-    <div><dt>listener</dt><dd>A function the browser calls when something happens, like a key press.</dd></div>
-  </dl>
-</section>
-
-<!-- ============ FLOOR 084 ============ -->
-<section class="floor" id="range">
-  <div class="plate"><span class="depth">084 M</span><span class="chip hidden">Hidden</span><a class="mm3tag" href="#checked">MM3-0005</a></div>
-  <h2>The night range</h2>
-  <p class="oneliner">Zombie Sniper, a 3D shooting gallery. Its rules and its picture live in two separate files.</p>
-  <div class="split">
-    <div><h3>The rulebook</h3><span class="mono" style="font-size:var(--t-xs);color:var(--muted)">src/lib/zombie-sniper-engine.ts</span><p>5-round magazine, 0.95 second reload, 3 lives. 100 points for a body shot, 250 for a headshot. A zombie that reaches the far edge costs a life. Plain functions, no drawing at all.</p></div>
-    <div><h3>The picture</h3><span class="mono" style="font-size:var(--t-xs);color:var(--muted)">src/components/ZombieSniperGame.tsx</span><p>A 3D scene built with three.js. Each zombie is about eleven simple shapes (meshes) stuck together. The camera sits just behind the rifle, looking down the field.</p></div>
+<div class="prose">
+    <p>That split, rules in one file and picture in another, is the best habit in the whole project, and The Signal Below does the same thing with the engine and the screen. The rules update 60 times a second, but this game's picture only refreshes every 90 milliseconds (line 103), so zombies would hop about 11 times a second instead of gliding.</p>
+    <p>Whether to bring the attic back, delete it, or leave it sleeping is yours to decide. Nothing in the live game depends on it.</p>
   </div>
-  <div class="prose">
-    <p>That split is the best habit in the whole project. MM3 confirmed that the rulebook never touches drawing code and runs without any screen. You could test every score and reload with no graphics at all, and you could redraw the whole game without breaking the rules.</p>
-    <p>The weak spot is timing. The rules update 60 times a second, but the picture only refreshes every 90 milliseconds, so zombies hop about 11 times a second instead of gliding.</p>
-  </div>
-  <dl class="words">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>3D scene</dt><dd>Shapes placed in an invisible 3D space and drawn as a picture every frame.</dd></div>
     <div><dt>mesh</dt><dd>One visible shape, like a box or sphere, with a colour.</dd></div>
-    <div><dt>camera</dt><dd>The viewpoint that decides which part of the 3D space you see.</dd></div>
+    <div><dt>dead code</dt><dd>Code that's still in the project but that nothing ever runs.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 096 ============ -->
 <section class="floor" id="workshop">
-  <div class="plate"><span class="depth">096 M</span><span class="chip tools">Tools</span><a class="mm3tag" href="#checked">MM3-0010</a></div>
+  <div class="plate"><span class="depth">096 M</span><span class="chip tools">Tools</span></div>
   <h2>The workshop</h2>
   <p class="oneliner">The tools that turn your code into a website.</p>
-  <div class="prose">
-    <p><b>npm</b> downloads <b>packages</b>, which are ready-made code other people wrote. <code>package.json</code> is your shopping list. <code>package-lock.json</code> is the exact receipt, so every install gets identical versions. <b>Vite</b> is the kitchen. It serves the game on your computer while you work, and it packs everything into a few small files when you're ready to put it online.</p>
-  </div>
+  <div class="short"><div class="label">The short version</div><ul><li><b>npm</b> downloads packages. <code>package.json</code> is your shopping list and <code>package-lock.json</code> is the exact receipt.</li><li><b>Vite</b> runs the game while you work and packs it into a few small files when you're ready to put it online.</li><li>Three commands cover it. They're below.</li></ul></div>
+  <ul class="facts"><li><code>package.json</code></li><li><code>package-lock.json</code></li><li>Vite</li></ul>
   <div class="term" aria-label="Commands to run the arcade"><span class="c"># once, to download the packages</span>
 npm install
 
@@ -650,186 +758,193 @@ npm run dev
 
 <span class="c"># build the final website into the dist/ folder</span>
 npm run build</div>
-  <div class="prose">
-    <p>Here's what a real build of your arcade produced: one JavaScript file of 276 kB (87 kB once compressed for download) and one stylesheet of 129 kB (25 kB compressed). That's small for a game with this much in it.</p>
-    <p>A few things to tidy. <code>react</code> and <code>react-dom</code> aren't on the shopping list even though everything needs them; they only arrive because other packages pull them in. <code>lucide-react</code> is set to "latest", so a reinstall can quietly change your icons. The project mixes two package managers: npm at the top, pnpm settings in <code>.replit</code>, <code>scripts/</code>, <code>artifacts/</code> and <code>lib/</code>. And <code>artifacts/global-arcade/</code> is an older copy of the arcade that has drifted away from <code>src/</code>. Only <code>src/</code> is the real one.</p>
-    <p>The earlier problem file is already handled. Someone had pasted instructions aimed at AI tools into <code>.npmrc</code>, a settings file. It's now <code>.npmrc.txt</code>, which npm ignores.</p>
-    <p><b>Pro tip: keep your version number in one place.</b> Right now "v3.0" is typed by hand in five spots, in <code>App.tsx</code> and <code>BuriedComplexGame.tsx</code>. Bump four and forget one, and the game shows two versions at once. Instead, write it once, like <code>export const VERSION = "3.0"</code>, and show it everywhere with <code>v{VERSION}</code>. Next release is a one-line edit. It also gives anything that tracks your releases, like a "What's new" list, one number to read.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What the tools do, plus a few things to tidy</span></summary><div class="more-body">
+<div class="prose">
+    <p><b>npm</b> downloads <b>packages</b>, which are ready-made code other people wrote. <code>package.json</code> is your shopping list. <code>package-lock.json</code> is the exact receipt, so every install gets identical versions. <b>Vite</b> is the kitchen. It serves the game on your computer while you work, and it packs everything into a few small files when you're ready to put it online.</p>
   </div>
-  <dl class="words">
+<div class="prose">
+    <p>The build writes a few small files and your pictures into <code>dist/</code>. Run it and look at the sizes it prints: that's the best way to see what your new art adds to the download.</p>
+    <p>A few things to tidy. <code>react</code> and <code>react-dom</code> aren't on the shopping list even though everything needs them; they only arrive because other packages pull them in. <code>lucide-react</code> is set to "latest", so a reinstall can quietly change your icons. The project mixes two package managers: npm at the top, pnpm settings in <code>.replit</code>, <code>scripts/</code>, <code>artifacts/</code> and <code>lib/</code>. And <code>artifacts/global-arcade/</code> is an older copy of the arcade that has drifted away from <code>src/</code>. Only <code>src/</code> is the real one.</p>
+    <p>One file is easy to get wrong: <code>.npmrc</code> is read by npm, so it stays empty on purpose. Start-up notes belong in <code>.npmrc.txt</code>, which npm ignores.</p>
+    <p><b>Pro tip: keep your version number in one place.</b> Right now "6.0" is typed by hand in six spots, three in <code>App.tsx</code> (lines 234, 265 and 429) and three in <code>BuriedComplexGame.tsx</code> (lines 1113, 1427 and 1482). Bump five and forget one, and the game shows two versions at once. Instead, write it once, like <code>export const VERSION = "6.0"</code>, and show it everywhere with <code>v{VERSION}</code>. Next release is a one-line edit.</p>
+  </div>
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>package</dt><dd>Ready-made code someone else wrote, downloaded by npm.</dd></div>
     <div><dt>lockfile</dt><dd>The receipt of exact versions, so every install matches.</dd></div>
     <div><dt>bundle</dt><dd>Your many files squeezed into a few, so the browser downloads less.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FLOOR 184 ============ -->
 <section class="floor" id="kitchen">
-  <div class="plate"><span class="depth">184 M</span><span class="chip sealed">Sealed</span><a class="mm3tag" href="#checked">MM3-0006</a></div>
+  <div class="plate"><span class="depth">184 M</span><span class="chip sealed">Sealed</span></div>
   <h2>The kitchen</h2>
-  <p class="oneliner">A server, a database and an API. Built, but not plugged into the games.</p>
-  <p>Everything above this line is the <b>front end</b>, the part you see and touch. The <b>back end</b> runs somewhere else. Think of a restaurant:</p>
-  <dl class="menu">
+  <p class="oneliner">A server, a database and an API. Built, but not plugged into the game.</p>
+  <div class="short"><div class="label">The short version</div><ul><li>Everything above this line is the <b>front end</b>, the part you see. The <b>back end</b> runs somewhere else.</li><li>Right now the kitchen serves one dish: <code>/api/healthz</code> answers "ok". Nothing in <code>src/</code> talks to it.</li><li>Real players' data would mean real responsibility, so there's a safety checklist first.</li></ul></div>
+  <ul class="facts"><li><code>artifacts/api-server/</code></li><li><code>lib/db/</code></li><li><code>lib/api-spec/openapi.yaml</code></li><li>sealed · not connected</li></ul>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">The restaurant picture, and what runs today</span></summary><div class="more-body">
+<p>Everything above this line is the <b>front end</b>, the part you see and touch. The <b>back end</b> runs somewhere else. Think of a restaurant:</p>
+<dl class="menu">
     <dt>dining room</dt><dd>The arcade in your browser.</dd>
     <dt>kitchen</dt><dd>The server, <code>artifacts/api-server/</code>. It waits for orders and sends back answers.</dd>
     <dt>menu</dt><dd>The API, <code>lib/api-spec/openapi.yaml</code>: the exact list of things you can order.</dd>
     <dt>pantry</dt><dd>The database, <code>lib/db/</code>. It keeps data after everything shuts down.</dd>
     <dt>printer</dt><dd>Code generation prints matching code for the kitchen and the dining room from one menu, so they always agree.</dd>
   </dl>
-  <div class="prose">
-    <p>Right now the kitchen serves one dish. <code>/api/healthz</code> answers "ok", like a chef calling out "we're open". The database has no tables yet, and nothing in <code>src/</code> talks to any of it.</p>
-    <p>This is where your biggest ideas would live: a leaderboard friends can see from any computer, cloud saves, real friend lists. It comes with real responsibility, because other people's data would be in your hands. MM3 was asked "is this ready for real player data?" and the answer was no. Before inviting friends, you'd need:</p>
+<div class="prose">
+    <p>Right now the kitchen serves one dish. <code>/api/healthz</code> answers "ok", like a chef calling out "we're open". Nothing in <code>src/</code> talks to any of it, and the live site doesn't run it.</p>
+    <p>This is where your biggest ideas would live: a leaderboard friends can see from any computer, cloud saves, real friend lists. It comes with real responsibility, because other people's data would be in your hands. As it stands, it isn't ready for real player data. Before inviting friends, you'd need:</p>
   </div>
-  <ul class="checklist">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">The safety checklist before real players</span></summary><div class="more-body">
+<ul class="checklist">
     <li>Routes that check who is asking before they answer.</li>
-    <li>Calls allowed only from your arcade. Right now any website could call it (<code>app.ts:53</code>).</li>
+    <li>Calls allowed only from your arcade. Right now any website could call it (<code>app.ts:28</code>, <code>app.use(cors())</code> with no list of allowed sites).</li>
     <li>An encrypted connection to the database.</li>
     <li>An owner column on each table, so the server knows whose row is whose.</li>
     <li>Score checks on the server, because anyone can send any number to an API.</li>
   </ul>
-  <dl class="words">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Words to know</span></summary><div class="more-body">
+<dl class="words">
     <div><dt>API</dt><dd>A fixed list of requests a server accepts, and the answers it promises.</dd></div>
     <div><dt>endpoint</dt><dd>One address on the server that does one job, like <code>/api/healthz</code>.</dd></div>
     <div><dt>schema</dt><dd>The plan for a database table: which columns it has.</dd></div>
   </dl>
+</div></details>
 </section>
 
-<!-- ============ FIELD KIT ============ -->
 <section class="section" id="fix">
   <div class="eyebrow">Field kit 01</div>
-  <h2>Fix these first</h2>
-  <p class="intro">Bugs a player could actually notice, most noticeable first. Each one comes with a message you can paste straight into Claude Code.</p>
+  <h2>Worth a look first</h2>
+  <p class="intro">Three things a player could notice. Each is a small puzzle with a clear before and after, and each comes with a message you can paste into Claude Code.</p>
   <ol class="issues">
     <li class="issue">
-      <div class="issue-head"><h3>Keys get stuck after switching windows</h3></div>
-      <p class="feel">Hold W, alt-tab away, come back: your explorer keeps walking. The game never hears the key come back up.</p>
-      <p class="meta">BuriedComplexGame.tsx:262–285 · MM3-0003, 84% sure</p>
-      <div class="prompt"><p>In src/components/BuriedComplexGame.tsx, add a window blur listener in the keyboard useEffect that clears keysRef and resets the attack, guard, dodge and interact flags, so a held key can't get stuck when I switch windows. Show me the change before you apply it.</p><button class="copy" type="button">Copy</button></div>
+      <div class="issue-head"><h3>Keys can get stuck after switching windows</h3></div>
+      <p class="short-line">Hold W, alt-tab away, come back: your explorer may keep walking.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">Hold W, alt-tab away, come back: your explorer may keep walking. The game listens for key presses and releases on the window, and nothing tells it when the window loses focus, so a release that happens elsewhere is never heard.</p>
+<p class="meta">BuriedComplexGame.tsx:904–928 · the keyboard effect has keydown and keyup listeners only, no blur listener</p>
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, add a window blur listener in the keyboard useEffect that clears keysRef and resets the attack, guard, dodge and interact flags, so a held key can't get stuck when I switch windows. Show me the change before you apply it.</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
     <li class="issue">
-      <div class="issue-head"><h3>Enemies can spawn inside crates</h3></div>
-      <p class="feel">Enemy spawn spots are rolled without checking where the blockers went, so a monster can start stuck in a wall.</p>
-      <p class="meta">deep-signal-engine.ts:209–210 · MM3-0008, about 96% sure</p>
-      <div class="prompt"><p>In src/lib/deep-signal-engine.ts, createEnemiesForRoom picks random spawn spots that can land inside a blocker. Can you re-roll a spawn spot if it overlaps any blocker in the room, and explain how the check works?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>A held dodge can fire twice after a floor change</h3></div>
-      <p class="feel">When the floor advances, the game forgets that dodge was already held down, so it can dodge again on its own.</p>
-      <p class="meta">deep-signal-engine.ts:585–597 · found by reading the code</p>
-      <div class="prompt"><p>In src/lib/deep-signal-engine.ts, the early return near line 585 that advances the floor doesn't update dodgeWasDown. Can you fix it so a held dodge button can't trigger a second dodge right after a floor change?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Gear can get duplicate IDs after a reload</h3></div>
-      <p class="feel">The counter that names new gear starts again at 1 every time the page loads, but your banked gear already uses those names. The gear list can then mix items up.</p>
-      <p class="meta">deep-signal-engine.ts:126, used as a list key at BuriedComplexGame.tsx:492 · checked by hand</p>
-      <div class="prompt"><p>In src/lib/deep-signal-engine.ts, nextGearId starts at 1 on every page load, so new gear can reuse ids that banked gear already has. Can you make gear ids unique across reloads, for example with crypto.randomUUID(), and check nothing else depends on the old format?</p><button class="copy" type="button">Copy</button></div>
+      <div class="issue-head"><h3>Upgrades paid with carried gold don't take the gold</h3></div>
+      <p class="short-line">Buy an upgrade with carried gold: the upgrade happens, but the gold stays.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">Buy a slot upgrade while you're carrying gold from the run, and the upgrade happens, but the carried gold stays the same. The engine does the maths correctly. The screen just doesn't copy the new carried-gold number back.</p>
+<p class="meta">engine: deep-signal-engine.ts:2318–2331 takes the gold · screen: BuriedComplexGame.tsx:1854–1860 passes only the profile to updateProfile (lines 995–1006), which never writes carriedGold</p>
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the upgrade button calls upgradeEquippedSlotBulkWithGold and then updateProfile(nextRun.profile), but nextRun.carriedGold is never kept, so gold paid from the carried haul isn't removed. Explain why that happens and show me a few ways to fix it before you change anything.</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
     <li class="issue">
       <div class="issue-head"><h3>Saves can fail without telling you</h3></div>
-      <p class="feel">If the browser's notebook is full, an arcade save just doesn't happen and nobody is told. Deep Signal already shows a message for this. The rest of the arcade doesn't.</p>
-      <p class="meta">arcade-store.ts:60–69 · MM3-0004, 92% sure</p>
-      <div class="prompt"><p>In src/lib/arcade-store.ts, saveArcadeState silently ignores errors. Can you make it return whether the save worked, and show a short message in src/App.tsx when it fails, like the Deep Signal save note does?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Snake can turn into its own neck</h3><span class="impact later">Hidden game</span></div>
-      <p class="feel">Press two directions fast enough inside one 145 ms tick and the snake can reverse into itself.</p>
-      <p class="meta">App.tsx:172 and :184 · found by reading the code; MM3 was unsure (41%)</p>
-      <div class="prompt"><p>In src/App.tsx, SnakeGame checks a new turn against dir.current instead of the pending nextDir, so two quick key presses can reverse the snake into its own neck. Can you fix the turn check?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Memory's shuffle isn't fair</h3><span class="impact later">Hidden game</span></div>
-      <p class="feel">Shuffling with <code>sort</code> and a random comparison makes some layouts more likely than others.</p>
-      <p class="meta">App.tsx:220 · MM3-0009, 91% sure</p>
-      <div class="prompt"><p>In src/App.tsx, the Memory game shuffles with sort and Math.random. Can you replace it with a Fisher-Yates shuffle so every card layout is equally likely, and explain why the old way was biased?</p><button class="copy" type="button">Copy</button></div>
+      <p class="short-line">If the browser can't save, nothing tells the player.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">If the browser's notebook is full or blocked, a save just doesn't happen. <code>saveSurveyorProfile</code> does answer true or false, but the three places that call it don't look at the answer.</p>
+<p class="meta">deep-signal-store.ts:562 returns a yes/no · callers at BuriedComplexGame.tsx:976, 996 and 1613 ignore it</p>
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, saveSurveyorProfile returns whether the save worked, but the callers around lines 976, 996 and 1613 ignore the result. Can you show a short message when a save fails, like the toast the game already uses for other notes?</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
   </ol>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">More about these three, and the Field Notes page</span></summary><div class="more-body">
+<p>Three things a player could notice, found by reading the code. Every game has a few of these, and they're a great way to learn: each one is a small puzzle with a clear "before" and "after". Each comes with a message you can paste straight into Claude Code. A separate Field Notes page with demos of more of these is being prepared. Ask Dad for it.</p>
+</div></details>
 </section>
 
 <section class="section" id="faster">
   <div class="eyebrow">Field kit 02</div>
   <h2>Make it faster</h2>
-  <p class="intro">Speeding up a game starts with measuring, not guessing. In Chrome, open DevTools (F12), go to the Performance tab, press record, and play for five seconds. Long blocks in the chart show where time goes. Change one thing, then measure again.</p>
+  <p class="intro">Measure first, then change one thing. Your game already does well here, so the list is short.</p>
   <ol class="issues">
     <li class="issue">
-      <div class="issue-head"><h3>Paint the background once, not every frame</h3><span class="impact med">Medium</span></div>
-      <p class="feel">The backdrop, wall, floor and about 20 grid lines are redrawn 60 times a second, even though they never move. On a slow laptop that's where frames get dropped.</p>
-      <p class="meta">BuriedComplexGame.tsx:82–120 · MM3-0003, 95% sure</p>
-      <div class="prompt"><p>In src/components/BuriedComplexGame.tsx, render3DComplex rebuilds the backdrop gradient and the floor grid every frame. Can you draw those still parts once onto an offscreen canvas and copy it each frame? Tell me how to measure the difference in Chrome DevTools.</p><button class="copy" type="button">Copy</button></div>
+      <div class="issue-head"><h3>Does the whole screen need to redraw every frame?</h3><span class="impact med">Medium</span></div>
+      <p class="short-line">React may redraw the whole screen up to 60 times a second.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">The frame loop calls <code>setRunState</code> on every frame, which asks React to re-render the whole game screen (the bars, panels and buttons too) up to 60 times a second. The canvas has to move every frame, but most of the text and panels only change now and then. Measure it first: it may be fine on your computer and slow on an older one.</p>
+<p class="meta">BuriedComplexGame.tsx:973–980 inside the frame loop at 950–992</p>
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the frame loop calls setRunState on every frame. Explain what React redraws each time. Then show me how to measure it in Chrome DevTools, and suggest ways to update the bars and panels less often while the canvas still draws every frame. Don't change anything yet.</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
     <li class="issue">
-      <div class="issue-head"><h3>Make the canvas sharp on phones</h3><span class="impact med">Medium</span></div>
-      <p class="feel">The canvas is drawn at a fixed size and stretched, so it looks blurry on phones and high-resolution screens. This is about looks rather than speed, and a sharper canvas costs a little more drawing.</p>
-      <p class="meta">BuriedComplexGame.tsx:424–427</p>
-      <div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the canvas uses WORLD_WIDTH and WORLD_HEIGHT directly. Can you size it by window.devicePixelRatio so it stays sharp on high-density screens, and scale the drawing context to match?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Let the zombies glide</h3><span class="impact med">Medium</span><span class="impact later">Hidden game</span></div>
-      <p class="feel">Zombies only move when the picture refreshes every 90 ms, so they hop about 11 times a second.</p>
-      <p class="meta">ZombieSniperGame.tsx:103 · MM3-0005, 79% sure</p>
-      <div class="prompt"><p>In src/components/ZombieSniperGame.tsx, the zombies only redraw on the 90 millisecond refresh at line 103. Can you move their positions inside the useFrame ticker so they glide every frame?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Keep Snake's timer steady</h3><span class="impact med">Medium</span><span class="impact later">Hidden game</span></div>
-      <p class="feel">The Snake timer is torn down and rebuilt on every single tick, because it restarts whenever the snake changes. On a slow phone the speed can wobble.</p>
-      <p class="meta">App.tsx:181–206 · found by reading the code, checked by hand; MM3 disagreed (17%)</p>
-      <div class="prompt"><p>In src/App.tsx, the SnakeGame interval restarts every tick because its effect depends on snake. Can you keep the snake in a ref and run one steady setInterval for the whole round?</p><button class="copy" type="button">Copy</button></div>
+      <div class="issue-head"><h3>Make the canvas sharper when it's enlarged</h3><span class="impact med">Medium</span></div>
+      <p class="short-line">The canvas is stretched, not redrawn, on big screens.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">The canvas is drawn at a fixed 720 × 400, and the whole screen is then enlarged as one piece with a CSS zoom, so on a big or high-density screen the picture is stretched, not redrawn. That may be exactly the chunky look you want. If you'd like it sharper, it's a trade: a bigger canvas costs more drawing.</p>
+<p class="meta">BuriedComplexGame.tsx:1262 (<code>width={WORLD_WIDTH}</code>) and :1097 (<code>scale(uiZoom)</code>) · no use of <code>devicePixelRatio</code> anywhere in <code>src/</code></p>
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the canvas uses WORLD_WIDTH and WORLD_HEIGHT and the screen is enlarged with scale(uiZoom). Explain how that affects sharpness on phones and big screens, and what changing to devicePixelRatio would cost. Don't change anything yet.</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
     <li class="issue">
       <div class="issue-head"><h3>Load the fonts from index.html</h3><span class="impact low">Low</span></div>
-      <p class="feel">The fonts are requested from inside the stylesheet, so the browser finds them a moment later than it could.</p>
-      <p class="meta">index.css:1 · from reading the code; MM3 passed this check</p>
-      <div class="prompt"><p>In src/index.css, the first line loads Google Fonts with @import. Can you move it into index.html as a link tag next to the preconnect lines, and tell me if anything looks different?</p><button class="copy" type="button">Copy</button></div>
+      <p class="short-line">The fonts load a moment later than they could.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">The fonts are requested from inside the stylesheet, so the browser finds them a moment later than it could. (On the live site, Dad's build already moves that link into the page, so this one mostly matters on <code>npm run dev</code>.)</p>
+<p class="meta">index.css:1 is the <code>@import</code> · index.html:16–17 has the preconnect lines but no font link</p>
+<div class="prompt"><p>In src/index.css, the first line loads Google Fonts with @import. Can you move it into index.html as a link tag next to the preconnect lines, and tell me if anything looks different?</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
     <li class="issue">
       <div class="issue-head"><h3>Copy less every heartbeat</h3><span class="impact low">Low</span></div>
-      <p class="feel">Each frame copies every enemy twice and walks the enemy list several times. Fine with 8 enemies. It'll matter if you ever pack rooms with far more.</p>
-      <p class="meta">deep-signal-engine.ts:369, 445 · MM3-0002</p>
-      <div class="prompt"><p>In src/lib/deep-signal-engine.ts, stepDeepSignalRun copies every enemy at line 369 and again at line 445. Can you copy only the enemies that actually change, and explain the before and after in plain words?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Read the save once</h3><span class="impact low">Low</span></div>
-      <p class="feel">The header and lobby each reread and decode the whole save every time they redraw. Too small to feel today.</p>
-      <p class="meta">App.tsx:20 and :36 · MM3-0007</p>
-      <div class="prompt"><p>In src/App.tsx, AppShell and Lobby call getArcadeState on every render. Can you read the saved state once and pass it to the parts that need it?</p><button class="copy" type="button">Copy</button></div>
-    </li>
-    <li class="issue">
-      <div class="issue-head"><h3>Before you switch the vault on: load the 3D only when needed</h3><span class="impact later">Later</span></div>
-      <p class="feel">Today the build leaves the 3D library out, because nothing can reach Zombie Sniper. Give it a route and the whole 3D library joins the first download, slowing the lobby for everyone. Loading it only when someone opens that game avoids that.</p>
-      <p class="meta">App.tsx:5 · checked with a real build</p>
-      <div class="prompt"><p>In src/App.tsx, line 5 imports ZombieSniperGame at the top. When I add a route for it, can you load it with React.lazy and Suspense so the 3D code only downloads when that game opens? Run npm run build before and after and show me the file sizes.</p><button class="copy" type="button">Copy</button></div>
+      <p class="short-line">Every enemy is copied on every frame. That's cheap for now.</p>
+      <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What's happening, where, and a prompt to paste</span></summary><div class="more-body">
+<p class="feel">Each frame copies every enemy to a fresh object (and again in some branches). That's cheap with at most 11 or so enemies. It'll matter if you ever pack rooms with far more.</p>
+<p class="meta">deep-signal-engine.ts:1655 and :1668</p>
+<div class="prompt"><p>In src/lib/deep-signal-engine.ts, stepDeepSignalRun copies every enemy near line 1655 and again near line 1668. Can you copy only the enemies that actually change, and explain the before and after in plain words?</p><button class="copy" type="button">Copy</button></div>
+</div></details>
     </li>
   </ol>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How to measure speed in Chrome</span></summary><div class="more-body">
+<p>Speeding up a game starts with measuring, not guessing. In Chrome, open DevTools (F12), go to the Performance tab, press record, and play for five seconds. Long blocks in the chart show where time goes. Change one thing, then measure again. Your game already does well here, and the list is short.</p>
+</div></details>
 </section>
 
 <section class="section" id="better">
   <div class="eyebrow">Field kit 03</div>
   <h2>Make it better</h2>
-  <p class="intro">Game ideas that fit the code you already have, sorted by how much work they take.</p>
+  <p class="intro">Game ideas that fit the code you already have, sorted by how much work they take. You're the designer, so pick what sounds fun to you.</p>
   <div class="tiers">
     <div class="tier">
       <h3>Easy · an evening</h3>
       <ul class="ideas-list">
-        <li><h4>Open the vault</h4><p class="why">Five finished games come back to life. Add one route and put them on the lobby.</p><span class="floorref">Floors 000 and 072</span><div class="prompt"><p>In src/App.tsx, add a /play/:id route that uses the existing GamePage function, check the id against the list of games, and add cards for Snake, Memory, Tic-Tac-Toe, 2048 and Zombie Sniper to the Lobby.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Feel every hit</h4><p class="why">A quick screen shake and red flash when you take damage. The fight tells its own story.</p><span class="floorref">Floor 012</span><div class="prompt"><p>In src/components/BuriedComplexGame.tsx, add a short screen shake and red edge flash when the player takes damage. Keep it under 200 ms and skip the shake if the player prefers reduced motion.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Perfect dodge</h4><p class="why">Dodge during an enemy's wind-up and get a bonus. Your existing timers become a skill to chase.</p><span class="floorref">Floor 024</span><div class="prompt"><p>In src/lib/deep-signal-engine.ts, if the player starts a dodge while an enemy in reach is winding up, award bonus score and show a "PERFECT" message. Explain which lines you changed.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Boss rage</h4><p class="why">Under half health, bosses wind up faster. The last few hits feel dangerous.</p><span class="floorref">Floor 024</span><div class="prompt"><p>In src/lib/deep-signal-engine.ts, make boss enemies use a shorter wind-up once they drop below half health. Show me the numbers before and after.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Lucky streak protection</h4><p class="why">Go 15 floors without an Epic and the next drop is guaranteed Epic. Dry spells hurt less.</p><span class="floorref">Floor 036</span><div class="prompt"><p>In src/lib/deep-signal-engine.ts, add a pity rule to rollRarity: after 15 floors without an Epic or better drop, the next drop is at least Epic. Show me the change before you apply it.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Fix the lobby's promise</h4><p class="why">The lobby still says "three rooms", but the game now goes to floor 100 with a final boss. New players should know what they're in for.</p><span class="floorref">Floor 000</span><div class="prompt"><p>In src/App.tsx, the Lobby text says "One signal. Three rooms." and "Fight through three small spaces", but the game now has 100 floors with a safe room every 5 floors. Can you suggest new lobby text that matches the real game?</p><button class="copy" type="button">Copy</button></div></li>
+        <li><h4>Perfect dodge</h4><p class="why">Dodge during an enemy's wind-up and get a bonus. Your existing timers become a skill to chase.</p><span class="floorref">Floor 024</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/lib/deep-signal-engine.ts, if the player starts a dodge while an enemy in reach is winding up, award bonus score and show a "PERFECT" message. Explain which lines you changed.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
+        <li><h4>Boss rage</h4><p class="why">Under half health, bosses wind up faster. The last few hits feel dangerous.</p><span class="floorref">Floor 024</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/lib/deep-signal-engine.ts, make boss enemies use a shorter wind-up once they drop below half health. Show me the numbers before and after.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
+        <li><h4>Lucky streak protection</h4><p class="why">Go 15 floors without an Epic and the next drop is guaranteed Epic. Dry spells hurt less.</p><span class="floorref">Floor 036</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/lib/deep-signal-engine.ts, add a pity rule to rollRarity: after 15 floors without an Epic or better drop, the next drop is at least Epic. Show me the change before you apply it.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
+        <li><h4>Fix the page's promise</h4><p class="why">The page still says "three rooms", but the game goes to floor 100.</p><span class="floorref">Floor 000</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">The full idea, and the prompt</span></summary><div class="more-body">
+<p class="why">The page description and the share-card text in <code>index.html</code> still say "three rooms", but the game now goes to floor 100 with a final boss. New players should know what they're in for.</p>
+<div class="prompt"><p>In index.html, the description and the og/twitter description say "three rooms", but the game now has 100 floors, eleven sectors and bosses. Can you suggest new text that matches the real game?</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
       </ul>
     </div>
     <div class="tier">
       <h3>Medium · a weekend</h3>
       <ul class="ideas-list">
-        <li><h4>Daily dungeon</h4><p class="why">One seed per day, so everyone plays the same rooms and can compare runs.</p><span class="floorref">Floor 036</span><div class="prompt"><p>In src/lib/deep-signal-engine.ts, room generation calls Math.random directly. Can you pass in a seeded random function, and add a "Daily dungeon" mode that uses today's date as the seed?</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Mini-map</h4><p class="why">A small corner map of the room and the relay door. Wandering turns into planning.</p><span class="floorref">Floor 012</span><div class="prompt"><p>In src/components/BuriedComplexGame.tsx, add a small mini-map in a corner that shows blockers, enemies, loot and the relay door as simple dots and boxes.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>A Tic-Tac-Toe opponent</h4><p class="why">A computer player using minimax, a method that tries every reply. Easy, medium and unbeatable.</p><span class="floorref">Floor 072</span><div class="prompt"><p>In src/App.tsx, add a computer opponent to TicTacToeGame using minimax, with an easy mode that picks a random square half the time. Explain minimax to me simply.</p><button class="copy" type="button">Copy</button></div></li>
-        <li><h4>Share your save</h4><p class="why">Turn your save into a short code a friend can paste into their arcade. No server needed.</p><span class="floorref">Floor 048</span><div class="prompt"><p>In src/lib/arcade-store.ts, add exportSave and importSave functions that turn the saved state into a short text code and back, with validation, and add buttons for them on the profile page.</p><button class="copy" type="button">Copy</button></div></li>
+        <li><h4>Daily dungeon</h4><p class="why">One seed per day, so everyone plays the same rooms and can compare runs.</p><span class="floorref">Floor 036</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/lib/deep-signal-engine.ts, room generation calls Math.random directly (about 30 places). Can you pass in a seeded random function, and add a "Daily dungeon" mode that uses today's date as the seed?</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
+        <li><h4>Mini-map</h4><p class="why">A small corner map of the room and the stairway exit. Wandering turns into planning.</p><span class="floorref">Floor 012</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/components/BuriedComplexGame.tsx, add a small mini-map in a corner that shows blockers, enemies, loot and the stairway exit as simple dots and boxes.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
+        <li><h4>Share your save</h4><p class="why">Turn your save into a short code a friend can paste into their game. No server needed.</p><span class="floorref">Floor 048</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">Get the prompt</span></summary><div class="more-body">
+<div class="prompt"><p>In src/lib/deep-signal-store.ts, add exportSave and importSave functions that turn the surveyor profile into a short text code and back, with validation, and add buttons for them in the game's menu.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
       </ul>
     </div>
     <div class="tier">
       <h3>Hard · a project</h3>
       <ul class="ideas-list">
-        <li><h4>A real online leaderboard</h4><p class="why">Scores friends can see from any computer. This means opening the kitchen, and taking on its safety checklist first.</p><span class="floorref">Floor 184</span><div class="prompt"><p>I want an online leaderboard for my arcade. Read artifacts/api-server and lib/db and explain, step by step, what I'd need to build and what safety checks I need before real players use it. Don't change any files yet.</p><button class="copy" type="button">Copy</button></div></li>
+        <li><h4>A real online leaderboard</h4><p class="why">Scores friends can see from any computer. It means opening the kitchen, with its safety checklist first.</p><span class="floorref">Floor 184</span><details class="more"><summary><span class="q">Want to know more?</span><span class="what">The full idea, and the prompt</span></summary><div class="more-body">
+<p class="why">Scores friends can see from any computer. This means opening the kitchen, and taking on its safety checklist first.</p>
+<div class="prompt"><p>I want an online leaderboard for my game. Read artifacts/api-server and lib/db and explain, step by step, what I'd need to build and what safety checks I need before real players use it. Don't change any files yet.</p><button class="copy" type="button">Copy</button></div>
+</div></details></li>
       </ul>
     </div>
   </div>
@@ -838,31 +953,33 @@ npm run build</div>
 <section class="section" id="habits">
   <div class="eyebrow">Field kit 04</div>
   <h2>Your habits</h2>
-  <p class="intro">Patterns are habits in code. Good ones make a project easy to change. Here's what your code already does well, and what's worth tidying.</p>
-  <div class="habits">
-    <div class="keep">
+  <p class="intro">Patterns are habits in code. Good ones make a project easy to change.</p>
+  <div class="short"><div class="label">The short version</div><ul><li><b>Keep doing:</b> rules apart from drawing, a fresh state every frame, a plan B for every picture.</li><li><b>Worth tidying:</b> giant functions, leftovers, and a version number typed six times.</li></ul></div>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Keep doing: all six good habits</span></summary><div class="more-body">
+<div class="habits one"><div class="keep">
       <h3>Keep doing</h3>
       <ul>
-        <li><strong>Rules apart from drawing</strong>Zombie Sniper and Deep Signal both keep the game rules in one file and the picture in another. This is the habit that matters most.<span class="ref">zombie-sniper-engine.ts · deep-signal-engine.ts</span></li>
-        <li><strong>A new state, never an edited one</strong>Each heartbeat returns a fresh copy, so nothing changes behind your back.<span class="ref">deep-signal-engine.ts:368–373, 601–618</span></li>
-        <li><strong>Time is capped</strong>Switching tabs can't make enemies teleport.<span class="ref">deep-signal-engine.ts:365 · zombie-sniper-engine.ts:86</span></li>
-        <li><strong>Saves are checked before they're trusted</strong>A broken save never crashes the lobby.<span class="ref">arcade-store.ts:31–58</span></li>
-        <li><strong>Things get cleaned up</strong>Listeners and the animation loop are removed when a screen closes.<span class="ref">BuriedComplexGame.tsx:286–290, 333</span></li>
-        <li><strong>Tuning numbers are easy to find</strong>Balance changes are usually a one-line edit.<span class="ref">deep-signal-engine.ts:178, 327</span></li>
+        <li><strong>Rules apart from drawing</strong>The engine holds the game rules, the screen holds the picture, and the art lives in its own files. This is the habit that matters most.<span class="ref">deep-signal-engine.ts · BuriedComplexGame.tsx · sprite-art.ts</span></li>
+        <li><strong>A new state, never an edited one</strong>Each heartbeat returns a fresh copy, so nothing changes behind your back.<span class="ref">deep-signal-engine.ts:1551</span></li>
+        <li><strong>Time is capped</strong>Switching tabs can't make enemies teleport.<span class="ref">deep-signal-engine.ts:1554 · zombie-sniper-engine.ts:86</span></li>
+        <li><strong>A plan B for every picture</strong>If a sprite is missing or still loading, the original grid art is drawn instead. And big backgrounds are shrunk once and kept, not redone each frame.<span class="ref">sprite-art.ts:172–205 · Pixel-skins.ts</span></li>
+        <li><strong>Saves move forward with the game</strong>Old save versions are read and upgraded instead of thrown away.<span class="ref">deep-signal-store.ts:426–562</span></li>
+        <li><strong>Things get cleaned up</strong>Listeners and the animation loop are removed when a screen closes.<span class="ref">BuriedComplexGame.tsx:926–928, 992</span></li>
       </ul>
-    </div>
-    <div class="tidy">
+    </div></div>
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Worth tidying: all five, with where to look</span></summary><div class="more-body">
+<div class="habits one"><div class="tidy">
       <h3>Worth tidying</h3>
       <ul>
-        <li><strong>Giant functions</strong>The heartbeat is one 320-line function. Splitting it into move, attack, enemies and loot would let you test each part.<span class="ref">deep-signal-engine.ts:363–619</span></li>
-        <li><strong>Copy-paste twins</strong>The loot pickup is written twice, and the copies have already drifted. The 3D tilt number 0.72 appears in seven places.<span class="ref">deep-signal-engine.ts:526, 552 · BuriedComplexGame.tsx:48, 81…</span></li>
-        <li><strong>Dice you can't replay</strong><code>Math.random</code> is baked into the rules, so you can't replay a room or test a drop. A seed fixes both.<span class="ref">deep-signal-engine.ts:137, 209, 514</span></li>
-        <li><strong>Leftovers</strong>55 unused kit files, 40 unused packages, an old 404 page, an unused dark theme, and an old copy of the whole arcade.<span class="ref">src/components/ui · artifacts/global-arcade</span></li>
-        <li><strong>An incomplete shopping list</strong><code>react</code> and <code>react-dom</code> aren't listed, and <code>lucide-react</code> floats on "latest".<span class="ref">package.json</span></li>
-        <li><strong>Styles said twice</strong>The page background is set in three places, and several rules appear twice with different values.<span class="ref">index.css:265, 384, 477 · .topbar at 388 and 485</span></li>
+        <li><strong>Giant functions and files</strong>The heartbeat is one function of about 600 lines, and the screen is one file of 2,800. Splitting them into move, attack, enemies and loot (and into panels) would let you test each part.<span class="ref">deep-signal-engine.ts:1551–2166 · BuriedComplexGame.tsx</span></li>
+        <li><strong>Dice you can't replay</strong><code>Math.random</code> is baked into the rules (about 30 lines), so you can't replay a room or test a drop. A seed fixes both.<span class="ref">deep-signal-engine.ts</span></li>
+        <li><strong>Leftovers</strong>55 unused kit files, dozens of unused packages, an old 404 page, an unused older save file, the attic's Zombie Sniper files, and an old copy of the whole arcade.<span class="ref">src/components/ui · arcade-store.ts · artifacts/global-arcade</span></li>
+        <li><strong>An incomplete shopping list</strong><code>react</code> and <code>react-dom</code> aren't listed, <code>lucide-react</code> floats on "latest", and the two 3D packages Zombie Sniper needs aren't listed at all.<span class="ref">package.json</span></li>
+        <li><strong>A version number typed six times</strong>Put it in one constant.<span class="ref">App.tsx:234, 265, 429 · BuriedComplexGame.tsx:1113, 1427, 1482</span></li>
       </ul>
-    </div>
-  </div>
+    </div></div>
+</div></details>
 </section>
 
 <section class="section" id="claude">
@@ -875,11 +992,14 @@ npm run build</div>
     <li><b>3 · Ask</b>Say what you want to happen instead.</li>
     <li><b>4 · Check</b>Ask to see the change before it's applied, and to explain it simply.</li>
   </ol>
-  <div class="compare">
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">A vague ask vs a clear ask</span></summary><div class="more-body">
+<div class="compare">
     <div><div class="label">Vague</div><div class="prompt"><p>make the game faster</p><button class="copy" type="button">Copy</button></div></div>
-    <div><div class="label">Clear</div><div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the background is redrawn every frame. Can you draw it once and reuse it? Show me the change first.</p><button class="copy" type="button">Copy</button></div></div>
+    <div><div class="label">Clear</div><div class="prompt"><p>In src/components/BuriedComplexGame.tsx, the frame loop calls setRunState every frame. Can you explain what React redraws each time and how I could measure it? Show me before you change anything.</p><button class="copy" type="button">Copy</button></div></div>
   </div>
-  <div class="block">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">A safe loop for every change</span></summary><div class="more-body">
+<div class="block">
     <div class="label">A safe loop for every change</div>
     <div class="term"><span class="c"># 1. save a checkpoint before asking for a change</span>
 git add -A
@@ -894,57 +1014,57 @@ git commit -am "fix stuck keys"
 <span class="c"># 3b. not happy? throw the change away and go back to the checkpoint</span>
 git restore .</div>
   </div>
-  <div class="block">
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">Prompts for learning, not changing</span></summary><div class="more-body">
+<div class="block">
     <div class="label">Prompts for learning, not changing</div>
-    <div class="prompt"><p>Explain src/lib/deep-signal-engine.ts lines 363 to 420 like I've never coded. Go line by line and don't change anything.</p><button class="copy" type="button">Copy</button></div>
+    <div class="prompt"><p>Explain the function stepDeepSignalRun in src/lib/deep-signal-engine.ts like I've never coded. Go a section at a time and don't change anything.</p><button class="copy" type="button">Copy</button></div>
     <div class="prompt"><p>Draw me a simple diagram of how src/components/BuriedComplexGame.tsx and src/lib/deep-signal-engine.ts talk to each other each frame.</p><button class="copy" type="button">Copy</button></div>
     <div class="prompt"><p>Quiz me with five questions about how the game loop in my project works, one at a time, and tell me if I got each one right.</p><button class="copy" type="button">Copy</button></div>
   </div>
+</div></details>
 </section>
 
 <section class="section" id="parts">
   <div class="eyebrow">Field kit 06</div>
   <h2>Borrowed parts</h2>
-  <p class="intro">Your <code>package.json</code> lists 49 packages. Each square below is one of them. Hover a square to see its name.</p>
+  <p class="intro">48 packages. Each square is one. Hover a square to see its name.</p>
   <div class="waffle-wrap">
-    <div class="waffle" id="waffle" role="img" aria-label="49 packages: 2 used by the live game, 5 build tools, 2 for the hidden Zombie Sniper, 40 unused"></div>
-    <div class="groups">
-      <div class="group"><i style="background:var(--cat-live)"></i><span class="n">2 <span>used by the live game</span></span><p>An address router and the icons. The live game uses <code>react</code> and <code>react-dom</code> too, but they aren't on the list.</p><span class="pk">wouter · lucide-react</span></div>
-      <div class="group"><i style="background:var(--cat-tools)"></i><span class="n">5 <span>build tools</span></span><p>They run in the workshop and never reach a player.</p><span class="pk">vite · @vitejs/plugin-react · tailwindcss · @tailwindcss/vite · tw-animate-css</span></div>
-      <div class="group"><i style="background:var(--cat-hidden)"></i><span class="n">2 <span>for the hidden Zombie Sniper</span></span><p>The 3D library. Left out of today's build because nothing reaches it.</p><span class="pk">three · @react-three/fiber</span></div>
-      <div class="group"><i style="border:1.5px solid var(--line-strong)"></i><span class="n">40 <span>not used at all</span></span><p>Mostly the UI kit from the paint closet. Safe to remove once you've checked, one group at a time.</p><span class="pk">27 × @radix-ui/* · recharts · sonner · vaul · cmdk · react-day-picker · react-hook-form · @hookform/resolvers · embla-carousel-react · input-otp · react-icons · react-resizable-panels · next-themes · date-fns</span></div>
-    </div>
+    <div class="waffle" id="waffle" role="img" aria-label="48 packages: 6 build tools, 1 used only by files nothing opens, 41 not used by the live game"></div>
+    <div class="short"><div class="label">The short version</div><ul>
+      <li><b>6</b> build tools that never reach a player.</li>
+      <li><b>1</b> package used only by leftover files.</li>
+      <li><b>41</b> packages the live game doesn't use.</li>
+    </ul></div>
   </div>
-  <div class="prompt"><p>In package.json, list every package that nothing in src/ imports (ignore src/components/ui). Remove them in small groups, running npm run build after each group, and add react and react-dom at the versions package-lock.json already uses.</p><button class="copy" type="button">Copy</button></div>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">What each colour means, with package names</span></summary><div class="more-body">
+<div class="groups">
+      <div class="group"><i style="background:var(--cat-tools)"></i><span class="n">6 <span>build tools</span></span><p>They run in the workshop and never reach a player.</p><span class="pk">vite · @vitejs/plugin-react · tailwindcss · @tailwindcss/vite · @tailwindcss/typography · tw-animate-css</span></div>
+      <div class="group"><i style="background:var(--cat-hidden)"></i><span class="n">1 <span>used only by leftover files</span></span><p>The icon package is imported by the old 404 page and by Zombie Sniper, and nothing opens either one. The live game uses <code>react</code> and <code>react-dom</code> too, but they aren't on the list.</p><span class="pk">lucide-react</span></div>
+      <div class="group"><i style="border:1.5px solid var(--line-strong)"></i><span class="n">41 <span>not used by the live game</span></span><p>Mostly the UI kit from the paint closet, plus an address router nobody calls. Safe to remove once you've checked, one group at a time.</p><span class="pk">wouter · 27 × @radix-ui/* · recharts · sonner · vaul · cmdk · react-day-picker · react-hook-form · @hookform/resolvers · embla-carousel-react · input-otp · react-icons · react-resizable-panels · next-themes · date-fns</span></div>
+    </div>
+<p>Your <code>package.json</code> lists 48 packages: one under dependencies and 47 under devDependencies. Each square below is one of them. Hover a square to see its name.</p>
+</div></details>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">A prompt to tidy the list safely</span></summary><div class="more-body">
+<div class="prompt"><p>In package.json, list every package that nothing in src/ imports (ignore src/components/ui). Remove them in small groups, running npm run build after each group, and add react and react-dom at the versions package-lock.json already uses.</p><button class="copy" type="button">Copy</button></div>
+</div></details>
 </section>
 
 <section class="section" id="checked">
   <div class="eyebrow">Field kit 07</div>
   <h2>How this was checked</h2>
-  <p class="intro">Ten AI helpers each read one part of the code. Every claim they made about speed or structure was then put to <b>MM3</b>, a checker that answers precise yes/no questions about specific lines. Its percentage is how sure it is that a problem is real. Every run below says "fail", which is normal: a run fails if any single check finds anything. The details are what count.</p>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th>Run</th><th>Floor</th><th>Question asked</th><th>Result</th></tr></thead>
-      <tbody>
-        <tr><td class="mono">MM3-0007</td><td>000</td><td style="white-space:normal">Does the app shell read saved data only when it needs to?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0003</td><td>012</td><td style="white-space:normal">Does the frame loop do no unnecessary work each frame?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0002</td><td>024</td><td style="white-space:normal">Is the heartbeat free of wasted work, with correct combat rules?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0008</td><td>036</td><td style="white-space:normal">Does run setup build valid rooms, enemies and gear?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0004</td><td>048</td><td style="white-space:normal">Does saving restore good data and survive damaged data?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0011</td><td>060</td><td style="white-space:normal">Does the stylesheet load fast, with one home per rule?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0009</td><td>072</td><td style="white-space:normal">Do the classic games avoid wasted work each tick?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0005</td><td>084</td><td style="white-space:normal">Do Zombie Sniper's rules and scene avoid waste and score correctly?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0010</td><td>096</td><td style="white-space:normal">Does every install build the same app?</td><td>fail</td></tr>
-        <tr><td class="mono">MM3-0006</td><td>184</td><td style="white-space:normal">Is the back end ready to store real player data safely?</td><td>fail</td></tr>
-      </tbody>
-    </table>
+  <p class="intro">Every claim in the old manual was compared with the current code on 7 Dec 2026. Nobody has played every path of the game for this manual.</p>
+  <details class="more"><summary><span class="q">Want to know more?</span><span class="what">How it was checked, and what was not</span></summary><div class="more-body">
+<p>This is the version 6.0 edition. The first edition (16 Nov 2026) described code that has since moved a lot: the old vault games and the router are gone, the screen has a new drawing function, and the loot odds changed. So on 7 Dec 2026 every factual claim in the old manual was compared with the current code, and the sections were rewritten from what the code says now.</p>
+<div class="prose">
+    <p>A team of AI helpers read the code to find what had changed, and the claims were then re-read by hand against the files before they went in. Numbers you can check yourself: line counts (<code>wc -l</code>), function names and line numbers (search for the name), the package list (<code>package.json</code>), and the loot table (work out the <code>rollRarity</code> lines for a few floors). The loot percentages were worked out by hand from those lines, not printed by the game, and the rule for what happens in each frame was read, not run. Nobody has played every path of the game for this manual.</p>
+    <p>The first edition cited numbered checks from a tool called MM3. Those run numbers no longer match the current record, so they were removed rather than left pointing at the wrong thing. If you want a claim double-checked, point Claude at the file and line and ask it to read the code with you.</p>
+    <p>Not checked this time: how the starting health and stamina are worked out, balance numbers for individual weapons, the server's database tables, and anything that only shows up when you play.</p>
   </div>
-  <div class="prose">
-    <p>Checking the checkers mattered. One helper claimed your weapon does nothing at the start of a run. The code adds it on every swing, so that claim was dropped. Another said the 3D library slows the lobby for everyone. A real build showed it isn't in the download yet. And where a helper and MM3 disagreed, like the Snake timer, the code was read by hand to settle it. All eleven checks together, including one on an earlier fix, cost less than one cent.</p>
-  </div>
+</div></details>
 </section>
 
-<p class="foot">Playnet Field Manual · surveyed 16 Nov 2026 from the code in <code>src/</code>. Line numbers drift as you edit, so if one looks wrong, search for the function name instead.</p>
+<p class="foot">Playnet Field Manual · v6.0 edition · last checked against the code in <code>src/</code> on 7 Dec 2026. Line numbers drift as you edit, so if one looks wrong, search for the function name instead.</p>
 
 </main>
 </div>
@@ -990,12 +1110,12 @@ git restore .</div>
     el.addEventListener('mouseleave', function () { tip.hidden = true; });
   }
 
-  // rarity bars (values from rollRarity, deep-signal-engine.ts:326)
+  // rarity bars (worked out from rollRarity, deep-signal-engine.ts:874)
   var rarities = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
   var rows = [
-    ['Floor 1', [47.55, 28, 22, 2.45, 0]],
-    ['Floor 50', [25.5, 28, 22, 20, 4.5]],
-    ['Floor 78+', [13, 28, 22, 20, 17]]
+    ['Floor 1', [51.5, 28, 20.5, 0, 0]],
+    ['Floor 50', [27, 28, 22, 20, 3]],
+    ['Floor 88+', [8, 28, 22, 20, 22]]
   ];
   var bars = document.getElementById('rarity-bars');
   rows.forEach(function (row) {
@@ -1014,12 +1134,11 @@ git restore .</div>
 
   // package waffle
   var groups = [
-    ['live', ['wouter', 'lucide-react']],
-    ['tools', ['vite', '@vitejs/plugin-react', 'tailwindcss', '@tailwindcss/vite', 'tw-animate-css']],
-    ['hidden', ['three', '@react-three/fiber']],
-    ['unused', ['@radix-ui/react-accordion', '@radix-ui/react-alert-dialog', '@radix-ui/react-aspect-ratio', '@radix-ui/react-avatar', '@radix-ui/react-checkbox', '@radix-ui/react-collapsible', '@radix-ui/react-context-menu', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-hover-card', '@radix-ui/react-label', '@radix-ui/react-menubar', '@radix-ui/react-navigation-menu', '@radix-ui/react-popover', '@radix-ui/react-progress', '@radix-ui/react-radio-group', '@radix-ui/react-scroll-area', '@radix-ui/react-select', '@radix-ui/react-separator', '@radix-ui/react-slider', '@radix-ui/react-slot', '@radix-ui/react-switch', '@radix-ui/react-tabs', '@radix-ui/react-toast', '@radix-ui/react-toggle', '@radix-ui/react-toggle-group', '@radix-ui/react-tooltip', 'recharts', 'sonner', 'vaul', 'cmdk', 'react-day-picker', 'react-hook-form', '@hookform/resolvers', 'embla-carousel-react', 'input-otp', 'react-icons', 'react-resizable-panels', 'next-themes', 'date-fns']]
+    ['tools', ['vite', '@vitejs/plugin-react', 'tailwindcss', '@tailwindcss/vite', '@tailwindcss/typography', 'tw-animate-css']],
+    ['hidden', ['lucide-react']],
+    ['unused', ['wouter', '@radix-ui/react-accordion', '@radix-ui/react-alert-dialog', '@radix-ui/react-aspect-ratio', '@radix-ui/react-avatar', '@radix-ui/react-checkbox', '@radix-ui/react-collapsible', '@radix-ui/react-context-menu', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-hover-card', '@radix-ui/react-label', '@radix-ui/react-menubar', '@radix-ui/react-navigation-menu', '@radix-ui/react-popover', '@radix-ui/react-progress', '@radix-ui/react-radio-group', '@radix-ui/react-scroll-area', '@radix-ui/react-select', '@radix-ui/react-separator', '@radix-ui/react-slider', '@radix-ui/react-slot', '@radix-ui/react-switch', '@radix-ui/react-tabs', '@radix-ui/react-toast', '@radix-ui/react-toggle', '@radix-ui/react-toggle-group', '@radix-ui/react-tooltip', 'recharts', 'sonner', 'vaul', 'cmdk', 'react-day-picker', 'react-hook-form', '@hookform/resolvers', 'embla-carousel-react', 'input-otp', 'react-icons', 'react-resizable-panels', 'next-themes', 'date-fns']]
   ];
-  var labels = { live: 'used by the live game', tools: 'build tool', hidden: 'hidden Zombie Sniper', unused: 'not used' };
+  var labels = { tools: 'build tool', hidden: 'used only by leftover files', unused: 'not used by the live game' };
   var waffle = document.getElementById('waffle');
   groups.forEach(function (g) {
     g[1].forEach(function (name) {
@@ -1045,5 +1164,35 @@ git restore .</div>
   }
 })();
 </script>
+<script>
+(function () {
+  var all = function () { return Array.prototype.slice.call(document.querySelectorAll('details.more')); };
+
+  // Open all / Close all (only added when JS runs, so there is never a dead button)
+  var row = document.getElementById('tools-row');
+  if (row) {
+    [['Open all', true], ['Close all', false]].forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = pair[0];
+      b.addEventListener('click', function () { all().forEach(function (d) { d.open = pair[1]; }); });
+      row.appendChild(b);
+    });
+  }
+
+  // A link into a closed "Want to know more?" opens it first, then scrolls there
+  function revealHash() {
+    var id = decodeURIComponent((location.hash || '').slice(1));
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    var p = el.parentElement;
+    while (p) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; }
+    el.scrollIntoView();
+  }
+  window.addEventListener('hashchange', revealHash);
+  window.addEventListener('load', revealHash);
+})();
+</script>
+
 </body>
 </html>
