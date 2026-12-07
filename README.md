@@ -96,6 +96,16 @@ Then open the address it prints (usually `http://localhost:5173`).
 
 ## 📰 What's new
 
+### v6.0 · The Redraw
+
+- 🎨 **Every character is hand-drawn now.** You, all 8 enemies, all 10 bosses.
+- 🗺️ **Each sector has its own room art.** Bunker concrete, lab spills, frozen pipes, lava cracks.
+- 🚪 **The exit is a real door.** Clear the room and stairs lead down.
+- ⚔️ **Six hand-drawn swords.** Gold for Legendary, pink for Epic, and down the line.
+- 📖 **The Field Book got the new art too.** Check the Enemies and Bosses chapters.
+- 🖥️ **The game fills your screen.** Same layout, just bigger, with crisp pixels.
+- 🏭 **The Training Yard got a glow-up.** Cracked asphalt, pine trees, one very smug dummy.
+
 ### v5.0 · Burlap & Burrowers
 
 - 🪆 **Floor 70: Dummy's Revenge.** The training dummy came back. Bigger. Angrier.
@@ -139,9 +149,11 @@ project-bolt-stackblitz-starters-kppnjtxg/project/
 ├─ src/
 │  ├─ App.tsx                        lobby, pages, and the router
 │  ├─ components/BuriedComplexGame.tsx  the game screen: drawing + controls
+│  ├─ assets/sprites/                the hand-drawn pictures: characters, swords, rooms, doors
 │  └─ lib/
 │     ├─ deep-signal-engine.ts       the brain: rooms, enemies, bosses, loot, every frame
-│     └─ Pixel-skins.ts              the pixel art: suits, bosses, enemies, rooms
+│     ├─ Pixel-skins.ts              the drawing code: suits, bosses, enemies, rooms
+│     └─ sprite-art.ts               loads the hand-drawn pictures and puts them on screen
 └─ docs/                             Signal Hacker + the Field Manual
 ```
 
