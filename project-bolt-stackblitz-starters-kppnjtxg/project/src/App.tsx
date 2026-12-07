@@ -231,7 +231,7 @@ export default function App() {
               fontWeight: 800,
             }}
           >
-            v5.0
+            v6.0
           </span>
         </div>
 
@@ -262,7 +262,7 @@ export default function App() {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
           <div style={{ fontSize: 11, letterSpacing: 2.2, color: "#6fe3c1", fontWeight: 900 }}>
-            THE SIGNAL BELOW · VERSION 5.0
+            THE SIGNAL BELOW · VERSION 6.0
           </div>
           <div style={{ fontSize: 10, letterSpacing: 1.5, color: "#ffcf56", fontWeight: 800 }}>
             CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
@@ -426,7 +426,7 @@ export default function App() {
                   fontWeight: 800,
                 }}
               >
-                FLAGSHIP ARPG · v5.0
+                FLAGSHIP ARPG · v6.0
               </span>
             </div>
 

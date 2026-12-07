@@ -100,3 +100,8 @@ run ids against the ledger with `mm3 view MM3-####`.
   the no-key-strings-in-docs rule (both cost extra scan reports today). Fixed the stale
   `allowedHosts` wording (the live site is nginx now).
 - **2026-11-30.** Update v5.0 ("Burlap & Burrowers") scanned, deployed and committed as the new baseline; zip moved to `zips/`.
+- **2026-12-06.** v6.0 built here with Corey and his son (not from a zip, so no zip scan): his hand-drawn PNG
+  art for the player, enemies and bosses (`src/lib/sprite-art.ts`, `src/assets/sprites/`, grid art kept as
+  fallback), picture backgrounds and stairway exits per sector, fixed 1024 layout zoomed as one piece.
+  Game logic (`deep-signal-engine.ts`) unchanged. Known and left for him: upgrades paid from carried gold are
+  not charged.

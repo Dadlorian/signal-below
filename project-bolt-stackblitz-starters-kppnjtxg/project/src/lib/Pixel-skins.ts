@@ -10,6 +10,17 @@ import type {
   RoomBlocker,
   WeaponArchetype,
 } from "./deep-signal-engine";
+import {
+  BOSS_ART_HEIGHT,
+  drawArtRegion,
+  drawBackgroundArt,
+  drawSprite,
+  ENEMY_ART_HEIGHT,
+  PLAYER_ART_HEIGHT,
+  SMALL_ENEMY_ART_HEIGHT,
+  spriteSourceHeight,
+  spriteSourceWidth,
+} from "./sprite-art";
 
 export type SkinTheme = {
   id: string;
@@ -350,11 +361,17 @@ export function drawExactPixelWeapon(
     S: "#c8d4dc",
   };
   let rows = SWORD_COMMON_ROWS;
-  if (rarity === "Legendary" || archetype === "Executioner") rows = SWORD_LEGENDARY_ROWS;
-  else if (rarity === "Epic" || archetype === "Plasma Cleaver") rows = SWORD_EPIC_ROWS;
-  else if (rarity === "Rare" || archetype === "Broadsword") rows = SWORD_RARE_ROWS;
-  else if (rarity === "Uncommon" || archetype === "Rapier") rows = SWORD_UNCOMMON_ROWS;
-  stampPixelMatrix(ctx, rows, pal, 0, 2, px, false);
+  let swordArt = "sword-6"; // his sword sheet, left to right: 1 gold, 2 and 3 pink, 4 green, 5 blue, 6 white
+  if (rarity === "Legendary" || archetype === "Executioner") { rows = SWORD_LEGENDARY_ROWS; swordArt = "sword-1"; }
+  else if (rarity === "Epic" || archetype === "Plasma Cleaver") { rows = SWORD_EPIC_ROWS; swordArt = "sword-2"; }
+  else if (rarity === "Rare" || archetype === "Broadsword") { rows = SWORD_RARE_ROWS; swordArt = "sword-4"; }
+  else if (rarity === "Uncommon" || archetype === "Rapier") { rows = SWORD_UNCOMMON_ROWS; swordArt = "sword-5"; }
+  // New art first (the tallest sword picture is 72 px and is drawn 12 squares tall, like the grid swords).
+  // If the picture is not there, the grid sword is drawn as before.
+  const swordHeight = (spriteSourceHeight(swordArt) / 72) * 12 * px;
+  if (!drawSprite(ctx, swordArt, 0, 2, swordHeight)) {
+    stampPixelMatrix(ctx, rows, pal, 0, 2, px, false);
+  }
   ctx.restore();
 }
 
@@ -417,20 +434,28 @@ export function drawExactSurveyor(
   const rows = stepFrame ? SURVEYOR_WALK_ROWS : SURVEYOR_IDLE_ROWS;
   const bobY = stepFrame ? -1 : 0;
 
-  stampPixelMatrix(
-    ctx,
-    rows,
-    {
-      K: skin.trim,
-      B: skin.body,
-      S: skin.bodyShadow,
-      V: skin.visor,
-    },
-    x,
-    y + bobY,
-    px,
-    facing === -1,
-  );
+  // New art first: his walk picks are poses 1 and 3. The art faces left, so it is mirrored to face right.
+  // The first suit shows his drawing as it is; the other suits colour its white parts with the suit colour.
+  const usedArt = drawSprite(ctx, stepFrame ? "player-3" : "player-1", x, y + bobY, PLAYER_ART_HEIGHT * scale, {
+    flip: facing === 1,
+    tint: skin.id === SURVEYOR_SKINS[0]?.id ? undefined : skin.body,
+  });
+  if (!usedArt) {
+    stampPixelMatrix(
+      ctx,
+      rows,
+      {
+        K: skin.trim,
+        B: skin.body,
+        S: skin.bodyShadow,
+        V: skin.visor,
+      },
+      x,
+      y + bobY,
+      px,
+      facing === -1,
+    );
+  }
 
   if (previewItem) {
     drawCatalogItemIcon(ctx, previewItem.slot, previewItem.rarity, x + facing * 13 * scale, y - 13 * scale, 1.05 * scale);
@@ -486,6 +511,91 @@ export function drawExactSapphireGem(ctx: CanvasRenderingContext2D, x: number, y
   stampPixelMatrix(ctx, rows, { O: "#112378", B: "#2962ff", C: "#80d8ff" }, x, y, px, false);
 }
 
+// A loose weapon picture (blade pointing up in the art) held at (x, y) and turned to `angle`,
+// the same way drawExactPixelWeapon turns the grid swords.
+function drawHeldArt(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, angle: number, height: number, flash: boolean) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + Math.PI / 2);
+  drawSprite(ctx, name, 0, 2, height, { flash });
+  ctx.restore();
+}
+
+// New hand-drawn art for the normal enemies. Returns false when this enemy's pictures are not loaded,
+// and drawExactEnemy then draws the grid art below exactly as before.
+// Pose numbers are the ones picked in the animation proofs. All of his art faces LEFT, so it is mirrored
+// when the enemy looks right.
+function drawEnemyArt(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  nowMs: number,
+  s: number,
+  facing: 1 | -1,
+  stepFrame: boolean,
+  attackProgress: number,
+): boolean {
+  const { x, y, kind } = enemy;
+  const flip = facing === 1;
+  const flash = enemy.hitFlashMs > 0;
+  const tall = ENEMY_ART_HEIGHT * s;
+  const small = SMALL_ENEMY_ART_HEIGHT * s;
+
+  if (kind === "stalker") {
+    // poses 2 and 4 walk; picture 1 on his sheet is the loose sword, swung with the game's own attack timing
+    if (!drawSprite(ctx, stepFrame ? "stalker-4" : "stalker-2", x, y, tall, { flip, flash })) return false;
+    const swordAngle = attackProgress > 0
+      ? (facing === 1 ? -1.35 + attackProgress * 2.4 : Math.PI + 1.35 - attackProgress * 2.4)
+      : (facing === 1 ? -0.35 : Math.PI + 0.35);
+    drawHeldArt(ctx, "stalker-1", x + facing * 9 * s, y - 10 * s, swordAngle, tall * (48 / 72), flash);
+    return true;
+  }
+  if (kind === "brute") {
+    // poses 1 and 5 (feet apart, feet together). The cleaver is part of his drawing, so the whole body thrusts.
+    const thrust = attackProgress > 0 ? facing * attackProgress * 7 * s : 0;
+    return drawSprite(ctx, stepFrame ? "brute-5" : "brute-1", x + thrust, y, tall, { flip, flash });
+  }
+  if (kind === "archer") {
+    // bodies are poses 4 and 6; pictures 1 and 2 are his bow at rest and drawn back
+    if (!drawSprite(ctx, stepFrame ? "archer-6" : "archer-4", x, y, tall, { flip, flash })) return false;
+    drawSprite(ctx, enemy.specialWindupMs > 0 ? "archer-2" : "archer-1", x + facing * 9 * s, y - 5 * s, tall * (51 / 102), { flip, flash });
+    return true;
+  }
+  if (kind === "phaser") {
+    // poses 2 and 4 walk; picture 1 on his sheet is the sword
+    if (!drawSprite(ctx, stepFrame ? "phaser-4" : "phaser-2", x, y, tall, { flip, flash })) return false;
+    const swordAngle = attackProgress > 0
+      ? (facing === 1 ? -1.35 + attackProgress * 2.4 : Math.PI + 1.35 - attackProgress * 2.4)
+      : (facing === 1 ? -0.4 : Math.PI + 0.4);
+    drawHeldArt(ctx, "phaser-1", x + facing * 9 * s, y - 10 * s, swordAngle, tall * (83 / 150), flash);
+    return true;
+  }
+  if (kind === "flyer") {
+    // in the air: wings out (poses 1 and 2); on the ground after a dive: wings folded (poses 3 and 4)
+    const isGrounded = enemy.groundedVulnerableMs > 0 || enemy.z <= 4;
+    const beat = Math.floor(nowMs / 130) % 2 === 0;
+    const hoverY = isGrounded ? 0 : -14 * s + Math.sin(nowMs * 0.01) * 3;
+    const pose = isGrounded ? (beat ? "flyer-3" : "flyer-4") : (beat ? "flyer-1" : "flyer-2");
+    return drawSprite(ctx, pose, x, y + hoverY, small, { flip, flash });
+  }
+  if (kind === "bandit") {
+    if (!drawSprite(ctx, stepFrame ? "bandit-3" : "bandit-1", x, y, tall, { flip, flash })) return false;
+    if (enemy.stolenGold > 0 || enemy.stolenDiamonds > 0) {
+      ctx.fillStyle = "#ffd54f";
+      ctx.fillRect(Math.round(x - facing * 10 * s - 3), Math.round(y - 14 * s), 7, 7);
+    }
+    return true;
+  }
+  if (kind === "burrower") {
+    // he glides (no walk); pose 1 is the one that carries his axe
+    return drawSprite(ctx, "burrower-1", x, y, tall, { flip, flash });
+  }
+  if (kind === "demodrone") {
+    const pulse = enemy.fuseMs < 1600 && Math.floor(nowMs / 80) % 2 === 0;
+    return drawSprite(ctx, stepFrame ? "demodrone-2" : "demodrone-1", x, y, small, { flip, flash: flash || pulse });
+  }
+  return false;
+}
+
 export function drawExactEnemy(
   ctx: CanvasRenderingContext2D,
   enemy: Enemy,
@@ -505,15 +615,23 @@ export function drawExactEnemy(
   ctx.fillRect(Math.round(x - 10 * s), Math.round(y - 2 * s), Math.round(20 * s), Math.round(4 * s));
   if (kind === "dummy") {
     const shakeX = hitFlashMs > 0 ? Math.sin(nowMs * 0.08) * 3 : 0;
-    stampPixelMatrix(
-      ctx,
-      TRAINING_DUMMY_ROWS,
-      { D: "#4a2c11", B: hitFlashMs > 0 ? "#fff3e0" : "#d9a066", E: "#2b1706", S: "#9c6b3b" },
-      x + shakeX,
-      y,
-      Math.max(2, Math.round(2.4 * s)),
-      false,
-    );
+    // New art first (it already faces left, toward the player's start side); grid art if it is missing.
+    if (!drawSprite(ctx, "dummy-1", x + shakeX, y, ENEMY_ART_HEIGHT * s, { flash: hitFlashMs > 0 })) {
+      stampPixelMatrix(
+        ctx,
+        TRAINING_DUMMY_ROWS,
+        { D: "#4a2c11", B: hitFlashMs > 0 ? "#fff3e0" : "#d9a066", E: "#2b1706", S: "#9c6b3b" },
+        x + shakeX,
+        y,
+        Math.max(2, Math.round(2.4 * s)),
+        false,
+      );
+    }
+    ctx.restore();
+    return;
+  }
+  // New art first. If this enemy's pictures are missing, the grid art below is used as before.
+  if (drawEnemyArt(ctx, enemy, nowMs, s, facing, stepFrame, attackProgress)) {
     ctx.restore();
     return;
   }
@@ -628,6 +746,57 @@ const DUMMY_BOSS_ROWS = ["...DDDDDD...", "..DBBBBBBD..", ".DBEBBEBBED.", ".DBBBE
 const LEVIATHAN_ROWS = ["......DDDDDD....", "....DDGGGGGGD...", "..DDGGGGWGGGGD..", ".DGGGGWGGGWGGGD.", "WWGGGGGGGGGGGGGD", ".DGGGSSSSSSSGGGD", "..DDGGGGGGGGGGGD", "....DDGGGGGGGGDD", "......DDDDDDDD..", "....DDD....DDD..", "...DGGGD..DGGGD."];
 const AEGIS_BOSS_ROWS = ["..DD..DDDDDD..", ".DMMD.DMMMMMD.", ".DMMMDMRRRRMMD", "..DMMMMMMMMMMD", "...DDDDDDDDDD.", ".DDMMMMMMMMMDD", "DMMMSSSSSSSSMD", "DMMMMMMMMMMMMD", ".DMMMMMMMMMMD.", "..DMMMMMMMMD..", ".DDD......DDD.", "DMMMD....DMMMD"];
 const SOVEREIGN_ROWS = [".D..D..DD..D..D.", "DYD.DYDYYDYD.DYD", "DYYYYYYYYYYYYYYD", "DYYYYWWYYYYYYYYD", "DYYYWWWWYYYYYYYD", "DYYYYWWYYYYYYYYD", ".DYYYYYYYYYYYYD.", "..DDDDDDDDDDDD..", "DDYYYYYYYYYYYYDD", "DYYYYWWYYYYYYYYD", "DYYYWWWWYYYYYYYD", "DYYYYWWYYYYYYYYD", ".DYYYYYYYYYYYYD.", "..DYYYYYYYYYYD..", ".DDD........DDD.", "DYYYD......DYYYD"];
+// New hand-drawn art for the bosses: the two walk poses picked in the animation proofs, per boss.
+const BOSS_ART_POSES: Record<string, [string, string]> = {
+  "warden-10": ["vance-1", "vance-2"],
+  "riot-20": ["e1-1", "e1-3"],
+  "matriarch-30": ["matriarch-1", "matriarch-2"],
+  "archivist-40": ["archivist-1", "archivist-3"],
+  "cryo-50": ["cryo-1", "cryo-2"],
+  "thermal-60": ["titan-1", "titan-3"],
+  "vanguard-70": ["dummyboss-1", "dummyboss-1"],
+  "smelter-80": ["leviathan-1", "leviathan-2"],
+  "armory-90": ["aegis-1", "aegis-2"],
+  "sovereign-100": ["sovereign-1", "sovereign-3"],
+};
+
+// Returns false when this boss's pictures are not loaded; drawExactBoss then draws the grid art as before.
+// His art faces LEFT, so it is mirrored when the boss looks right. Bosses are 1.5x the player's height.
+// In a small preview box a very wide boss is shrunk just enough to fit inside the box.
+function drawBossArt(
+  ctx: CanvasRenderingContext2D,
+  archetype: string,
+  x: number,
+  feetY: number,
+  facing: 1 | -1,
+  nowMs: number,
+  flash: boolean,
+  scale: number,
+  dissolveProgress: number,
+): boolean {
+  const poses = BOSS_ART_POSES[archetype];
+  if (!poses) return false;
+  const name = Math.floor(nowMs / 260) % 2 === 1 ? poses[1] : poses[0];
+  const srcH = spriteSourceHeight(name);
+  if (!srcH) return false;
+  let height = BOSS_ART_HEIGHT * scale;
+  const width = (spriteSourceWidth(name) * height) / srcH;
+  const room = ctx.canvas.width - 8;
+  if (width > room) height *= room / width;
+  if (dissolveProgress > 0) {
+    // defeated: fades out and disappears from the top down
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - dissolveProgress);
+    ctx.beginPath();
+    ctx.rect(x - 400, feetY - height * (1 - dissolveProgress), 800, height);
+    ctx.clip();
+    const drawn = drawSprite(ctx, name, x, feetY, height, { flip: facing === 1 });
+    ctx.restore();
+    return drawn;
+  }
+  return drawSprite(ctx, name, x, feetY, height, { flip: facing === 1, flash });
+}
+
 export function drawExactBoss(
   ctx: CanvasRenderingContext2D,
   opts: {
@@ -657,6 +826,12 @@ export function drawExactBoss(
   if (boss.archetype === "overdrive-apex") {
     const forms: BossSpec["archetype"][] = ["sovereign-100", "armory-90", "thermal-60", "cryo-50", "archivist-40", "warden-10"];
     effectiveArch = forms[Math.floor(nowMs / 1100) % forms.length]!;
+  }
+
+  // New art first. If this boss's pictures are missing, the grid art below is used as before.
+  if (drawBossArt(ctx, effectiveArch, x, y + bob, facing, nowMs, flash, scale, dissolveProgress)) {
+    ctx.restore();
+    return;
   }
 
   if (effectiveArch === "warden-10") {
@@ -909,6 +1084,9 @@ export function drawPixelatedTrainingBackground(
   nowMs: number,
 ) {
   ctx.save();
+  // New art first: one picture for the whole yard. The moving door below is still drawn by code on top.
+  const usedYardArt = drawBackgroundArt(ctx, "bg-training", w, h);
+  if (!usedYardArt) {
   ctx.fillStyle = "#152418";
   ctx.fillRect(0, 0, w, h);
 
@@ -950,6 +1128,7 @@ export function drawPixelatedTrainingBackground(
   ctx.strokeStyle = "#546e7a";
   ctx.lineWidth = 3;
   ctx.strokeRect(w - 96, 40, 72, h - 80);
+  }
 
   const doorY = h / 2 - 44;
   const doorH = 88;
@@ -972,6 +1151,23 @@ export function drawPixelatedTrainingBackground(
   ctx.restore();
 }
 
+// Where the doorway sits inside each sector's door picture: [left, top, width, height] as fractions of the
+// picture. Measured from the pictures (the area that differs between the shut and the open version, plus
+// a little of the frame around it). A sector without an entry here keeps the plain coloured exit box.
+const EXIT_DOOR_CROPS: Record<number, readonly [number, number, number, number]> = {
+  1: [0.489, 0.203, 0.288, 0.610],
+  2: [0.368, 0.199, 0.514, 0.575],
+  3: [0.240, 0.171, 0.518, 0.670],
+  4: [0.385, 0.173, 0.479, 0.676],
+  5: [0.292, 0.109, 0.414, 0.567],
+  6: [0.077, 0.057, 0.840, 0.897],
+  7: [0.056, 0.001, 0.944, 0.956],
+  8: [0.335, 0.224, 0.391, 0.562],
+  9: [0.335, 0.155, 0.418, 0.636],
+  10: [0.297, 0.022, 0.516, 0.623],
+  11: [0.060, 0.168, 0.719, 0.662],
+};
+
 export function drawPixelatedRoomMap(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -982,6 +1178,11 @@ export function drawPixelatedRoomMap(
   nowMs: number,
 ) {
   ctx.save();
+  // New art first: one picture per sector for the whole room (bg-sector-01 ... bg-sector-11).
+  // If the picture is not there (or still downloading) the floor, grid and walls are drawn by code as before.
+  const sectorTag = String(biome.sectorNumber).padStart(2, "0");
+  const usedRoomArt = drawBackgroundArt(ctx, `bg-sector-${sectorTag}`, w, h);
+  if (!usedRoomArt) {
   ctx.fillStyle = biome.floorColor;
   ctx.fillRect(0, 0, w, h);
 
@@ -1014,6 +1215,7 @@ export function drawPixelatedRoomMap(
   ctx.fillRect(0, h - 20, w, 20);
   ctx.fillRect(0, 36, 22, h - 36);
   ctx.fillRect(w - 22, 36, 22, h - 36);
+  }
 
   ctx.fillStyle = doorSlamFlashMs > 0 ? "#ff5252" : "#37474f";
   ctx.fillRect(8, h / 2 - 36, 16, 72);
@@ -1022,10 +1224,20 @@ export function drawPixelatedRoomMap(
 
   const exitX = w - 68;
   const exitY = h / 2 - 42;
-  ctx.fillStyle = doorOpen ? "rgba(110, 231, 183, 0.16)" : "rgba(239, 83, 80, 0.14)";
-  ctx.fillRect(exitX, exitY, 44, 84);
+  // The way down: a shut door while the room is locked, and the same doorway open with stairs going down
+  // once the room is cleared (door-NN-shut / door-NN-open, cut to the doorway with EXIT_DOOR_CROPS).
+  // The exit spot itself has not moved, so walking into it works exactly as before.
+  const doorCrop = EXIT_DOOR_CROPS[biome.sectorNumber];
+  const usedDoorArt =
+    usedRoomArt &&
+    doorCrop !== undefined &&
+    drawArtRegion(ctx, `door-${sectorTag}-${doorOpen ? "open" : "shut"}`, doorCrop, exitX + 22, exitY - 4, 92);
+  if (!usedDoorArt) {
+    ctx.fillStyle = doorOpen ? "rgba(110, 231, 183, 0.16)" : "rgba(239, 83, 80, 0.14)";
+    ctx.fillRect(exitX, exitY, 44, 84);
+  }
   ctx.strokeStyle = doorOpen ? "#6ee7b7" : "#ef5350";
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = usedDoorArt ? 1.5 : 2.5;
   ctx.strokeRect(exitX, exitY, 44, 84);
 
   ctx.fillStyle = doorOpen ? "#6ee7b7" : "#ef5350";

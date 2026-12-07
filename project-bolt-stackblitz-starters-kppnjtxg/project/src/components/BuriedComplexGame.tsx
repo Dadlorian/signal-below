@@ -781,6 +781,25 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   });
   const [isMuted, setIsMuted] = useState<boolean>(() => deepSignalAudio.isMuted());
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  // The whole game (top bar, HUD, canvas, menus) is laid out once at a fixed 1024 px wide design and then
+  // enlarged as one piece to fit the window, like zooming a picture. Nothing is rearranged, so every font,
+  // bar and button keeps the same proportions at any size. It never shrinks below the normal size.
+  const [uiZoom, setUiZoom] = useState<number>(1);
+  useEffect(() => {
+    const DESIGN_WIDTH = 1024;
+    const DESIGN_HEIGHT = 700; // top bar + HUD rows + the 9:5 canvas at 1024 wide
+    const fit = () => {
+      const k = Math.min((window.innerWidth - 20) / DESIGN_WIDTH, (window.innerHeight - 20) / DESIGN_HEIGHT);
+      setUiZoom(Math.max(1, Math.round(k * 100) / 100));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    document.addEventListener("fullscreenchange", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      document.removeEventListener("fullscreenchange", fit);
+    };
+  }, []);
   const [confirmWipe, setConfirmWipe] = useState<boolean>(false);
   const [showArmory, setShowArmory] = useState<boolean>(false);
   const [armoryTab, setArmoryTab] = useState<"vault" | "fusion" | "book">("vault");
@@ -1071,8 +1090,12 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   return (
     <div
       ref={containerRef}
-      className="min-h-screen bg-[#070d0b] text-[#e6f5ee] font-mono flex flex-col items-center justify-center p-2.5 select-none"
+      className="min-h-screen bg-[#070d0b] text-[#e6f5ee] font-mono flex flex-col items-center justify-center p-2.5 select-none overflow-hidden"
     >
+      <div
+        className="w-full flex flex-col items-center"
+        style={{ transform: `scale(${uiZoom})`, transformOrigin: "center center" }}
+      >
       {/* Top Arcade & Currency Header */}
       <div className="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
         <div className="flex items-center gap-2">
@@ -1087,7 +1110,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             ← JB PLAYNET
           </button>
           <span className="text-xs font-extrabold tracking-widest text-[#6fe3c1]">
-            THE SIGNAL BELOW · v4.0
+            THE SIGNAL BELOW · v6.0
           </span>
         </div>
 
@@ -1243,6 +1266,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           onMouseUp={handleCanvasMouseUp}
           onContextMenu={(e) => e.preventDefault()}
           className="w-full h-auto block cursor-crosshair"
+          style={{ imageRendering: "pixelated" }}
         />
 
         {touchMode && (runState.status === "playing" || runState.status === "training") && !showArmory && (
@@ -1400,7 +1424,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
 
             <div className="text-center my-auto">
               <div className="inline-block px-3 py-1 rounded-full bg-[#0c1a15]/90 border border-[#2f5749] text-[11px] tracking-[0.25em] text-[#6fe3c1] font-black mb-2">
-                VERSION 5.0 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+                VERSION 6.0 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
               </div>
               <h1 className="text-4xl sm:text-6xl font-black tracking-widest text-[#f2fff9] drop-shadow-[0_4px_0_#133027]">
                 THE SIGNAL BELOW
@@ -1455,7 +1479,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 bg-gradient-to-t from-[#050908]/80 via-transparent to-[#050908]/65">
             <div className="text-center space-y-1">
               <div className="text-xs font-black tracking-[0.28em] text-[#6fe3c1]">
-                JB PLAYNET PRESENTS · VERSION 5.0
+                JB PLAYNET PRESENTS · VERSION 6.0
               </div>
               <div className="text-xs font-extrabold tracking-widest text-[#e6f5ee]">
                 CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
@@ -2768,6 +2792,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
