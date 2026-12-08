@@ -707,6 +707,11 @@ export function drawExactEnemy(
       ctx.fillRect(Math.round(x + facing * 8 * s), Math.round(y - 16 * s), 2, Math.round(11 * s));
       ctx.fillStyle = "#b0bec5";
       ctx.fillRect(Math.round(x + facing * 4 * s), Math.round(y - 17 * s), Math.round(10 * s), 3);
+    } else if (kind === "mimic") {
+      const pal = hitFlashMs > 0
+        ? { D: "#ffffff", W: "#ffe0b2", L: "#ffffff", R: "#ff8a80" }
+        : { D: "#2b1706", W: "#8d5a2b", L: "#4e342e", R: "#ff5252" };
+      stampPixelMatrix(ctx, stepFrame ? MIMIC_WALK_ROWS : MIMIC_IDLE_ROWS, pal, x, y, Math.max(2, Math.round(2 * s)), flip);
     } else if (kind === "demodrone") {
       const pulse = enemy.fuseMs < 1600 && Math.floor(nowMs / 80) % 2 === 0;
       const pal = hitFlashMs > 0 || pulse
@@ -734,6 +739,8 @@ const BANDIT_IDLE_ROWS = [".D..DD..D.", "DYD.DYD.DY", "DYYYYYYYYD", "DYYWYYWYYD"
 const BANDIT_WALK_ROWS = [".D..DD..D.", "DYD.DYD.DY", "DYYYYYYYYD", "DYYWYYWYYD", "DYYYYYYYYD", ".DYYYYYYD.", "..DYYYYD..", ".DYYYYYYD.", "..DYYYYD..", "...DDDD...", "..DYYYYD.."];
 const BURROWER_IDLE_ROWS = ["....DDDDD..", "..DDGGGGGD.", ".DGGGGWGGGD", "DGGGGGGGGGD", "DGGSSSSSGGD", ".DGGGGGGGD.", "..DGGGGGD..", ".DD....DD..", "DGGD..DGGD."];
 const BURROWER_WALK_ROWS = ["....DDDDD..", "..DDGGGGGD.", ".DGGGGWGGGD", "DGGGGGGGGGD", "DGGSSSSSGGD", ".DGGGGGGGD.", "..DGGGGGD..", "...DDDD....", "..DGGGGD..."];
+const MIMIC_IDLE_ROWS = ["..DDDDDDDD..", ".DWWWWWWWWD.", ".DWRWWWWRWD.", ".DDDDDDDDDD.", ".DWWWWWWWWD.", "LDWWWWWWWWDL", "L.DDDDDDDD.L", "L.L..DD..L.L", "LL........LL"];
+const MIMIC_WALK_ROWS = ["..DDDDDDDD..", ".DWWWWWWWWD.", ".DWRWWWWRWD.", ".DDDDDDDDDD.", ".DWWWWWWWWD.", ".LDWWWWWWDL.", "L..DDDDDD..L", ".L.L.DD.L.L.", "L..L....L..L"];
 const DEMODRONE_IDLE_ROWS = ["....KK....", "...KYYK...", "...KGGK...", "..KOOOOK..", ".KOOYYOOK.", "KOOYYYYOOK", "KOOYYYYOOK", ".KOOOOOOK.", "..KOOOOK..", ".KK....KK.", "KOOK..KOOK"];
 const DEMODRONE_WALK_ROWS = ["....KK....", "...KYYK...", "...KGGK...", "..KOOOOK..", ".KOOYYOOK.", "KOOYYYYOOK", "KOOYYYYOOK", ".KOOOOOOK.", "..KOOOOK..", "...KKKK...", "..KOOOOK.."];
 const VANCE_ROWS = ["...DDDDDD...", "..DRRRRRRD..", ".DRVVVVVVRD.", ".DRRRRRRRRD.", "..DDDDDDDD..", "DDRRRRRRRRDD", "DRRSSSSSSRRD", "DRRRRRRRRRRD", "DRRRRRRRRRRD", ".DRRRRRRRRD.", "..DRRRRRRD..", ".DDD....DDD.", "DRRRD..DRRRD"];

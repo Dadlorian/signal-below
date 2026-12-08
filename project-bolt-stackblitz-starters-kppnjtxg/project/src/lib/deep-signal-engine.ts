@@ -15,6 +15,13 @@ import {
   type WeaponArchetype,
 } from "./deep-signal-store";
 import { getSkinTheme } from "./Pixel-skins";
+import { tryOpenChest, keepSomeLoot } from "./chest-loot";
+import { MIMIC_CHANCE, wakeMimic, dropMimicLoot } from "./mimic";
+import { runMobAbility } from "./mob-abilities";
+import { runEarlyBossAbility } from "./boss-abilities-early";
+import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
+import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
+import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 
 export {
 
@@ -333,7 +340,7 @@ export const BOSS_ROSTER: BossSpec[] = [
     floor: 50,
     name: "CRYO SENTINEL",
     title: "ZERO-POINT WARD",
-    abilityLabel: "GLACIAL RING",
+    abilityLabel: "ICICLE COLLAPSE",
     primaryColor: "#2da8ff",
     secondaryColor: "#1565a8",
     glowColor: "#e8f9ff",
@@ -373,7 +380,7 @@ export const BOSS_ROSTER: BossSpec[] = [
     floor: 90,
     name: "AEGIS PRIME",
     title: "VAULT SENTINEL",
-    abilityLabel: "EXECUTIONER RING",
+    abilityLabel: "PROTOCOL M1-N0-74UR",
     primaryColor: "#d94878",
     secondaryColor: "#691934",
     glowColor: "#ff9ec0",
@@ -446,6 +453,7 @@ export type EnemyClassId =
   | "flyer"
   | "bandit"
   | "burrower"
+  | "mimic"
   | "demodrone"
   | "boss";
 
@@ -531,6 +539,15 @@ export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = {
     abilityName: "Subterranean Ambush Wave",
     lore: "Illegally created homonculi the BTC created to mine Aegis for them. They wait underground until everyone else is gone.",
     combatIntel: "Remains hidden beneath the floor until all other enemies in the room are defeated, then erupts in a fast pickaxe ambush wave.",
+  },
+  mimic: {
+    id: "mimic",
+    title: "Mutant Mimic",
+    role: "Ambush Chaser",
+    weapon: "Sword",
+    abilityName: "Chest Disguise",
+    lore: "A form of homunculus created by the BTC to act as spies against other companies, these creepy crawlers have since gone feral.",
+    combatIntel: "Looks like a normal chest until you get close, then sprouts spider legs and chases you. Drops real chest loot if you defeat it.",
   },
   demodrone: {
     id: "demodrone",
@@ -666,10 +683,10 @@ export type BlockerShape = "octagon-reactor" | "diamond-monolith" | "angled-shie
 export type RoomBlocker = { x: number; y: number; width: number; height: number; shape: BlockerShape };
 export type BreakablePropKind = "crate" | "canister" | "crystal" | "pipe-tree";
 export type BreakableProp = { id: number; x: number; y: number; radius: number; kind: BreakablePropKind; health: number; maxHealth: number; broken: boolean };
-export type RareChest = { x: number; y: number; opened: boolean; rarity: GearRarity };
+export type RareChest = { x: number; y: number; opened: boolean; rarity: GearRarity; isMimic?: boolean };
 export type ShopOffer = { id: string; kind: "gear" | "stim" | "mystery"; label: string; description: string; diamondCost: number; item?: GearItem; purchased: boolean };
 export type RoomDefinition = { name: string; biome: BiomeDefinition; signalNote: string; blockers: RoomBlocker[]; props: BreakableProp[]; isBossFloor: boolean; isFinalBoss: boolean; bossSpec?: BossSpec; rareChest: RareChest | null };
-export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean };
+export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean; ignoresWalls?: boolean };
 export type CombatPopup = { id: number; x: number; y: number; text: string; color: string; lifeMs: number };
 export type VisualParticle = { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; color: string; lifeMs: number; maxLifeMs: number };
 export type BossEvent = { bossFloor: number; bossName: string; bossTitle: string; abilityLabel: string; subtitle: string; unlockedLink: number; bossSpec: BossSpec; loreTape: SignalTape | null; timestamp: number };
@@ -744,6 +761,7 @@ export type Enemy = {
   burrowed: boolean;
   chargeDirX: number;
   chargeDirY: number;
+  noLoot?: boolean;
 };
 
 export type LootPickup = {
@@ -994,7 +1012,7 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
       const blocked = blockers.some((b) => rectOverlaps(cx - 18, cy - 18, 36, 36, b.x, b.y, b.width, b.height, 26));
       const hitsProp = props.some((pr) => Math.hypot(cx - pr.x, cy - pr.y) < 36);
       if (!blocked && !hitsProp) {
-        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare") };
+        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare"), isMimic: Math.random() < MIMIC_CHANCE };
         break;
       }
     }
@@ -1058,6 +1076,7 @@ function weaponForEnemyClass(kind: EnemyClassId): WeaponArchetype {
     case "dummy":
     case "stalker":
     case "burrower":
+    case "mimic":
     case "demodrone": return "Sword";
     case "brute": return "Plasma Cleaver";
     case "archer": return "Rapier";
@@ -1085,6 +1104,7 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     kind === "archer" ? 44 :
     kind === "flyer" ? 42 :
     kind === "burrower" ? 52 :
+    kind === "mimic" ? 70 :
     kind === "demodrone" ? 36 :
     kind === "bandit" ? 48 : 44;
   const hp = kind === "dummy" ? 9999 : Math.round(baseHp * standardScale);
@@ -1093,6 +1113,7 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     kind === "bandit" ? 132 :
     kind === "demodrone" ? 128 :
     kind === "burrower" ? 122 :
+    kind === "mimic" ? 112 :
     kind === "flyer" ? 118 :
     kind === "archer" ? 96 :
     kind === "phaser" ? 92 :
@@ -1103,6 +1124,7 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     kind === "brute" ? 20 :
     kind === "phaser" ? 16 :
     kind === "burrower" ? 15 :
+    kind === "mimic" ? 18 :
     kind === "archer" ? 14 :
     kind === "flyer" ? 15 :
     kind === "bandit" ? 0 : 13;
@@ -1368,6 +1390,7 @@ export function createDeepSignalRun(profile: SurveyorProfile = createDefaultSurv
 }
 
 export function startDeepSignalRun(state: DeepSignalRun, requestedFloor?: number): DeepSignalRun {
+  resetBossSwipes();
   const chosenFloor = requestedFloor && state.profile.unlockedSignalLinks.includes(requestedFloor) ? requestedFloor : state.startFloor;
   if (chosenFloor === 1 && !state.profile.introWatched) {
     const trainingRoom = generateTrainingRoom();
@@ -1683,6 +1706,11 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   let carriedDiamonds = state.carriedDiamonds;
   let message = state.message;
   let dyingBoss = state.dyingBoss;
+  const mimicWake = wakeMimic(rareChest, player, floor, enemies, makeEnemyEntity, () => nextEntityId++);
+  rareChest = mimicWake.chest;
+  enemies = mimicWake.enemies;
+  if (mimicWake.woke) combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 30, text: "IT'S A MIMIC!", color: "#ff5f6d", lifeMs: 900 });
+  rareChest = tryOpenChest(rareChest, player, input.interact && !state.interactWasDown, floor, pickups, makeGear, spawnLootBounce);
   const newlySpawnedEnemies: Enemy[] = [];
   const equippedWeaponKey = state.equippedGear.weapon?.baseKey;
 
@@ -1722,6 +1750,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
       }
     }
 
+    const swingRoom = { ...state.currentRoom, props }; // props broken by this swing no longer block it
     enemies = enemies
       .map((enemy) => {
         if (enemy.burrowed || (enemy.kind === "flyer" && enemy.z > 10)) return enemy;
@@ -1733,6 +1762,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         const toEnemy = normalized(dx, dy, player.facingX, player.facingY);
         const dot = player.facingX * toEnemy.x + player.facingY * toEnemy.y;
         if (dist > 28 && dot < effectiveCone) return enemy;
+        if (enemy.kind !== "dummy" && swingBlockedByWall(player.x, player.y, enemy.x, enemy.y, enemy.kind === "boss" ? 20 : enemy.kind === "brute" ? 14 : 11, swingRoom)) return enemy;
 
         if (enemy.kind === "dummy") {
           const dmg = Math.max(8, Math.round(computed.totalAttack * (isChargedSwing ? 2 : 1)));
@@ -1764,7 +1794,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         }
 
         if (enemy.kind === "boss" && enemy.bossSpec?.archetype === "vanguard-70") {
-          const blink = findClearEnemySpawn(state.currentRoom, 22, 220, WORLD_WIDTH - 90);
+          const blink = farBlinkSpot(() => findClearEnemySpawn(state.currentRoom, 22, 220, WORLD_WIDTH - 90), player.x, player.y);
           spawnHitSparks(particles, enemy.x, enemy.y, "#d9a066", 14, 140);
           enemy = { ...enemy, x: blink.x, y: blink.y };
         }
@@ -1818,7 +1848,10 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
             if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
-          } else {
+          } else if (enemy.kind === "mimic") {
+            const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce);
+            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
+          } else if (!enemy.noLoot) {
             const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
             let droppedRarity: GearRarity | undefined;
@@ -1838,6 +1871,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
 
   let projectiles = state.projectiles
     .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
+    .filter((proj) => shotSurvivesWalls(proj, state.currentRoom, player, isTraining, combatPopups, () => nextEntityId++))
     .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
 
   const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - 25) / 150);
@@ -1876,6 +1910,8 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
 
       if (enemy.kind === "boss" && enemy.bossSpec) {
         const arch = enemy.bossSpec.archetype;
+        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), onPlayerKilled: () => { profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`); } });
+        if (earlyBoss) return earlyBoss;
         if (arch === "vanguard-70") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
           if (nextSpawn <= 0) {
@@ -1889,9 +1925,10 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         }
         if (arch === "smelter-80") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
+          if (nextSpawn <= 0 && !canSpawnBurrower(enemies, newlySpawnedEnemies, 2)) return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
           if (nextSpawn <= 0) {
             for (let b = 0; b < 2; b++) {
-              newlySpawnedEnemies.push(makeEnemyEntity(floor, nextEntityId++, "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false));
+              newlySpawnedEnemies.push(noLootEnemy(makeEnemyEntity(floor, nextEntityId++, "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false)));
             }
             combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: "SPAWNED 2 BURROWERS!", color: "#cfd8dc", lifeMs: 800 });
             return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
@@ -1921,14 +1958,18 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
           }
         }
+        const coreShot = thermalCoreShot(enemy, toward, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.9)), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
+        if (coreShot) return coreShot;
         if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
           for (let ic = 0; ic < 6; ic++) {
             const ix = 90 + Math.random() * (WORLD_WIDTH - 180);
-            projectiles.push({ id: nextEntityId++, x: ix, y: 44, vx: 0, vy: 210, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), lifeMs: 1800, color: "#80deea", isArrow: true });
+            projectiles.push({ id: nextEntityId++, x: ix, y: 44, vx: 0, vy: 210, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), lifeMs: 1800, color: "#80deea", isArrow: true, ignoresWalls: true });
           }
           combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: "ICICLE COLLAPSE!", color: "#80deea", lifeMs: 750 });
           return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
         }
+        const swarmTurn = swarmBossTurn(enemy, { player, projectiles, combatPopups, newlySpawnedEnemies, enemies, floor, deltaMs, enemyPowerScale, nextId: () => nextEntityId++, makeEnemyEntity, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom) });
+        if (swarmTurn) return swarmTurn;
       }
 
       if (enemy.kind === "flyer") {
@@ -1983,6 +2024,8 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         return { ...enemy, x: moved.x, y: moved.y, z: nextZ, facingX: toward.x, facingY: toward.y };
       }
 
+      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (f) => { const n = Math.floor(carriedGold * f); carriedGold -= n; return n; }, takeGems: (f) => { const n = Math.ceil(carriedDiamonds * f); carriedDiamonds -= n; return n; } });
+      if (mobResult !== undefined) return mobResult;
       const meleeReach = enemy.kind === "boss" ? 50 : enemy.kind === "brute" ? 42 : 36;
       if (enemy.windupMs > 0) {
         const nextWindup = enemy.windupMs - deltaMs;
@@ -2001,7 +2044,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
             combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? "JUST GUARD!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
           }
-          return { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 780 : 900 };
+          return afterBossSwipe(enemy, { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 780 : 900 });
         }
         return { ...enemy, windupMs: nextWindup, facingX: toward.x, facingY: toward.y };
       }
@@ -2032,10 +2075,11 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           dummySpeech = `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${tutorialReps}/3)!`;
         }
       }
-      const dmg = isTraining || blocked ? 0 : Math.max(3, Math.round(proj.damage));
+      const dmg = isTraining ? 0 : blocked ? Math.max(1, Math.round(proj.damage * BLOCKED_BULLET_DAMAGE_FACTOR)) : Math.max(3, Math.round(proj.damage));
+      if (blocked && !isTraining) player.stamina = Math.max(0, player.stamina - BLOCKED_BULLET_STAMINA_COST);
       if (dmg > 0) player.health = Math.max(0, player.health - dmg);
       player.invulnerableMs = 220;
-      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: blocked || isTraining ? "BLOCKED!" : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
+      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: isTraining ? "BLOCKED!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
     }
     return false;
   });
@@ -2109,7 +2153,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
       message = "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!";
       if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile });
     }
-  } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec) {
+  } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec && state.lastBossEvent?.bossFloor !== floor) {
     const spec = state.currentRoom.bossSpec;
     const nextLink = floor + 1;
     const unlockedLinks = profile.unlockedSignalLinks.includes(nextLink) ? profile.unlockedSignalLinks : [...profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
@@ -2170,25 +2214,30 @@ export function acknowledgeBossLore(state: DeepSignalRun): DeepSignalRun {
   return { ...state, status: "playing", pendingBossLore: null, message: "GUARDIAN NEUTRALIZED — Enter the Extraction Lift on the right!" };
 }
 export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
+  resetBossSwipes();
   const nextIndex = state.roomIndex + 1;
   const nextFloor = nextIndex + 1;
   const nextRoom = generateProceduralRoom(nextIndex);
   const nextPlayer = { ...state.player, x: 74, y: WORLD_HEIGHT / 2, vx: 0, vy: 0, dodgeMs: 0, attackMs: 0 };
   const isBoss = nextFloor % 10 === 0 && Boolean(nextRoom.bossSpec);
+  const kept = keepSomeLoot(state.pickups, state.profile, state.carriedGold, state.carriedDiamonds, state.carriedGear, recordDiscoveredItem);
   return {
     ...state,
+    carriedGold: kept.carriedGold,
+    carriedDiamonds: kept.carriedDiamonds,
+    carriedGear: kept.carriedGear,
     status: isBoss ? "boss-intro" : "playing",
     cutsceneTimerMs: isBoss ? 2200 : 0,
     roomIndex: nextIndex,
     currentRoom: nextRoom,
-    profile: { ...state.profile, lastBattledFloor: nextFloor },
+    profile: { ...kept.profile, lastBattledFloor: nextFloor },
     player: nextPlayer,
     enemies: createEnemiesForRoom(nextIndex, nextRoom),
     projectiles: [],
     pickups: [],
     roomCleared: false,
     pendingBossLore: null,
-    message: "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name,
+    message: kept.note + "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name,
   };
 }
 

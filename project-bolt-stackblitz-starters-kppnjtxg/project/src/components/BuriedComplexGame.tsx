@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { deepSignalAudio } from "../lib/deep-signal-audio";
+import { SLAM_RADIUS } from "../lib/boss-abilities-early";
 import {
   SURVEYOR_SKINS,
   drawAbandonedLabIntroScene,
@@ -560,6 +561,12 @@ function render25DScene(
     if (!ch.opened) {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(ch.x - 2, ch.y - 5, 4, 6);
+      if (Math.hypot(state.player.x - ch.x, state.player.y - ch.y) < 38) {
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("[E] OPEN", ch.x, ch.y - 16);
+        ctx.textAlign = "left";
+      }
     }
   }
 
@@ -612,6 +619,31 @@ function render25DScene(
       drawPixelBlocker(ctx, entry.blocker, biome);
     } else if (entry.kind === "enemy") {
       if (entry.enemy.kind === "boss" && entry.enemy.bossSpec) {
+        const boss = entry.enemy;
+        if (boss.specialWindupMs > 0 && (boss.specialType === "slam" || boss.specialType === "phase-blink")) {
+          // Warning before a boss special: slam = ring where it will hit, blink = pulsing circle.
+          const warnProg = 1 - boss.specialWindupMs / Math.max(1, boss.maxSpecialWindupMs);
+          ctx.save();
+          if (boss.specialType === "slam") {
+            ctx.strokeStyle = "#ffcf56";
+            ctx.globalAlpha = 0.35 + 0.5 * warnProg;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, SLAM_RADIUS, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#ffcf56";
+            ctx.globalAlpha = 0.12 * warnProg;
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = "#b388ff";
+            ctx.globalAlpha = 0.5 + 0.4 * Math.sin(nowMs * 0.03);
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, 26 + 10 * warnProg, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         const atkProg = entry.enemy.windupMs > 0 ? 1 - entry.enemy.windupMs / Math.max(1, entry.enemy.maxWindupMs) : 0;
         drawExactBoss(ctx, {
           boss: entry.enemy.bossSpec,
@@ -2621,7 +2653,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   {bookChapter === "enemies" && (
                     <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
                       <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
-                        {(["stalker", "brute", "archer", "phaser", "flyer", "bandit", "burrower", "demodrone"] as const).map((eid) => {
+                        {(["stalker", "brute", "archer", "phaser", "flyer", "bandit", "burrower", "mimic", "demodrone"] as const).map((eid) => {
                           const entry = ENEMY_LORE_CODEX[eid];
                           const selected = selectedEnemyCodexId === eid;
                           return (
