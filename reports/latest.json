@@ -1,19 +1,21 @@
 {
-  "generated": "2026-12-01T00:03:44-05:00",
+  "generated": "2026-12-07T21:41:20-05:00",
   "repo": "/home/projects/beta_games",
   "options": [],
   "verdict": "MEDIUM",
-  "rule": "no FAIL, but 2 WARN in supply-chain/secrets/config checks ([13] [20]). Rule: a WARN in a critical-class check needs a human decision before installing.",
+  "rule": "no FAIL, but 4 WARN in supply-chain/secrets/config checks ([1] [13] [20] [24]). Rule: a WARN in a critical-class check needs a human decision before installing.",
   "counts": {
-    "PASS": 24,
-    "WARN": 3,
+    "PASS": 22,
+    "WARN": 5,
     "FAIL": 0,
     "INFO": 8,
     "SKIP": 0
   },
   "criticalWarnIds": [
+    "1",
     "13",
-    "20"
+    "20",
+    "24"
   ],
   "hygieneWarnIds": [
     "16"
@@ -21,15 +23,59 @@
   "failIds": [],
   "scanned": {
     "gitStatus": [
-      " M project-bolt-stackblitz-starters-kppnjtxg/project/src/lib/deep-signal-engine.ts",
-      " M reports/latest.json",
-      " D reports/security-report-2026-11-30-2328.md",
-      "?? reports/security-report-2026-11-30-2357.md"
+      " M README.md",
+      " M project-bolt-stackblitz-starters-kppnjtxg/project/src/components/BuriedComplexGame.tsx",
+      "?? plan.md",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-spark-broadsword.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-spark-cleaver.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-spark-executioner.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-spark-rapier.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-spark-sword.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-streak-broadsword.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-streak-cleaver.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-streak-executioner.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-streak-rapier.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/fx-streak-sword.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-chestplate-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-chestplate-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-chestplate-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-chestplate-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-chestplate-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-helmet-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-helmet-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-helmet-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-helmet-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-helmet-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-necklace-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-necklace-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-necklace-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-necklace-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-necklace-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-pants-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-pants-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-pants-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-pants-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-pants-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-ring-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-ring-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-ring-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-ring-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-ring-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-shoes-common.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-shoes-epic.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-shoes-legendary.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-shoes-rare.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-shoes-uncommon.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-weapon-broadsword.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-weapon-cleaver.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-weapon-executioner.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-weapon-rapier.png",
+      "?? project-bolt-stackblitz-starters-kppnjtxg/project/src/assets/sprites/gear-weapon-sword.png"
     ],
     "options": [],
     "files": {
-      "total": 333,
-      "text": 329
+      "total": 548,
+      "text": 360
     },
     "lockfile.project-bolt-stackblitz-starters-kppnjtxg/project/package-lock.json": {
       "lockfileVersion": 3,
@@ -74,23 +120,23 @@
       "natives": 10
     },
     "codescan.repo": {
-      "filesScanned": 322,
+      "filesScanned": 353,
       "failHits": 0,
       "warnHits": 0,
       "hygieneWarns": 4,
       "infoHits": 8,
-      "allowedHits": 85,
+      "allowedHits": 87,
       "ruleCount": {
-        "OPEN_CORS": 1,
+        "OPEN_CORS": 2,
         "EXTERNAL_STYLE_NO_SRI": 14,
         "VITE_EXPOSED": 3,
         "DANGEROUS_HTML_DYNAMIC": 6,
         "DOCUMENT_COOKIE": 3,
+        "NPMRC_READ": 7,
         "INNERHTML_DYNAMIC": 15,
         "INNERHTML_CONST": 2,
         "NET_CALL": 4,
         "PIPE_TO_SHELL": 8,
-        "NPMRC_READ": 6,
         "CHILD_PROCESS": 8,
         "CREDENTIAL_PATHS": 5,
         "EXFIL_HOST": 3,
@@ -112,8 +158,8 @@
       "tunnelRegression": true
     },
     "git": {
-      "commits": 26,
-      "patchBytes": 5165212
+      "commits": 52,
+      "patchBytes": 6217984
     }
   },
   "results": [
@@ -121,10 +167,11 @@
       "id": "1",
       "title": "Sensitive files (.env, keys, credentials, databases)",
       "cls": "critical",
-      "status": "PASS",
-      "summary": "none among 333 files",
+      "status": "WARN",
+      "summary": "0 sensitive file(s) in the tree, 1 ignored-but-present",
       "evidence": [
-        "info project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (npm config, content checked in [17])"
+        "info project-bolt-stackblitz-starters-kppnjtxg/project/.npmrc (npm config, content checked in [17])",
+        "WARN .env (git-ignored but present on disk; would travel inside a zip)"
       ]
     },
     {
@@ -132,7 +179,7 @@
       "title": "Hard-coded secrets and personal data",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no secret-looking strings in 328 text files; 0 e-mail address(es) listed for review",
+      "summary": "no secret-looking strings in 359 text files; 0 e-mail address(es) listed for review",
       "evidence": []
     },
     {
@@ -538,7 +585,7 @@
       "title": "Code patterns: malicious indicators (FAIL-level)",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no known-bad patterns in 322 files",
+      "summary": "no known-bad patterns in 353 files",
       "evidence": []
     },
     {
@@ -571,15 +618,17 @@
       "title": "Code patterns: allowlisted hits (accepted, listed for transparency)",
       "cls": "hygiene",
       "status": "INFO",
-      "summary": "85 hit(s) in allowlisted paths (vendored shadcn/ui components, scanner sources)",
+      "summary": "87 hit(s) in allowlisted paths (vendored shadcn/ui components, scanner sources)",
       "evidence": [
         "project-bolt-stackblitz-starters-kppnjtxg/project/artifacts/global-arcade/src/components/ui/chart.tsx:78 [DANGEROUS_HTML_DYNAMIC] dangerouslySetInnerHTML={{ __html: Object.entries(THEMES) .map( ([theme, prefix]) => `  (allowlisted: shadcn/ui generated components, vendored three times (chart.tsx injects a constant-shaped <style> string via dangerouslySetInnerHTML))",
         "project-bolt-stackblitz-starters-kppnjtxg/project/artifacts/global-arcade/src/components/ui/sidebar.tsx:85 [DOCUMENT_COOKIE] document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;  (allowlisted: shadcn/ui generated components, vendored three times (chart.tsx injects a constant-shaped <style> string via dangerouslySetInnerHTML))",
         "project-bolt-stackblitz-starters-kppnjtxg/project/artifacts/mockup-sandbox/src/components/ui/chart.tsx:78 [DANGEROUS_HTML_DYNAMIC] dangerouslySetInnerHTML={{ __html: Object.entries(THEMES) .map( ([theme, prefix]) => `  (allowlisted: shadcn/ui generated components, vendored three times (chart.tsx injects a constant-shaped <style> string via dangerouslySetInnerHTML))",
         "project-bolt-stackblitz-starters-kppnjtxg/project/artifacts/mockup-sandbox/src/components/ui/sidebar.tsx:83 [DOCUMENT_COOKIE] document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`  (allowlisted: shadcn/ui generated components, vendored three times (chart.tsx injects a constant-shaped <style> string via dangerouslySetInnerHTML))",
+        "project-bolt-stackblitz-starters-kppnjtxg/project/docs/field-manual.html:768 [NPMRC_READ] <p>One file is easy to get wrong: <code>.npmrc</code> is read by npm, so it stays empty on purpose. Start-up notes belong in <code>.npmrc.txt</code>,…  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/field-manual.html:8 [EXTERNAL_STYLE_NO_SRI] <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/field-manual.html:9 [EXTERNAL_STYLE_NO_SRI] <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/field-manual.html:10 [EXTERNAL_STYLE_NO_SRI] <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap\">  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
+        "project-bolt-stackblitz-starters-kppnjtxg/project/docs/field-manual.html:804 [OPEN_CORS] <li>Calls allowed only from your arcade. Right now any website could call it (<code>app.ts:28</code>, <code>app.use(cors())</code> with no list of al…  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/hacker-journey.html:8 [EXTERNAL_STYLE_NO_SRI] <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/hacker-journey.html:9 [EXTERNAL_STYLE_NO_SRI] <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
         "project-bolt-stackblitz-starters-kppnjtxg/project/docs/hacker-journey.html:10 [EXTERNAL_STYLE_NO_SRI] <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap\">  (allowlisted: our guide pages (written by Corey, not the son); innerHTML is fed constants only)",
@@ -752,7 +801,7 @@
       "summary": "2 line(s) read like instructions aimed at an AI assistant or a human operator",
       "evidence": [
         "README.md:27 (zero-width characters (hidden text)) - 🧑‍🚀 **Unlock new suits.** There are 10, one every 10 floors. Reach the floor and it's yours.",
-        "README.md:112 (zero-width characters (hidden text)) - 🧑‍🚀 **10 suits, one every 10 floors.** Reach the floor and it unlocks. Each has a perk."
+        "README.md:138 (zero-width characters (hidden text)) - 🧑‍🚀 **10 suits, one every 10 floors.** Reach the floor and it unlocks. Each has a perk."
       ]
     },
     {
@@ -768,21 +817,23 @@
       "title": "Secrets in git history",
       "cls": "critical",
       "status": "PASS",
-      "summary": "no credential-shaped strings added in the last 400 commits (26 total, 5044 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
+      "summary": "no credential-shaped strings added in the last 400 commits (52 total, 6072 KB of patches; our own security-scan.sh and scan/selftest.sh are left out because they hold the fake test keys and the key patterns)",
       "evidence": []
     },
     {
       "id": "24",
       "title": "Sensitive files ever committed (added or deleted)",
       "cls": "critical",
-      "status": "PASS",
-      "summary": "none; 9 file(s) were deleted over the history (listed)",
+      "status": "WARN",
+      "summary": "1 sensitive-looking path(s) exist in history",
       "evidence": [
+        "WARN /tmp/security-scan.WJRtsv/added.txt:kaggle-coder/.env.example",
         "info deleted at some point: kaggle-coder/.gitignore",
         "info deleted at some point: kaggle-coder/HACKER-CODER-SETUP.md",
         "info deleted at some point: kaggle-coder/SETUP-NO-ADMIN.md",
         "info deleted at some point: kaggle-coder/kaggle/__pycache__/server.cpython-312.pyc",
         "info deleted at some point: kaggle-coder/loop/setup-tools.cmd",
+        "info deleted at some point: kaggle-coder/start.ps1",
         "info deleted at some point: scan/CONTEXT7-NOTES.md",
         "info deleted at some point: stackblitz-starters-11-22-26.zip",
         "info deleted at some point: stackblitz-starters-gg5payac.zip",

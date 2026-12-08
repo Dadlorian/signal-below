@@ -39,7 +39,7 @@ A surveyor went missing beneath the ridge. You followed their distress signal in
 | Dodge | `Space` |
 | Charge slash (2x damage) | Hold `Left click` or `J` for 0.9 seconds |
 | Armory & Field Book | `I` to open, `Q` to close |
-| Interact | `E` |
+| Interact | `E` (open chests) |
 | Next floor | Clear the room, then walk into the Extraction Lift on the right |
 
 ## The loot math (straight from the code)
@@ -102,6 +102,16 @@ Then open the address it prints (usually `http://localhost:5173`).
 
 ## 📰 What's new
 
+### v6.1 · The Bosses Fight Back
+
+- 🧊 **Floor 50: icicles show a shadow first.** Move before they land.
+- 📦 **Chests open with E.** Some are Mutant Mimics. Careful!
+- 👑 **Six bosses learned their special moves.** Floors 10, 20, 30, 40, 60, 100.
+- 🧱 **Shots stop at walls and pillars.** Hiding finally works.
+- 🎒 **252 new items, themed by sector.** Every sector has its own gear.
+- ⚔️ **Chunky new art for gear and swings.** Rough icons, goofy slash streaks.
+- 🪂 **Leave loot behind? Keep a quarter.** DESCEND carries it over.
+
 ### v6.0 · The Redraw
 
 - 🎨 **Every character is hand-drawn now.** You, all 8 enemies, all 10 bosses.
@@ -155,11 +165,17 @@ project-bolt-stackblitz-starters-kppnjtxg/project/
 ├─ src/
 │  ├─ App.tsx                        lobby, pages, and the router
 │  ├─ components/BuriedComplexGame.tsx  the game screen: drawing + controls
-│  ├─ assets/sprites/                the hand-drawn pictures: characters, swords, rooms, doors
+│  ├─ assets/sprites/                the hand-drawn pictures: characters, swords, rooms, doors, gear icons, swing effects
+│  ├─ config/                        text you can edit: names, lore, items (YAML files)
 │  └─ lib/
 │     ├─ deep-signal-engine.ts       the brain: rooms, enemies, bosses, loot, every frame
 │     ├─ Pixel-skins.ts              the drawing code: suits, bosses, enemies, rooms
-│     └─ sprite-art.ts               loads the hand-drawn pictures and puts them on screen
+│     ├─ sprite-art.ts               loads the hand-drawn pictures and puts them on screen
+│     ├─ boss-abilities-*.ts         the special moves of the bosses
+│     ├─ mob-abilities.ts            Archer, Phaser and Bandit behaviour
+│     ├─ chest-loot.ts, mimic.ts     chests, loot kept on DESCEND, Mutant Mimic
+│     ├─ projectile-rules.ts         shots and slashes stop at walls
+│     └─ icicle-strike.ts            the floor-50 icicle shadows
 └─ docs/                             Signal Hacker + the Field Manual
 ```
 

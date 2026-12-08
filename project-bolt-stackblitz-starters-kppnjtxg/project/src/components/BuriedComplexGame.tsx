@@ -76,6 +76,7 @@ import {
   VAULT_FULL_MESSAGE,
   type SurveyorProfile,
 } from "../lib/deep-signal-store";
+import { drawSprite, hasSprite, spriteSourceHeight, spriteSourceWidth } from "../lib/sprite-art";
 
 type KeyMap = Record<string, boolean>;
 
@@ -124,6 +125,26 @@ function getWeaponPalette(rarity?: GearRarity, weaponType?: WeaponArchetype) {
   return { blade: "#c4ced4", edge: "#f5f9fa", hilt: "#c99426", gem: "#ffffff" };
 }
 
+// Pixel-art file names for each weapon type: gear-weapon-<name>.png, fx-streak-<name>.png, fx-spark-<name>.png
+// in src/assets/sprites. A weapon without a type counts as a Sword.
+const WEAPON_ART_NAMES: Record<WeaponArchetype, string> = {
+  Sword: "sword",
+  Rapier: "rapier",
+  Broadsword: "broadsword",
+  "Plasma Cleaver": "cleaver",
+  Executioner: "executioner",
+};
+
+function weaponArtName(weaponType?: WeaponArchetype): string {
+  return (weaponType && WEAPON_ART_NAMES[weaponType]) || "sword";
+}
+
+/** Picture name for a gear icon, e.g. "gear-weapon-rapier" or "gear-helmet-epic" (the file name without .png). */
+function gearSpriteName(slot: GearSlot, rarity: GearRarity, weaponType?: WeaponArchetype): string {
+  if (slot === "weapon") return `gear-weapon-${weaponArtName(weaponType)}`;
+  return `gear-${slot}-${String(rarity).toLowerCase()}`;
+}
+
 export function PixelGearIcon({
   slot,
   rarity,
@@ -135,6 +156,45 @@ export function PixelGearIcon({
   weaponType?: WeaponArchetype;
   size?: number;
 }) {
+  // New pixel-art icon: when its picture is loaded (and ?art=off is not set) we draw it on a small canvas.
+  // Otherwise the old code-drawn icon below is used, exactly as before.
+  const spriteName = gearSpriteName(slot, rarity, weaponType);
+  const showSprite = hasSprite(spriteName);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Sharp screens have more real pixels per CSS pixel; draw at that size so the icon is not blurry.
+  const pixelRatio = typeof window !== "undefined" ? Math.max(1, Math.round(window.devicePixelRatio || 1)) : 1;
+  const canvasSize = size * pixelRatio;
+  useEffect(() => {
+    // Draws only when the icon, its size or the picture changes (no timer), so it stays cheap.
+    const canvas = canvasRef.current;
+    if (!showSprite || !canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvasSize, canvasSize);
+    ctx.imageSmoothingEnabled = false; // keep the hard pixel edges
+    // Fit the picture inside the square without stretching it: the longer side fills the square.
+    const w = spriteSourceWidth(spriteName);
+    const h = spriteSourceHeight(spriteName);
+    if (w <= 0 || h <= 0) return;
+    const scale = Math.min(canvasSize / w, canvasSize / h);
+    const drawHeight = h * scale;
+    // drawSprite places the picture's bottom edge on the given y, centred on x.
+    drawSprite(ctx, spriteName, canvasSize / 2, (canvasSize + drawHeight) / 2, drawHeight);
+  }, [showSprite, spriteName, canvasSize]);
+
+  if (showSprite) {
+    return (
+      <canvas
+        ref={canvasRef}
+        width={canvasSize}
+        height={canvasSize}
+        style={{ width: size, height: size, imageRendering: "pixelated" }}
+        className="shrink-0"
+        aria-hidden="true"
+      />
+    );
+  }
+
   const pal = getWeaponPalette(rarity, weaponType);
   const isHighTier = rarity === "Epic" || rarity === "Legendary";
 
@@ -720,7 +780,47 @@ function render25DScene(
         weaponRarity: state.equippedGear.weapon?.rarity,
       });
 
-      if (state.player.attackMs > 0) {
+      const swingArt = weaponArtName(state.equippedGear.weapon?.weaponType);
+      if (state.player.attackMs > 0 && hasSprite(`fx-streak-${swingArt}`)) {
+        // New pixel-art swing: the crescent streak picture for this weapon type, turned to face where the
+        // player faces. (If the picture is missing, the plain arc below is drawn instead.)
+        const charged = state.player.lastSwingCharged;
+        const ang = Math.atan2(state.player.facingY, state.player.facingX);
+        const reach = charged ? 46 : 34; // same reach as the old arc
+        const lifeLeft = state.player.attackMs / 210; // 1 at the start of the swing, 0 at the end
+        const progress = 1 - lifeLeft;
+        const streakName = `fx-streak-${swingArt}`;
+        // The streak is about 1.6x the reach tall, so a charged swing is 46/34 = about 1.35x bigger.
+        const streakHeight = reach * 1.6;
+        const streakWidth =
+          (spriteSourceWidth(streakName) * streakHeight) / Math.max(1, spriteSourceHeight(streakName));
+        ctx.save();
+        ctx.imageSmoothingEnabled = false; // keep the hard pixel edges
+        // Move to the player's middle and turn so that +x points the way the player faces.
+        ctx.translate(state.player.x, state.player.y - 2);
+        ctx.rotate(ang);
+        // Facing left, the turn above draws the picture upside down; mirror it back so the bright edge stays on top.
+        if (Math.cos(ang) < 0) ctx.scale(1, -1);
+        ctx.globalAlpha = lifeLeft; // fade out over the swing
+        if (charged) {
+          // Gold cue for a charged swing: a thin gold arc hugging the outside of the streak.
+          ctx.strokeStyle = "#ffcf56";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, reach + 4, -1.2, 1.2);
+          ctx.stroke();
+        }
+        // The picture is a crescent that bulges to the RIGHT, so after the turn the bulge points away from the
+        // player. Its right edge sits just past the reach; it is centred up and down on the player.
+        drawSprite(ctx, streakName, reach + 3 - streakWidth / 2, streakHeight / 2, streakHeight);
+        // A short spark flash at the tip of the swing, around 60% of the way through.
+        if (progress >= 0.5 && progress <= 0.75) {
+          ctx.globalAlpha = 1;
+          const sparkHeight = charged ? 18 : 14;
+          drawSprite(ctx, `fx-spark-${swingArt}`, reach + 6, sparkHeight / 2, sparkHeight);
+        }
+        ctx.restore();
+      } else if (state.player.attackMs > 0) {
         const ang = Math.atan2(state.player.facingY, state.player.facingX);
         ctx.save();
         ctx.strokeStyle = state.player.lastSwingCharged ? "#ffcf56" : "#6fe3c1";
@@ -1963,6 +2063,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                                 );
                                 if (nextRun !== runState) {
                                   updateProfile(nextRun.profile);
+                                  // The engine pays from banked gold first, then from the haul. Take the haul part off the
+                                  // run too (before this, only the banked part was charged, so haul gold was never spent).
+                                  const haulSpent = runState.carriedGold - nextRun.carriedGold;
+                                  if (haulSpent > 0) setRunState((prev) => ({ ...prev, carriedGold: Math.max(0, prev.carriedGold - haulSpent) }));
                                   deepSignalAudio.playUiChime("upgrade");
                                   showToast(`${SLOT_LABELS[slot]} +${plan.levelsGained} LV (-${plan.totalCost}G)`);
                                 }
