@@ -1,8 +1,8 @@
 # The Signal Below: build status
 
 Checked against the code on the evening of 2026-12-07 (four Haiku validators plus MM3, then fixed what they found).
-**Live now:** v6.1 on `signal.gamelab.link` and on GitHub (commit `48fdc26`).
-**Local only, not pushed and not live yet:** two small commits (a change-log date fix and the floor 70 teleport fix).
+**Live now, and on GitHub:** v6.1 on `signal.gamelab.link`, including the floor 70 teleport fix (code at commit `f1a4bbc`).
+**Nothing is waiting to ship.**
 
 ## Where things stand
 
@@ -16,7 +16,7 @@ Checked against the code on the evening of 2026-12-07 (four Haiku validators plu
 | Calmer top bar, plus a fading bottom overlay (haul, charge meter, pickup feed) | **Done and live** |
 | New rarity tiers | Not started. Needs names and colours from your son |
 | Locked boxes | Not started. Needs a decision |
-| Floor 70 teleport keeps the farthest spot | Fixed in `main`, **not live yet** |
+| Floor 70 teleport keeps the farthest spot | **Done and live** |
 
 ## How this file was checked
 
