@@ -51,7 +51,13 @@ export function noLootEnemy(e: Enemy): Enemy {
 
 // Floor 70: pick a blink spot not on top of the player.
 export function farBlinkSpot(pick: () => { x: number; y: number }, playerX: number, playerY: number) {
-  let spot = pick();
-  for (let i = 0; i < TP_RETRIES && Math.hypot(spot.x - playerX, spot.y - playerY) < MIN_TP_DIST; i++) spot = pick();
-  return spot;
+  // Try a few times; stop at the first spot far enough away. If none is, use the FARTHEST one found (not just the last).
+  let best = pick();
+  let bestDist = Math.hypot(best.x - playerX, best.y - playerY);
+  for (let i = 0; i < TP_RETRIES && bestDist < MIN_TP_DIST; i++) {
+    const spot = pick();
+    const dist = Math.hypot(spot.x - playerX, spot.y - playerY);
+    if (dist > bestDist) { best = spot; bestDist = dist; }
+  }
+  return best;
 }
