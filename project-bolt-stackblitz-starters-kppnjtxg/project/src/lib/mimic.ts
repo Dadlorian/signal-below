@@ -6,7 +6,8 @@ import { tryOpenChest } from "./chest-loot";
 
 export const MIMIC_CHANCE = 0.3;
 export const MIMIC_WAKE_RADIUS = 70;
-export const MIMIC_LOOT_RARITY: GearRarity = "Rare";
+export const MIMIC_LOOT_RARITY: GearRarity = "Rare"; // fallback when the chest rarity is unknown
+export const MIMIC_WAKE_GRACE_MS = 900; // it cannot bite for this long after waking
 
 type MakeEnemy = (floor: number, id: number, kind: EnemyClassId, x: number, y: number) => Enemy;
 type MakeGear = (floor: number, forcedSlot?: undefined, forcedRarity?: GearRarity) => GearItem;
@@ -17,14 +18,15 @@ export function wakeMimic(chest: RareChest | null, player: { x: number; y: numbe
   if (!chest || chest.opened || !chest.isMimic) return { chest, enemies, woke: false };
   const near = Math.hypot(player.x - chest.x, player.y - chest.y) <= MIMIC_WAKE_RADIUS;
   if (!near) return { chest, enemies, woke: false };
-  return { chest: null, enemies: [...enemies, makeEnemy(floor, nextId(), "mimic", chest.x, chest.y)], woke: true };
+  const mimic: Enemy = { ...makeEnemy(floor, nextId(), "mimic", chest.x, chest.y), lootRarity: chest.rarity, attackCooldownMs: MIMIC_WAKE_GRACE_MS };
+  return { chest: null, enemies: [...enemies, mimic], woke: true };
 }
 
 // A dead mimic drops what a real chest drops (reuses tryOpenChest).
 // Returns what it dropped so the engine can record it like other kills.
-export function dropMimicLoot(enemy: { x: number; y: number }, floor: number, pickups: LootPickup[], makeGear: MakeGear, spawnLootBounce: SpawnLoot): { gold: number; gems: number; rarity?: GearRarity } {
+export function dropMimicLoot(enemy: { x: number; y: number }, floor: number, pickups: LootPickup[], makeGear: MakeGear, spawnLootBounce: SpawnLoot, rarity: GearRarity = MIMIC_LOOT_RARITY): { gold: number; gems: number; rarity?: GearRarity } {
   const before = pickups.length;
-  tryOpenChest({ x: enemy.x, y: enemy.y, opened: false, rarity: MIMIC_LOOT_RARITY }, enemy, true, floor, pickups, makeGear, spawnLootBounce);
+  tryOpenChest({ x: enemy.x, y: enemy.y, opened: false, rarity }, enemy, true, floor, pickups, makeGear, spawnLootBounce);
   const dropped = pickups.slice(before);
   let gold = 0;
   let gems = 0;

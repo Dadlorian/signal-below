@@ -251,6 +251,14 @@ export function stackGearList(items: GearItem[]): GearItem[] {
   return result;
 }
 
+export const VAULT_FULL_MESSAGE = "VAULT FULL — sell or fuse something first";
+
+// True when every copy of `items` still fits after stacking into `bank` (stackGearList drops what does not fit).
+export function vaultHasRoomFor(bank: GearItem[], items: GearItem[]): boolean {
+  const countOf = (list: GearItem[]) => list.reduce((sum, g) => sum + g.count, 0);
+  return countOf(stackGearList([...bank, ...items])) >= countOf(bank) + countOf(items);
+}
+
 export function createStarterCommonLoadout(): EquippedGearMap {
   return {
     weapon: {

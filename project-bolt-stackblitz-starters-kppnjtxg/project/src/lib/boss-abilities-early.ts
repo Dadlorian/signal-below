@@ -1,6 +1,7 @@
 // Early boss specials (floors 10, 20, 40). The engine calls runEarlyBossAbility() for each boss;
 // returning undefined means "no special right now", so the boss uses its normal chase and melee.
-import type { CombatPopup, Enemy, EnemyProjectile } from "./deep-signal-engine";
+import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
+import { swingBlockedByWall } from "./projectile-rules";
 
 // Floor 10, VANCE-01: ground slam (the sword swing stays the normal melee)
 const SLAM_COOLDOWN_MS = 4600;
@@ -8,6 +9,7 @@ const SLAM_WINDUP_MS = 760;
 const SLAM_TRIGGER_DIST = 125;
 export const SLAM_RADIUS = 115; // also used by the game screen to draw the warning ring
 const SLAM_DAMAGE_MULT = 1.4;
+const SLAM_PLAYER_RADIUS = 12; // body size used when checking walls between the boss and the player
 
 // Floor 20, E1-IJ-4H: TOXIC TRI-BOLT
 const BOLT_COOLDOWN_MS = 1900;
@@ -44,6 +46,7 @@ export type EarlyBossContext = {
   combatPopups: CombatPopup[];
   nextId: () => number;
   collidesWithBlocker: (x: number, y: number, radius: number) => boolean;
+  room?: RoomDefinition; // when given, the slam shockwave stops at walls and props
   onPlayerKilled: () => void;
 };
 
@@ -60,7 +63,8 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
       const left = enemy.specialWindupMs - ctx.deltaMs;
       if (left > 0) return { ...enemy, specialWindupMs: left, ...face };
       const { player } = ctx;
-      if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= SLAM_RADIUS && player.invulnerableMs <= 0) {
+      if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= SLAM_RADIUS && player.invulnerableMs <= 0
+        && !(ctx.room && swingBlockedByWall(enemy.x, enemy.y, player.x, player.y, SLAM_PLAYER_RADIUS, ctx.room))) {
         const dmg = Math.max(6, Math.round(enemy.damage * ctx.enemyPowerScale * SLAM_DAMAGE_MULT * (player.guarding ? GUARD_DAMAGE_MULT : 1)));
         player.health = Math.max(0, player.health - dmg);
         player.invulnerableMs = 300;

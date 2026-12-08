@@ -2,8 +2,10 @@ import {
   ALL_GEAR_SLOTS,
   ASCENSION_MERGE_COUNT,
   MAX_SLOT_UPGRADE_LEVEL,
+  VAULT_FULL_MESSAGE,
   createDefaultSurveyorProfile,
   stackGearList,
+  vaultHasRoomFor,
   type EnemyCombatRecord,
   type EquippedGearMap,
   type GearItem,
@@ -16,7 +18,7 @@ import {
 } from "./deep-signal-store";
 import { getSkinTheme } from "./Pixel-skins";
 import { tryOpenChest, keepSomeLoot } from "./chest-loot";
-import { MIMIC_CHANCE, wakeMimic, dropMimicLoot } from "./mimic";
+import { MIMIC_CHANCE, MIMIC_LOOT_RARITY, wakeMimic, dropMimicLoot } from "./mimic";
 import { runMobAbility } from "./mob-abilities";
 import { runEarlyBossAbility } from "./boss-abilities-early";
 import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
@@ -399,6 +401,8 @@ export const BOSS_ROSTER: BossSpec[] = [
 ];
 
 export const FINAL_BOSS_FLOOR = 100;
+const JUST_GUARD_WINDOW_MS = 280; // a guard raised this recently (game time) blocks a hit completely
+const BOSS_MELEE_REACH = 50;
 
 export function getBiomeForFloor(floor: number): BiomeDefinition {
   if (floor <= 0) return BIOMES[0]!;
@@ -476,7 +480,7 @@ export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = {
     weapon: "Sword",
     abilityName: "3-Rep Combat Trial",
     lore: "A couple of sewn-together burlap sacks filled with cotton standing outside the sealed lab doors. Skeptical of every Surveyor who approaches.",
-    combatIntel: "Requires 3 Left-Click slashes, 3 Hold-Left-Click 0.9s Charge Cleaves, 3 Space Dashes, and 3 Right-Click Shield Blocks before unlocking the lab doors.",
+    combatIntel: `Requires 3 Left-Click slashes, 3 Hold-Left-Click ${(CHARGE_FULL_MS / 1000).toFixed(1)}s Charge Cleaves, 3 Space Dashes, and 3 Right-Click Shield Blocks before unlocking the lab doors.`,
   },
   stalker: {
     id: "stalker",
@@ -687,7 +691,7 @@ export type BreakableProp = { id: number; x: number; y: number; radius: number; 
 export type RareChest = { x: number; y: number; opened: boolean; rarity: GearRarity; isMimic?: boolean };
 export type ShopOffer = { id: string; kind: "gear" | "stim" | "mystery"; label: string; description: string; diamondCost: number; item?: GearItem; purchased: boolean };
 export type RoomDefinition = { name: string; biome: BiomeDefinition; signalNote: string; blockers: RoomBlocker[]; props: BreakableProp[]; isBossFloor: boolean; isFinalBoss: boolean; bossSpec?: BossSpec; rareChest: RareChest | null };
-export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean; ignoresWalls?: boolean; strikeMs?: number; strikeMaxMs?: number; strikeRadius?: number };
+export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean; ignoresWalls?: boolean; strikeMs?: number; strikeMaxMs?: number; strikeRadius?: number; guardChips?: boolean };
 export type CombatPopup = { id: number; x: number; y: number; text: string; color: string; lifeMs: number };
 export type VisualParticle = { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; color: string; lifeMs: number; maxLifeMs: number };
 export type BossEvent = { bossFloor: number; bossName: string; bossTitle: string; abilityLabel: string; subtitle: string; unlockedLink: number; bossSpec: BossSpec; loreTape: SignalTape | null; timestamp: number };
@@ -763,6 +767,7 @@ export type Enemy = {
   chargeDirX: number;
   chargeDirY: number;
   noLoot?: boolean;
+  lootRarity?: GearRarity; // mimic: rarity of the chest it was hiding as
 };
 
 export type LootPickup = {
@@ -818,7 +823,7 @@ export type DeepSignalRun = {
     dodgeMs: number;
     invulnerableMs: number;
     guarding: boolean;
-    guardStartMs: number;
+    guardHeldMs: number; // game-time ms the current guard has been held (for the just-guard window)
   };
   enemies: Enemy[];
   projectiles: EnemyProjectile[];
@@ -1324,7 +1329,7 @@ function makePlayerForProfile(profile: SurveyorProfile) {
     dodgeMs: 0,
     invulnerableMs: 0,
     guarding: false,
-    guardStartMs: 0,
+    guardHeldMs: 0,
   };
 }
 
@@ -1648,7 +1653,8 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   }
 
   const wantsGuard = input.guard && player.stamina > 3 && player.dodgeMs <= 0;
-  if (wantsGuard && !player.guarding) player.guardStartMs = Date.now();
+  if (wantsGuard && !player.guarding) player.guardHeldMs = 0;
+  else if (wantsGuard) player.guardHeldMs += deltaMs;
   player.guarding = wantsGuard;
   player.stamina = player.guarding ? Math.max(0, player.stamina - 10 * seconds) : Math.min(player.maxStamina, player.stamina + 16 * seconds);
 
@@ -1777,7 +1783,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             if (tutorialReps >= 3) {
               tutorialStep = 2;
               tutorialReps = 0;
-              dummySpeech = "TCH... PURE LUCK. HOLD LEFT-CLICK FOR 0.9s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!";
+              dummySpeech = `TCH... PURE LUCK. HOLD LEFT-CLICK FOR ${(CHARGE_FULL_MS / 1000).toFixed(1)}s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!`;
             } else {
               dummySpeech = `OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN (${tutorialReps}/3)!`;
             }
@@ -1841,7 +1847,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             for (let g = 0; g < gemCount; g++) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
             const primaryRarity: GearRarity = floor >= 60 ? "Legendary" : floor >= 30 ? "Epic" : "Rare";
             spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 3, undefined, primaryRarity) });
-            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= 100 ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
+            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= FINAL_BOSS_FLOOR ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
           } else if (enemy.kind === "bandit") {
             const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
@@ -1850,7 +1856,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
             if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
           } else if (enemy.kind === "mimic") {
-            const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce);
+            const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce, enemy.lootRarity ?? MIMIC_LOOT_RARITY);
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
           } else if (!enemy.noLoot) {
             const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
@@ -1911,7 +1917,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
 
       if (enemy.kind === "boss" && enemy.bossSpec) {
         const arch = enemy.bossSpec.archetype;
-        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), onPlayerKilled: () => { profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`); } });
+        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), room: state.currentRoom, onPlayerKilled: () => { profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`); } });
         if (earlyBoss) return earlyBoss;
         if (arch === "vanguard-70") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
@@ -1984,7 +1990,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           if (nextSpecial <= 0) {
             const land = moveCharacter(enemy.aimTargetX, enemy.aimTargetY, 0, 0, state.currentRoom, 11, true);
             if (Math.hypot(player.x - land.x, player.y - land.y) <= 34 && player.invulnerableMs <= 0) {
-              const justGuarded = player.guarding && Date.now() - player.guardStartMs <= 280;
+              const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
               const blocked = player.guarding && player.stamina > 2;
               const dmg = justGuarded ? 0 : Math.max(4, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
               if (dmg > 0) {
@@ -2023,14 +2029,14 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         return { ...enemy, x: moved.x, y: moved.y, z: nextZ, facingX: toward.x, facingY: toward.y };
       }
 
-      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (f) => { const n = Math.floor(carriedGold * f); carriedGold -= n; return n; }, takeGems: (f) => { const n = Math.ceil(carriedDiamonds * f); carriedDiamonds -= n; return n; } });
+      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (f) => { const n = Math.floor(carriedGold * f); carriedGold -= n; return n; }, takeGems: (f) => { const n = Math.floor(carriedDiamonds * f); carriedDiamonds -= n; return n; } });
       if (mobResult !== undefined) return mobResult;
-      const meleeReach = enemy.kind === "boss" ? 50 : enemy.kind === "brute" ? 42 : 36;
+      const meleeReach = enemy.kind === "boss" ? BOSS_MELEE_REACH : enemy.kind === "brute" ? 42 : 36;
       if (enemy.windupMs > 0) {
         const nextWindup = enemy.windupMs - deltaMs;
         if (nextWindup <= 0) {
           if (dist <= meleeReach + 8 && player.invulnerableMs <= 0 && enemy.damage > 0) {
-            const justGuarded = player.guarding && Date.now() - player.guardStartMs <= 280;
+            const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
             const blocked = player.guarding && player.stamina > 2;
             const dmg = justGuarded ? 0 : Math.max(3, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
             if (dmg > 0) {
@@ -2080,11 +2086,11 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           dummySpeech = `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${tutorialReps}/3)!`;
         }
       }
-      const dmg = isTraining ? 0 : blocked ? Math.max(1, Math.round(proj.damage * BLOCKED_BULLET_DAMAGE_FACTOR)) : Math.max(3, Math.round(proj.damage));
-      if (blocked && !isTraining) player.stamina = Math.max(0, player.stamina - BLOCKED_BULLET_STAMINA_COST);
+      const dmg = isTraining ? 0 : blocked ? (proj.guardChips ? Math.max(1, Math.round(proj.damage * BLOCKED_BULLET_DAMAGE_FACTOR)) : 0) : Math.max(3, Math.round(proj.damage));
+      if (blocked && proj.guardChips && !isTraining) player.stamina = Math.max(0, player.stamina - BLOCKED_BULLET_STAMINA_COST);
       if (dmg > 0) player.health = Math.max(0, player.health - dmg);
       player.invulnerableMs = 220;
-      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: isTraining ? "BLOCKED!" : blocked ? `GUARD -${dmg}` : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
+      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: isTraining ? "BLOCKED!" : blocked ? (proj.guardChips ? `GUARD -${dmg}` : "BLOCKED!") : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
     }
     return false;
   });
@@ -2300,7 +2306,12 @@ export function buyDiamondShopOffer(state: DeepSignalRun, offerId: string): Deep
 
 export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
   const floor = state.roomIndex + 1;
-  const mergedBank = stackGearList([...state.profile.bankedGear, ...state.carriedGear]);
+  let mergedBank = state.profile.bankedGear;
+  const leftBehind: GearItem[] = [];
+  for (const carried of state.carriedGear) {
+    if (vaultHasRoomFor(mergedBank, [carried])) mergedBank = stackGearList([...mergedBank, carried]);
+    else leftBehind.push(carried);
+  }
   let discovered = [...state.profile.discoveredItems];
   for (const item of state.carriedGear) {
     if (!discovered.includes(item.baseKey)) discovered.push(item.baseKey);
@@ -2321,11 +2332,13 @@ export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
     ...state,
     status: "escaped",
     profile: updatedProfile,
-    carriedGear: [],
+    carriedGear: leftBehind,
     carriedTapes: [],
     carriedGold: 0,
     carriedDiamonds: 0,
-    message: "Extraction complete! All loot & currencies banked.",
+    message: leftBehind.length > 0
+      ? "Extraction complete, but the vault is full: " + leftBehind.length + " item stack(s) stayed in your pack. Sell or fuse something first."
+      : "Extraction complete! All loot & currencies banked.",
   };
 }
 
@@ -2398,6 +2411,9 @@ export function equipBankItem(state: DeepSignalRun, bankItemId: string): DeepSig
     nextBank.splice(idx, 1);
   }
   const previousEquipped = state.equippedGear[target.slot];
+  if (previousEquipped && !vaultHasRoomFor(nextBank, [{ ...previousEquipped, count: 1 }])) {
+    return { ...state, message: VAULT_FULL_MESSAGE };
+  }
   const finalBank = previousEquipped ? stackGearList([...nextBank, { ...previousEquipped, count: 1 }]) : nextBank;
   const nextEquipped: EquippedGearMap = { ...state.equippedGear, [target.slot]: singleEquip };
   const nextProfile: SurveyorProfile = { ...state.profile, bankedGear: finalBank, equippedGear: nextEquipped };
@@ -2440,6 +2456,7 @@ export function unequipAllSlotsToBank(state: DeepSignalRun): DeepSignalRun {
     }
   }
   if (returned.length === 0) return state;
+  if (!vaultHasRoomFor(state.profile.bankedGear, returned)) return { ...state, message: VAULT_FULL_MESSAGE };
   const nextBank = stackGearList([...state.profile.bankedGear, ...returned]);
   const nextProfile: SurveyorProfile = { ...state.profile, bankedGear: nextBank, equippedGear: nextEquipped };
   const computed = computePlayerMaxStats(state.player.level, state.player.stats, nextEquipped, nextProfile.slotUpgradeLevels, nextProfile.activeSkin);
@@ -2561,6 +2578,7 @@ export function equipFromBankToSlot(profile: SurveyorProfile, bankItemId: string
 export function unequipSlotToBank(profile: SurveyorProfile, slot: GearSlot): SurveyorProfile {
   const equipped = profile.equippedGear[slot];
   if (!equipped) return profile;
+  if (!vaultHasRoomFor(profile.bankedGear, [{ ...equipped, count: 1 }])) return profile;
   const nextEquipped = { ...profile.equippedGear, [slot]: undefined };
   return { ...profile, equippedGear: nextEquipped, bankedGear: stackGearList([...profile.bankedGear, { ...equipped, count: 1 }]) };
 }

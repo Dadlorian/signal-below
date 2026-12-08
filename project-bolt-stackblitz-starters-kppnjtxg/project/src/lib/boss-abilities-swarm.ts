@@ -10,7 +10,7 @@ export const SOVEREIGN_BARRAGE_REST_MS = 2000;
 export const SOVEREIGN_SHOT_EVERY_MS = 260;
 export const SOVEREIGN_SHOT_SPEED = 200;
 export const SOVEREIGN_SHOT_LIFE_MS = 2600;
-export const SOVEREIGN_SHOT_DAMAGE_FACTOR = 0.5;
+export const SOVEREIGN_SHOT_DAMAGE_FACTOR = 0.2; // was 0.5 (too deadly); son: tune this to taste
 export const SOVEREIGN_KEEP_DISTANCE = 170;
 export const BLOCKED_BULLET_DAMAGE_FACTOR = 0.25;
 export const BLOCKED_BULLET_STAMINA_COST = 8;
@@ -69,7 +69,7 @@ function sovereignTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
   if (enemy.barrageRemainingMs <= 0) {
     if (enemy.abilityCooldownMs > 0) return { ...moved, specialType: "none" };
     ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: "CARRIER BARRAGE!", color: "#ff26d4", lifeMs: 800 });
-    return { ...moved, specialType: "sovereign-barrage", barrageRemainingMs: SOVEREIGN_BARRAGE_ON_MS, barrageShotTimerMs: 0 };
+    return { ...moved, specialType: "sovereign-barrage", windupMs: 0, barrageRemainingMs: SOVEREIGN_BARRAGE_ON_MS, barrageShotTimerMs: 0 };
   }
   const remaining = enemy.barrageRemainingMs - ctx.deltaMs;
   if (remaining <= 0) return { ...moved, specialType: "none", barrageRemainingMs: 0, barrageShotTimerMs: 0, abilityCooldownMs: SOVEREIGN_BARRAGE_REST_MS };
@@ -90,6 +90,7 @@ function sovereignTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
       lifeMs: SOVEREIGN_SHOT_LIFE_MS,
       color: "#ff26d4",
       isArrow: true,
+      guardChips: true,
     });
     shotTimer = SOVEREIGN_SHOT_EVERY_MS;
   }

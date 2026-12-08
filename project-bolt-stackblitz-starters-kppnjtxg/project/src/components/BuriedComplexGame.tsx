@@ -72,10 +72,21 @@ import {
   loadSurveyorProfile,
   resetSurveyorProfile,
   saveSurveyorProfile,
+  VAULT_FULL_MESSAGE,
   type SurveyorProfile,
 } from "../lib/deep-signal-store";
 
 type KeyMap = Record<string, boolean>;
+
+const SAVE_FAIL_TOAST_GAP_MS = 5000;
+// Only these screens may start a fresh run from the Armory (a live run would lose its haul).
+const ARMORY_DEPLOY_STATUSES: DeepSignalRun["status"][] = ["title", "floor-clear", "defeated", "escaped"];
+
+// Telegraph sizes for normal enemies (bosses use their own).
+const PHASER_WARN_BASE_RADIUS = 16;
+const PHASER_WARN_GROW = 6;
+const FLYER_DIVE_WARN_RADIUS = 34; // same as the dive's hit radius in the engine
+const CHARGE_FULL_SECONDS_TEXT = (CHARGE_FULL_MS / 1000).toFixed(1);
 
 const RARITY_STYLES: Record<GearRarity, { border: string; bg: string; text: string; hex: string }> = {
   Common: { border: "border-[#637870]", bg: "bg-[#141f1c]", text: "text-[#c4d6cf]", hex: "#9eb3ab" },
@@ -660,7 +671,35 @@ function render25DScene(
           scale: state.status === "boss-intro" ? 1.45 : 1.15,
         });
       } else {
-        drawExactEnemy(ctx, entry.enemy, nowMs);
+        const mob = entry.enemy;
+        if (mob.kind === "phaser" && mob.specialWindupMs > 0 && mob.specialType === "phase-blink") {
+          // Smaller version of the boss blink warning: a pulsing circle around the phaser.
+          const mobWarnProg = 1 - mob.specialWindupMs / Math.max(1, mob.maxSpecialWindupMs);
+          ctx.save();
+          ctx.strokeStyle = "#b388ff";
+          ctx.globalAlpha = 0.5 + 0.4 * Math.sin(nowMs * 0.03);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(mob.x, mob.y, PHASER_WARN_BASE_RADIUS + PHASER_WARN_GROW * mobWarnProg, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (mob.kind === "flyer" && mob.specialWindupMs > 0) {
+          // Dive warning: a ring on the ground where the flyer will land, filling in as it nears.
+          const diveProg = 1 - mob.specialWindupMs / Math.max(1, mob.maxSpecialWindupMs);
+          ctx.save();
+          ctx.strokeStyle = "#63d2ff";
+          ctx.globalAlpha = 0.35 + 0.5 * diveProg;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(mob.aimTargetX, mob.aimTargetY, FLYER_DIVE_WARN_RADIUS, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#63d2ff";
+          ctx.globalAlpha = 0.14 * diveProg;
+          ctx.fill();
+          ctx.restore();
+        }
+        drawExactEnemy(ctx, mob, nowMs);
       }
     } else {
       const moving = Math.hypot(state.player.vx, state.player.vy) > 10;
@@ -882,6 +921,16 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     window.setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2400);
   };
 
+  // Saves the profile and warns (at most once per SAVE_FAIL_TOAST_GAP_MS) when the browser refused to store it.
+  const lastSaveFailToastRef = useRef(0);
+  const saveProfileOrWarn = (profile: SurveyorProfile) => {
+    if (saveSurveyorProfile(profile)) return;
+    const now = Date.now();
+    if (now - lastSaveFailToastRef.current < SAVE_FAIL_TOAST_GAP_MS) return;
+    lastSaveFailToastRef.current = now;
+    showToast("SAVE FAILED — your progress may not be kept");
+  };
+
   useEffect(() => {
     return () => {
       deepSignalAudio.updateMusicState("off", "outer-bunker");
@@ -956,13 +1005,26 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
       keysRef.current[e.code] = false;
     };
 
+    // Alt-tab swallows the key-up / mouse-up events, so let go of everything when the page loses focus.
+    const releaseAllInputs = () => {
+      for (const k of Object.keys(keysRef.current)) keysRef.current[k] = false;
+      mouseLookRef.current = { ...mouseLookRef.current, active: false };
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") releaseAllInputs();
+    };
+
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", releaseAllInputs);
+    document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("fullscreenchange", onFsChange);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", releaseAllInputs);
+      document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("fullscreenchange", onFsChange);
     };
   }, []);
@@ -1011,7 +1073,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
         setRunState((prev) => {
           const next = stepDeepSignalRun(prev, input, dt);
           if (next.status === "defeated" && prev.status !== "defeated") {
-            saveSurveyorProfile(next.profile);
+            saveProfileOrWarn(next.profile);
           }
           return next;
         });
@@ -1031,7 +1093,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   }, [showArmory, caveCutsceneProgress]);
 
   const updateProfile = (nextProfile: SurveyorProfile) => {
-    saveSurveyorProfile(nextProfile);
+    saveProfileOrWarn(nextProfile);
     setRunState((prev) => {
       const refreshed = computePlayerMaxStats(
         prev.player.level,
@@ -1636,7 +1698,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           <div className="max-w-lg w-full p-3 rounded-lg bg-[#0c1714] border border-[#29473c] text-left text-[11px] text-[#a5ccc0] space-y-1">
             <div className="text-[#6fe3c1] font-black text-xs tracking-wider">FIELD CONTROLS &amp; TACTICS</div>
             <div>• <strong className="text-[#e6f5ee]">MOVE:</strong> W A S D / Arrow Keys</div>
-            <div>• <strong className="text-[#e6f5ee]">SLASH / 2X CHARGE CLEAVE:</strong> Left-Click (Hold 0.9s until gold for 2x DMG)</div>
+            <div>• <strong className="text-[#e6f5ee]">SLASH / 2X CHARGE CLEAVE:</strong> Left-Click (Hold {CHARGE_FULL_SECONDS_TEXT}s until gold for 2x DMG)</div>
             <div>• <strong className="text-[#e6f5ee]">INVINCIBLE DASH:</strong> Spacebar (phases through attacks &amp; explosions)</div>
             <div>• <strong className="text-[#e6f5ee]">SHIELD BLOCK / JUST GUARD:</strong> Right-Click (tap right on impact for 0 DMG parry)</div>
             <div>• <strong className="text-[#e6f5ee]">ARMORY &amp; FIELD BOOK:</strong> [I] or [Tab] (Close with [Q])</div>
@@ -1648,7 +1710,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
               onClick={() => {
                 deepSignalAudio.playUiChime("extract");
                 const next = extractWithLoot(runState);
-                saveSurveyorProfile(next.profile);
+                saveProfileOrWarn(next.profile);
                 setRunState(next);
                 setShowArmory(true);
               }}
@@ -1800,6 +1862,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           type="button"
                           onClick={() => {
                             const nextRun = unequipAllSlotsToBank(runState);
+                            if (nextRun.profile === runState.profile && nextRun.message === VAULT_FULL_MESSAGE) {
+                              showToast(VAULT_FULL_MESSAGE);
+                              return;
+                            }
                             updateProfile(nextRun.profile);
                             deepSignalAudio.playUiChime("shop");
                             showToast("UNEQUIPPED ALL");
@@ -1915,7 +1981,11 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                             {item && (
                               <button
                                 type="button"
-                                onClick={() => updateProfile(unequipSlotToBank(runState.profile, slot))}
+                                onClick={() => {
+                                  const nextProfile = unequipSlotToBank(runState.profile, slot);
+                                  if (nextProfile === runState.profile) showToast(VAULT_FULL_MESSAGE);
+                                  else updateProfile(nextProfile);
+                                }}
                                 className="px-1.5 py-0.5 rounded bg-[#15241f] border border-[#2b473d] text-[9px] text-[#9bc4b4]"
                               >
                                 ✕
@@ -1984,7 +2054,12 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                         onClick={() => item && setSelectedVaultItemId(item.id)}
                         onDoubleClick={() => {
                           if (item) {
-                            updateProfile(equipFromBankToSlot(runState.profile, item.id));
+                            const nextProfile = equipFromBankToSlot(runState.profile, item.id);
+                            if (nextProfile === runState.profile) {
+                              showToast(VAULT_FULL_MESSAGE);
+                              return;
+                            }
+                            updateProfile(nextProfile);
                             deepSignalAudio.playPickup("gear");
                           }
                         }}
@@ -2052,7 +2127,12 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                       <button
                         type="button"
                         onClick={() => {
-                          updateProfile(equipFromBankToSlot(runState.profile, selectedVaultItem.id));
+                          const nextProfile = equipFromBankToSlot(runState.profile, selectedVaultItem.id);
+                          if (nextProfile === runState.profile) {
+                            showToast(VAULT_FULL_MESSAGE);
+                            return;
+                          }
+                          updateProfile(nextProfile);
                           deepSignalAudio.playPickup("gear");
                           showToast(`EQUIPPED ${selectedVaultItem.name.toUpperCase()}`);
                         }}
@@ -2398,7 +2478,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          {bossUnlocked && (
+                          {!ARMORY_DEPLOY_STATUSES.includes(runState.status) && (
+                            <div className="text-[10px] font-bold text-[#ffcf56]">Finish or extract the run first.</div>
+                          )}
+                          {ARMORY_DEPLOY_STATUSES.includes(runState.status) && bossUnlocked && (
                             <button
                               type="button"
                               onClick={() => {
@@ -2412,6 +2495,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                               ⚔ BOSS F{sectorBossFloor}
                             </button>
                           )}
+                          {ARMORY_DEPLOY_STATUSES.includes(runState.status) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -2424,6 +2508,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           >
                             ▶ DEPLOY F{String(selectedStartFloor).padStart(2, "0")}
                           </button>
+                          )}
                         </div>
                       </div>
 
@@ -2658,7 +2743,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   {/* CHAPTER 4: ALL 8 ENEMIES (Sprite Always Visible; Lore & Combat Intel Locked Until Defeated) */}
                   {bookChapter === "enemies" && (
                     <div className="bg-[#0b1411] border border-[#1f362e] rounded-lg p-2.5 flex flex-col justify-between gap-2 flex-1 min-h-0 overflow-hidden">
-                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
+                      <div className="grid grid-cols-3 sm:grid-cols-9 gap-1">
                         {(["stalker", "brute", "archer", "phaser", "flyer", "bandit", "burrower", "mimic", "demodrone"] as const).map((eid) => {
                           const entry = ENEMY_LORE_CODEX[eid];
                           const selected = selectedEnemyCodexId === eid;

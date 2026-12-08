@@ -1,6 +1,7 @@
 // Behaviours for Husk Archer, Husk Phaser and Husk Bandit.
 // Only types are imported from the engine, so there is no circular import at runtime.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
+import { swingBlockedByWall } from "./projectile-rules";
 
 // ---- Tunable numbers ----
 const WORLD_W = 720; // same as WORLD_WIDTH in the engine
@@ -16,6 +17,7 @@ const ARCHER_ARROW_SPEED = 230;
 const ARCHER_ARROW_LIFE_MS = 2400;
 const ARCHER_ARROW_MIN_DAMAGE = 4;
 const ARCHER_ARROW_COLOR = "#a5d6a7";
+const ARCHER_SIGHT_RADIUS = 12; // player body size used for the wall line-of-sight check
 
 const PHASER_MIN_BLINK_DIST = 110; // only blinks when the player is at least this far
 const PHASER_LAND_MIN = 52; // lands this far from the player (min)
@@ -71,10 +73,12 @@ export function runMobAbility(enemy: Enemy, ctx: MobContext): Enemy | null | und
   const toward = { x: dx / len, y: dy / len };
 
   if (enemy.kind === "archer") {
+    const hasSight = !swingBlockedByWall(enemy.x, enemy.y, ctx.player.x, ctx.player.y, ARCHER_SIGHT_RADIUS, ctx.room);
     // Arrow windup, then fire an aimed arrow
     if (enemy.specialWindupMs > 0) {
       const left = enemy.specialWindupMs - ctx.deltaMs;
       if (left > 0) return { ...enemy, specialWindupMs: left, facingX: toward.x, facingY: toward.y };
+      if (!hasSight) return { ...enemy, specialWindupMs: 0, specialType: "none", facingX: toward.x, facingY: toward.y }; // lost sight: no arrow, try again next frame
       ctx.projectiles.push({
         id: ctx.nextId(),
         x: enemy.x + toward.x * 16,
@@ -92,7 +96,7 @@ export function runMobAbility(enemy: Enemy, ctx: MobContext): Enemy | null | und
       const m = retreat(enemy, ctx, -toward.x, -toward.y, seconds);
       return { ...enemy, x: m.x, y: m.y, facingX: toward.x, facingY: toward.y };
     }
-    if (enemy.abilityCooldownMs <= 0 && dist <= ARCHER_SHOOT_RANGE) {
+    if (enemy.abilityCooldownMs <= 0 && dist <= ARCHER_SHOOT_RANGE && hasSight) {
       return { ...enemy, specialWindupMs: ARCHER_WINDUP_MS, maxSpecialWindupMs: ARCHER_WINDUP_MS, specialType: "arrow", facingX: toward.x, facingY: toward.y };
     }
     if (dist > ARCHER_COMFORT_DIST) {
