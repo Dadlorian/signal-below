@@ -2592,7 +2592,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                       </div>
 
                       {/* Compact Zero-Scroll 15-Column Icon Matrix */}
-                      <div className="grid grid-cols-15 gap-0.5 flex-1 min-h-0 content-start" style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))" }}>
+                      <div className="grid grid-cols-15 gap-0.5 flex-1 min-h-0 content-start overflow-y-auto" style={{ gridTemplateColumns: "repeat(15, minmax(0, 1fr))" }}>
                         {filteredCatalog.map((bp) => {
                           const discovered = runState.profile.discoveredItems.includes(bp.baseKey);
                           const isSelected = bp.baseKey === selectedIndexBaseKey;

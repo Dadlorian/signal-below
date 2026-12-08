@@ -25,7 +25,7 @@ import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossS
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
-import { applyBossText, applySectorText, catalogItemName } from "../config";
+import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 
 export {
@@ -606,6 +606,9 @@ export type CatalogBlueprint = {
   weaponType?: WeaponArchetype;
   variantIndex: number;
   basePower: number;
+  /** Extra items only: the floors where it can drop. No range = any floor. */
+  minFloor?: number;
+  maxFloor?: number;
 };
 
 const CATALOG_NAMES: Record<GearSlot, Record<GearRarity, [string, string, string]>> = {
@@ -685,6 +688,35 @@ export const FULL_ITEM_CATALOG: CatalogBlueprint[] = (() => {
         });
       }
     }
+  }
+  // Extra items from items.yaml `extra:` come after the built-in 105 (their order never changes the built-ins).
+  // Same stat strength as built-ins of that rarity; the save id is the extra's id.
+  const taken = new Set(list.map((b) => b.baseKey));
+  const addedCount: Record<string, number> = {};
+  for (const extra of EXTRA_ITEMS) {
+    const slot = extra.slot as GearSlot;
+    const rarity = extra.rarity as GearRarity;
+    const baseKey = `${slot}:${rarity}:${extra.id}`;
+    if (taken.has(baseKey)) continue; // never reuse a built-in or earlier save id
+    taken.add(baseKey);
+    const rIdx = rarities.indexOf(rarity);
+    if (rIdx < 0) continue;
+    const countKey = `${slot}:${rarity}`;
+    const added = addedCount[countKey] ?? 0;
+    addedCount[countKey] = added + 1;
+    const variantIndex = added % 3;
+    const bp: CatalogBlueprint = {
+      baseKey,
+      slot,
+      rarity,
+      name: extra.name,
+      weaponType: slot === "weapon" ? WEAPON_TIER_ORDER.at(rIdx) : undefined,
+      variantIndex,
+      basePower: (rIdx + 1) * 4 + variantIndex,
+    };
+    if (extra.minFloor !== undefined) bp.minFloor = extra.minFloor;
+    if (extra.maxFloor !== undefined) bp.maxFloor = extra.maxFloor;
+    list.push(bp);
   }
   return list;
 })();
@@ -936,7 +968,10 @@ export function makeGearFromBlueprint(bp: CatalogBlueprint, floor = 1): GearItem
 export function makeGear(floor: number, forcedSlot?: GearSlot, forcedRarity?: GearRarity): GearItem {
   const slot = forcedSlot ?? ALL_GEAR_SLOTS.at(Math.floor(Math.random() * ALL_GEAR_SLOTS.length))!;
   const rarity = forcedRarity ?? rollRarity(floor);
-  const candidates = FULL_ITEM_CATALOG.filter((b) => b.slot === slot && b.rarity === rarity);
+  const allCandidates = FULL_ITEM_CATALOG.filter((b) => b.slot === slot && b.rarity === rarity);
+  // Extras with a floor range only drop inside it; with none left, fall back to the full list.
+  const fitting = allCandidates.filter((b) => (b.minFloor === undefined || floor >= b.minFloor) && (b.maxFloor === undefined || floor <= b.maxFloor));
+  const candidates = fitting.length > 0 ? fitting : allCandidates;
   const picked = candidates.at(Math.floor(Math.random() * candidates.length))!;
   return makeGearFromBlueprint(picked, floor);
 }

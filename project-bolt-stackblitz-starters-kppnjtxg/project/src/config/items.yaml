@@ -6,6 +6,17 @@
 # Slot and rarity names (weapon, Common ...) are part of saves and must stay as they are.
 # Indent with 2 spaces, never tabs. Keep the text in "double quotes".
 # A broken or missing value falls back to the name built into the game.
+#
+# EXTRA ITEMS: the `extra:` list at the end adds more items on top of the built-in 105.
+# Each entry needs: slot (weapon, helmet, chestplate, pants, shoes, necklace, ring),
+# rarity (Common, Uncommon, Rare, Epic, Legendary), id and name.
+#   id   = small letters, 1-60 characters, not used by any other item. NEVER change an id after
+#          release: saves remember items by it. A new item always gets a new id.
+#   name = 1-60 characters.
+#   minFloor / maxFloor (optional, whole numbers 1-9999) = the floors where it can drop.
+#          Leave them out and it can drop on any floor.
+# Extras have the same strength as built-in items of the same rarity. A bad entry is skipped
+# (with a [config] message in the browser console); the other entries still load.
 
 weapon:
   Common:
@@ -278,3 +289,1535 @@ starter:
     name: "Reinforced Greaves"
   starter-shoes-boots:
     name: "Tread Boots"
+
+# EXTRA ITEMS (add real entries under an `extra:` line; the lines below are only an example):
+#
+# extra:
+#   - slot: "helmet"
+#     rarity: "Rare"
+#     id: "example visor"
+#     name: "Example Visor"
+#   - slot: "weapon"
+#     rarity: "Epic"
+#     id: "example blade"
+#     name: "Example Blade"
+#     minFloor: 20
+#     maxFloor: 60
+
+# ---- Extra items (added on top of the 105 above; nothing above is replaced) ----
+# 252 more items, themed by sector. Each one can only drop on its own sector's floors
+# (minFloor to maxFloor), and has the same strength as the originals of that slot and rarity.
+# You can rename any "name" freely. NEVER change an "id" once players may have the item.
+extra:
+  - slot: weapon
+    rarity: Common
+    id: "guard post shortsword"
+    name: "Guard Post Shortsword"
+    minFloor: 1
+    maxFloor: 10
+  - slot: weapon
+    rarity: Common
+    id: "glass shard sabre"
+    name: "Glass Shard Sabre"
+    minFloor: 11
+    maxFloor: 20
+  - slot: weapon
+    rarity: Common
+    id: "heatsink cutlass"
+    name: "Heatsink Cutlass"
+    minFloor: 21
+    maxFloor: 30
+  - slot: weapon
+    rarity: Common
+    id: "spooled tape backsword"
+    name: "Spooled Tape Backsword"
+    minFloor: 31
+    maxFloor: 40
+  - slot: weapon
+    rarity: Common
+    id: "frostbitten gladius"
+    name: "Frostbitten Gladius"
+    minFloor: 41
+    maxFloor: 50
+  - slot: weapon
+    rarity: Uncommon
+    id: "perimeter foil"
+    name: "Perimeter Foil"
+    minFloor: 1
+    maxFloor: 10
+  - slot: weapon
+    rarity: Uncommon
+    id: "acid-etched rapier"
+    name: "Acid-Etched Rapier"
+    minFloor: 11
+    maxFloor: 20
+  - slot: weapon
+    rarity: Uncommon
+    id: "circuit-trace rapier"
+    name: "Circuit-Trace Rapier"
+    minFloor: 21
+    maxFloor: 30
+  - slot: weapon
+    rarity: Uncommon
+    id: "magnetic tape foil"
+    name: "Magnetic Tape Foil"
+    minFloor: 31
+    maxFloor: 40
+  - slot: weapon
+    rarity: Uncommon
+    id: "liquid-nitrogen foil"
+    name: "Liquid-Nitrogen Foil"
+    minFloor: 41
+    maxFloor: 50
+  - slot: weapon
+    rarity: Uncommon
+    id: "ember-tempered rapier"
+    name: "Ember-Tempered Rapier"
+    minFloor: 51
+    maxFloor: 60
+  - slot: weapon
+    rarity: Uncommon
+    id: "burlap-wrapped foil"
+    name: "Burlap-Wrapped Foil"
+    minFloor: 61
+    maxFloor: 70
+  - slot: weapon
+    rarity: Uncommon
+    id: "molten alloy rapier"
+    name: "Molten Alloy Rapier"
+    minFloor: 71
+    maxFloor: 80
+  - slot: weapon
+    rarity: Rare
+    id: "chemical spill claymore"
+    name: "Chemical Spill Claymore"
+    minFloor: 11
+    maxFloor: 20
+  - slot: weapon
+    rarity: Rare
+    id: "server-rack claymore"
+    name: "Server-Rack Claymore"
+    minFloor: 21
+    maxFloor: 30
+  - slot: weapon
+    rarity: Rare
+    id: "archive vault broadsword"
+    name: "Archive Vault Broadsword"
+    minFloor: 31
+    maxFloor: 40
+  - slot: weapon
+    rarity: Rare
+    id: "permafrost broadsword"
+    name: "Permafrost Broadsword"
+    minFloor: 41
+    maxFloor: 50
+  - slot: weapon
+    rarity: Rare
+    id: "furnace-forged claymore"
+    name: "Furnace-Forged Claymore"
+    minFloor: 51
+    maxFloor: 60
+  - slot: weapon
+    rarity: Rare
+    id: "drill-bit broadsword"
+    name: "Drill-Bit Broadsword"
+    minFloor: 61
+    maxFloor: 70
+  - slot: weapon
+    rarity: Rare
+    id: "burrower claymore"
+    name: "Burrower Claymore"
+    minFloor: 71
+    maxFloor: 80
+  - slot: weapon
+    rarity: Rare
+    id: "aegis steel broadsword"
+    name: "Aegis Steel Broadsword"
+    minFloor: 81
+    maxFloor: 90
+  - slot: weapon
+    rarity: Rare
+    id: "gilded signal claymore"
+    name: "Gilded Signal Claymore"
+    minFloor: 91
+    maxFloor: 99
+  - slot: weapon
+    rarity: Epic
+    id: "overclock plasma cleaver"
+    name: "Overclock Plasma Cleaver"
+    minFloor: 21
+    maxFloor: 30
+  - slot: weapon
+    rarity: Epic
+    id: "memory-core cleaver"
+    name: "Memory-Core Cleaver"
+    minFloor: 31
+    maxFloor: 40
+  - slot: weapon
+    rarity: Epic
+    id: "cryo-plasma cleaver"
+    name: "Cryo-Plasma Cleaver"
+    minFloor: 41
+    maxFloor: 50
+  - slot: weapon
+    rarity: Epic
+    id: "magma plasma cleaver"
+    name: "Magma Plasma Cleaver"
+    minFloor: 51
+    maxFloor: 60
+  - slot: weapon
+    rarity: Epic
+    id: "riot-breaker cleaver"
+    name: "Riot-Breaker Cleaver"
+    minFloor: 61
+    maxFloor: 70
+  - slot: weapon
+    rarity: Epic
+    id: "molten arc cleaver"
+    name: "Molten Arc Cleaver"
+    minFloor: 71
+    maxFloor: 80
+  - slot: weapon
+    rarity: Epic
+    id: "aegis heavy blade"
+    name: "Aegis Heavy Blade"
+    minFloor: 81
+    maxFloor: 90
+  - slot: weapon
+    rarity: Epic
+    id: "sovereign plasma cleaver"
+    name: "Sovereign Plasma Cleaver"
+    minFloor: 91
+    maxFloor: 99
+  - slot: weapon
+    rarity: Legendary
+    id: "glacier executioner halberd"
+    name: "Glacier Executioner Halberd"
+    minFloor: 41
+    maxFloor: 50
+  - slot: weapon
+    rarity: Legendary
+    id: "magma executioner greatsword"
+    name: "Magma Executioner Greatsword"
+    minFloor: 51
+    maxFloor: 60
+  - slot: weapon
+    rarity: Legendary
+    id: "warden executioner halberd"
+    name: "Warden Executioner Halberd"
+    minFloor: 61
+    maxFloor: 70
+  - slot: weapon
+    rarity: Legendary
+    id: "smelter executioner greatsword"
+    name: "Smelter Executioner Greatsword"
+    minFloor: 71
+    maxFloor: 80
+  - slot: weapon
+    rarity: Legendary
+    id: "biometric executioner greatsword"
+    name: "Biometric Executioner Greatsword"
+    minFloor: 81
+    maxFloor: 90
+  - slot: weapon
+    rarity: Legendary
+    id: "signal sovereign greatsword"
+    name: "Signal Sovereign Greatsword"
+    minFloor: 91
+    maxFloor: 99
+  - slot: helmet
+    rarity: Common
+    id: "sentry bucket helm"
+    name: "Sentry Bucket Helm"
+    minFloor: 1
+    maxFloor: 10
+  - slot: helmet
+    rarity: Common
+    id: "lab goggle cap"
+    name: "Lab Goggle Cap"
+    minFloor: 11
+    maxFloor: 20
+  - slot: helmet
+    rarity: Common
+    id: "heatsink cap"
+    name: "Heatsink Cap"
+    minFloor: 21
+    maxFloor: 30
+  - slot: helmet
+    rarity: Common
+    id: "tape reel cap"
+    name: "Tape Reel Cap"
+    minFloor: 31
+    maxFloor: 40
+  - slot: helmet
+    rarity: Common
+    id: "frost rag cap"
+    name: "Frost Rag Cap"
+    minFloor: 41
+    maxFloor: 50
+  - slot: helmet
+    rarity: Uncommon
+    id: "guard post helm"
+    name: "Guard Post Helm"
+    minFloor: 1
+    maxFloor: 10
+  - slot: helmet
+    rarity: Uncommon
+    id: "chem splash visor"
+    name: "Chem Splash Visor"
+    minFloor: 11
+    maxFloor: 20
+  - slot: helmet
+    rarity: Uncommon
+    id: "server rack helm"
+    name: "Server Rack Helm"
+    minFloor: 21
+    maxFloor: 30
+  - slot: helmet
+    rarity: Uncommon
+    id: "archive dust hood"
+    name: "Archive Dust Hood"
+    minFloor: 31
+    maxFloor: 40
+  - slot: helmet
+    rarity: Uncommon
+    id: "pipe frost hood"
+    name: "Pipe Frost Hood"
+    minFloor: 41
+    maxFloor: 50
+  - slot: helmet
+    rarity: Uncommon
+    id: "ember shroud hood"
+    name: "Ember Shroud Hood"
+    minFloor: 51
+    maxFloor: 60
+  - slot: helmet
+    rarity: Uncommon
+    id: "riot visor helm"
+    name: "Riot Visor Helm"
+    minFloor: 61
+    maxFloor: 70
+  - slot: helmet
+    rarity: Uncommon
+    id: "burrower mask"
+    name: "Burrower Mask"
+    minFloor: 71
+    maxFloor: 80
+  - slot: helmet
+    rarity: Rare
+    id: "glasshouse optics helm"
+    name: "Glasshouse Optics Helm"
+    minFloor: 11
+    maxFloor: 20
+  - slot: helmet
+    rarity: Rare
+    id: "mainframe halo"
+    name: "Mainframe Halo"
+    minFloor: 21
+    maxFloor: 30
+  - slot: helmet
+    rarity: Rare
+    id: "magnetic archive helm"
+    name: "Magnetic Archive Helm"
+    minFloor: 31
+    maxFloor: 40
+  - slot: helmet
+    rarity: Rare
+    id: "cryo visage mask"
+    name: "Cryo Visage Mask"
+    minFloor: 41
+    maxFloor: 50
+  - slot: helmet
+    rarity: Rare
+    id: "lava shield helm"
+    name: "Lava Shield Helm"
+    minFloor: 51
+    maxFloor: 60
+  - slot: helmet
+    rarity: Rare
+    id: "barracks breacher helm"
+    name: "Barracks Breacher Helm"
+    minFloor: 61
+    maxFloor: 70
+  - slot: helmet
+    rarity: Rare
+    id: "molten alloy helm"
+    name: "Molten Alloy Helm"
+    minFloor: 71
+    maxFloor: 80
+  - slot: helmet
+    rarity: Rare
+    id: "executioner blackmask"
+    name: "Executioner Blackmask"
+    minFloor: 81
+    maxFloor: 90
+  - slot: helmet
+    rarity: Rare
+    id: "vault gilded visor"
+    name: "Vault Gilded Visor"
+    minFloor: 91
+    maxFloor: 99
+  - slot: helmet
+    rarity: Epic
+    id: "heatsink crown"
+    name: "Heatsink Crown"
+    minFloor: 21
+    maxFloor: 30
+  - slot: helmet
+    rarity: Epic
+    id: "memory core cowl"
+    name: "Memory Core Cowl"
+    minFloor: 31
+    maxFloor: 40
+  - slot: helmet
+    rarity: Epic
+    id: "permafrost aegis helm"
+    name: "Permafrost Aegis Helm"
+    minFloor: 41
+    maxFloor: 50
+  - slot: helmet
+    rarity: Epic
+    id: "ember crown visor"
+    name: "Ember Crown Visor"
+    minFloor: 51
+    maxFloor: 60
+  - slot: helmet
+    rarity: Epic
+    id: "riot warden cowl"
+    name: "Riot Warden Cowl"
+    minFloor: 61
+    maxFloor: 70
+  - slot: helmet
+    rarity: Epic
+    id: "burrower forge visor"
+    name: "Burrower Forge Visor"
+    minFloor: 71
+    maxFloor: 80
+  - slot: helmet
+    rarity: Epic
+    id: "aegis steel visor"
+    name: "Aegis Steel Visor"
+    minFloor: 81
+    maxFloor: 90
+  - slot: helmet
+    rarity: Epic
+    id: "gilded resonance crown"
+    name: "Gilded Resonance Crown"
+    minFloor: 91
+    maxFloor: 99
+  - slot: helmet
+    rarity: Legendary
+    id: "glacial monarch helm"
+    name: "Glacial Monarch Helm"
+    minFloor: 41
+    maxFloor: 50
+  - slot: helmet
+    rarity: Legendary
+    id: "pyre monarch crown"
+    name: "Pyre Monarch Crown"
+    minFloor: 51
+    maxFloor: 60
+  - slot: helmet
+    rarity: Legendary
+    id: "garrison tyrant helm"
+    name: "Garrison Tyrant Helm"
+    minFloor: 61
+    maxFloor: 70
+  - slot: helmet
+    rarity: Legendary
+    id: "forge titan crown"
+    name: "Forge Titan Crown"
+    minFloor: 71
+    maxFloor: 80
+  - slot: helmet
+    rarity: Legendary
+    id: "executioner sovereign mask"
+    name: "Executioner Sovereign Mask"
+    minFloor: 81
+    maxFloor: 90
+  - slot: helmet
+    rarity: Legendary
+    id: "signal sovereign crown"
+    name: "Signal Sovereign Crown"
+    minFloor: 91
+    maxFloor: 99
+  - slot: chestplate
+    rarity: Common
+    id: "sentry flak vest"
+    name: "Sentry Flak Vest"
+    minFloor: 1
+    maxFloor: 10
+  - slot: chestplate
+    rarity: Common
+    id: "lab apron tunic"
+    name: "Lab Apron Tunic"
+    minFloor: 11
+    maxFloor: 20
+  - slot: chestplate
+    rarity: Common
+    id: "rack mount jerkin"
+    name: "Rack Mount Jerkin"
+    minFloor: 21
+    maxFloor: 30
+  - slot: chestplate
+    rarity: Common
+    id: "archive wrap tunic"
+    name: "Archive Wrap Tunic"
+    minFloor: 31
+    maxFloor: 40
+  - slot: chestplate
+    rarity: Common
+    id: "frost patch jerkin"
+    name: "Frost Patch Jerkin"
+    minFloor: 41
+    maxFloor: 50
+  - slot: chestplate
+    rarity: Uncommon
+    id: "perimeter flak plate"
+    name: "Perimeter Flak Plate"
+    minFloor: 1
+    maxFloor: 10
+  - slot: chestplate
+    rarity: Uncommon
+    id: "sealed chem smock"
+    name: "Sealed Chem Smock"
+    minFloor: 11
+    maxFloor: 20
+  - slot: chestplate
+    rarity: Uncommon
+    id: "circuit weave vest"
+    name: "Circuit Weave Vest"
+    minFloor: 21
+    maxFloor: 30
+  - slot: chestplate
+    rarity: Uncommon
+    id: "tape mesh cuirass"
+    name: "Tape Mesh Cuirass"
+    minFloor: 31
+    maxFloor: 40
+  - slot: chestplate
+    rarity: Uncommon
+    id: "frostline cuirass"
+    name: "Frostline Cuirass"
+    minFloor: 41
+    maxFloor: 50
+  - slot: chestplate
+    rarity: Uncommon
+    id: "magma shell vest"
+    name: "Magma Shell Vest"
+    minFloor: 51
+    maxFloor: 60
+  - slot: chestplate
+    rarity: Uncommon
+    id: "riot plate vest"
+    name: "Riot Plate Vest"
+    minFloor: 61
+    maxFloor: 70
+  - slot: chestplate
+    rarity: Uncommon
+    id: "ore hide vest"
+    name: "Ore Hide Vest"
+    minFloor: 71
+    maxFloor: 80
+  - slot: chestplate
+    rarity: Rare
+    id: "vial rack breastplate"
+    name: "Vial Rack Breastplate"
+    minFloor: 11
+    maxFloor: 20
+  - slot: chestplate
+    rarity: Rare
+    id: "heatsink harness"
+    name: "Heatsink Harness"
+    minFloor: 21
+    maxFloor: 30
+  - slot: chestplate
+    rarity: Rare
+    id: "memory bank harness"
+    name: "Memory Bank Harness"
+    minFloor: 31
+    maxFloor: 40
+  - slot: chestplate
+    rarity: Rare
+    id: "permafrost breastplate"
+    name: "Permafrost Breastplate"
+    minFloor: 41
+    maxFloor: 50
+  - slot: chestplate
+    rarity: Rare
+    id: "lava-lined breastplate"
+    name: "Lava-Lined Breastplate"
+    minFloor: 51
+    maxFloor: 60
+  - slot: chestplate
+    rarity: Rare
+    id: "breacher storm harness"
+    name: "Breacher Storm Harness"
+    minFloor: 61
+    maxFloor: 70
+  - slot: chestplate
+    rarity: Rare
+    id: "smelter plate rig"
+    name: "Smelter Plate Rig"
+    minFloor: 71
+    maxFloor: 80
+  - slot: chestplate
+    rarity: Rare
+    id: "executioner bulwark"
+    name: "Executioner Bulwark"
+    minFloor: 81
+    maxFloor: 90
+  - slot: chestplate
+    rarity: Rare
+    id: "gilded resonance plate"
+    name: "Gilded Resonance Plate"
+    minFloor: 91
+    maxFloor: 99
+  - slot: chestplate
+    rarity: Epic
+    id: "mainframe carapace"
+    name: "Mainframe Carapace"
+    minFloor: 21
+    maxFloor: 30
+  - slot: chestplate
+    rarity: Epic
+    id: "archivist carapace"
+    name: "Archivist Carapace"
+    minFloor: 31
+    maxFloor: 40
+  - slot: chestplate
+    rarity: Epic
+    id: "glacier carapace"
+    name: "Glacier Carapace"
+    minFloor: 41
+    maxFloor: 50
+  - slot: chestplate
+    rarity: Epic
+    id: "ember heart carapace"
+    name: "Ember Heart Carapace"
+    minFloor: 51
+    maxFloor: 60
+  - slot: chestplate
+    rarity: Epic
+    id: "warden siege cuirass"
+    name: "Warden Siege Cuirass"
+    minFloor: 61
+    maxFloor: 70
+  - slot: chestplate
+    rarity: Epic
+    id: "crucible burrower plate"
+    name: "Crucible Burrower Plate"
+    minFloor: 71
+    maxFloor: 80
+  - slot: chestplate
+    rarity: Epic
+    id: "aegis steel cuirass"
+    name: "Aegis Steel Cuirass"
+    minFloor: 81
+    maxFloor: 90
+  - slot: chestplate
+    rarity: Epic
+    id: "vault warden carapace"
+    name: "Vault Warden Carapace"
+    minFloor: 91
+    maxFloor: 99
+  - slot: chestplate
+    rarity: Legendary
+    id: "glacial dreadplate"
+    name: "Glacial Dreadplate"
+    minFloor: 41
+    maxFloor: 50
+  - slot: chestplate
+    rarity: Legendary
+    id: "magma sovereign plate"
+    name: "Magma Sovereign Plate"
+    minFloor: 51
+    maxFloor: 60
+  - slot: chestplate
+    rarity: Legendary
+    id: "garrison tyrant plate"
+    name: "Garrison Tyrant Plate"
+    minFloor: 61
+    maxFloor: 70
+  - slot: chestplate
+    rarity: Legendary
+    id: "forge titan dreadplate"
+    name: "Forge Titan Dreadplate"
+    minFloor: 71
+    maxFloor: 80
+  - slot: chestplate
+    rarity: Legendary
+    id: "executioner aegis carapace"
+    name: "Executioner Aegis Carapace"
+    minFloor: 81
+    maxFloor: 90
+  - slot: chestplate
+    rarity: Legendary
+    id: "signal sovereign aegis"
+    name: "Signal Sovereign Aegis"
+    minFloor: 91
+    maxFloor: 99
+  - slot: pants
+    rarity: Common
+    id: "sentry work gaiters"
+    name: "Sentry Work Gaiters"
+    minFloor: 1
+    maxFloor: 10
+  - slot: pants
+    rarity: Common
+    id: "lab splash trousers"
+    name: "Lab Splash Trousers"
+    minFloor: 11
+    maxFloor: 20
+  - slot: pants
+    rarity: Common
+    id: "cable run trousers"
+    name: "Cable Run Trousers"
+    minFloor: 21
+    maxFloor: 30
+  - slot: pants
+    rarity: Common
+    id: "spool wrap trousers"
+    name: "Spool Wrap Trousers"
+    minFloor: 31
+    maxFloor: 40
+  - slot: pants
+    rarity: Common
+    id: "frost stitch trousers"
+    name: "Frost Stitch Trousers"
+    minFloor: 41
+    maxFloor: 50
+  - slot: pants
+    rarity: Uncommon
+    id: "perimeter patrol pants"
+    name: "Perimeter Patrol Pants"
+    minFloor: 1
+    maxFloor: 10
+  - slot: pants
+    rarity: Uncommon
+    id: "hazard lab leggings"
+    name: "Hazard Lab Leggings"
+    minFloor: 11
+    maxFloor: 20
+  - slot: pants
+    rarity: Uncommon
+    id: "server run leggings"
+    name: "Server Run Leggings"
+    minFloor: 21
+    maxFloor: 30
+  - slot: pants
+    rarity: Uncommon
+    id: "archive stack chaps"
+    name: "Archive Stack Chaps"
+    minFloor: 31
+    maxFloor: 40
+  - slot: pants
+    rarity: Uncommon
+    id: "frostline chaps"
+    name: "Frostline Chaps"
+    minFloor: 41
+    maxFloor: 50
+  - slot: pants
+    rarity: Uncommon
+    id: "magma shin wraps"
+    name: "Magma Shin Wraps"
+    minFloor: 51
+    maxFloor: 60
+  - slot: pants
+    rarity: Uncommon
+    id: "riot shin guards"
+    name: "Riot Shin Guards"
+    minFloor: 61
+    maxFloor: 70
+  - slot: pants
+    rarity: Uncommon
+    id: "ore hauler chaps"
+    name: "Ore Hauler Chaps"
+    minFloor: 71
+    maxFloor: 80
+  - slot: pants
+    rarity: Rare
+    id: "acid splash greaves"
+    name: "Acid Splash Greaves"
+    minFloor: 11
+    maxFloor: 20
+  - slot: pants
+    rarity: Rare
+    id: "heatsink striders"
+    name: "Heatsink Striders"
+    minFloor: 21
+    maxFloor: 30
+  - slot: pants
+    rarity: Rare
+    id: "magnetic clamp greaves"
+    name: "Magnetic Clamp Greaves"
+    minFloor: 31
+    maxFloor: 40
+  - slot: pants
+    rarity: Rare
+    id: "permafrost cuisses"
+    name: "Permafrost Cuisses"
+    minFloor: 41
+    maxFloor: 50
+  - slot: pants
+    rarity: Rare
+    id: "lava shin plates"
+    name: "Lava Shin Plates"
+    minFloor: 51
+    maxFloor: 60
+  - slot: pants
+    rarity: Rare
+    id: "breacher leg plates"
+    name: "Breacher Leg Plates"
+    minFloor: 61
+    maxFloor: 70
+  - slot: pants
+    rarity: Rare
+    id: "smelter cuisses"
+    name: "Smelter Cuisses"
+    minFloor: 71
+    maxFloor: 80
+  - slot: pants
+    rarity: Rare
+    id: "executioner leg guards"
+    name: "Executioner Leg Guards"
+    minFloor: 81
+    maxFloor: 90
+  - slot: pants
+    rarity: Rare
+    id: "gilded stride greaves"
+    name: "Gilded Stride Greaves"
+    minFloor: 91
+    maxFloor: 99
+  - slot: pants
+    rarity: Epic
+    id: "circuit stride greaves"
+    name: "Circuit Stride Greaves"
+    minFloor: 21
+    maxFloor: 30
+  - slot: pants
+    rarity: Epic
+    id: "memory sync leggings"
+    name: "Memory Sync Leggings"
+    minFloor: 31
+    maxFloor: 40
+  - slot: pants
+    rarity: Epic
+    id: "glacier cuisses"
+    name: "Glacier Cuisses"
+    minFloor: 41
+    maxFloor: 50
+  - slot: pants
+    rarity: Epic
+    id: "ember tread cuisses"
+    name: "Ember Tread Cuisses"
+    minFloor: 51
+    maxFloor: 60
+  - slot: pants
+    rarity: Epic
+    id: "warden riot cuisses"
+    name: "Warden Riot Cuisses"
+    minFloor: 61
+    maxFloor: 70
+  - slot: pants
+    rarity: Epic
+    id: "ore tread cuisses"
+    name: "Ore Tread Cuisses"
+    minFloor: 71
+    maxFloor: 80
+  - slot: pants
+    rarity: Epic
+    id: "aegis steel cuisses"
+    name: "Aegis Steel Cuisses"
+    minFloor: 81
+    maxFloor: 90
+  - slot: pants
+    rarity: Epic
+    id: "gilded resonance tassets"
+    name: "Gilded Resonance Tassets"
+    minFloor: 91
+    maxFloor: 99
+  - slot: pants
+    rarity: Legendary
+    id: "glacial sovereign greaves"
+    name: "Glacial Sovereign Greaves"
+    minFloor: 41
+    maxFloor: 50
+  - slot: pants
+    rarity: Legendary
+    id: "magma sovereign cuisses"
+    name: "Magma Sovereign Cuisses"
+    minFloor: 51
+    maxFloor: 60
+  - slot: pants
+    rarity: Legendary
+    id: "garrison tyrant greaves"
+    name: "Garrison Tyrant Greaves"
+    minFloor: 61
+    maxFloor: 70
+  - slot: pants
+    rarity: Legendary
+    id: "forge titan tassets"
+    name: "Forge Titan Tassets"
+    minFloor: 71
+    maxFloor: 80
+  - slot: pants
+    rarity: Legendary
+    id: "executioner sovereign cuisses"
+    name: "Executioner Sovereign Cuisses"
+    minFloor: 81
+    maxFloor: 90
+  - slot: pants
+    rarity: Legendary
+    id: "signal sovereign stride"
+    name: "Signal Sovereign Stride"
+    minFloor: 91
+    maxFloor: 99
+  - slot: shoes
+    rarity: Common
+    id: "guard post boots"
+    name: "Guard Post Boots"
+    minFloor: 1
+    maxFloor: 10
+  - slot: shoes
+    rarity: Common
+    id: "acid-stained galoshes"
+    name: "Acid-Stained Galoshes"
+    minFloor: 11
+    maxFloor: 20
+  - slot: shoes
+    rarity: Common
+    id: "grated catwalk boots"
+    name: "Grated Catwalk Boots"
+    minFloor: 21
+    maxFloor: 30
+  - slot: shoes
+    rarity: Common
+    id: "filing clerk shoes"
+    name: "Filing Clerk Shoes"
+    minFloor: 31
+    maxFloor: 40
+  - slot: shoes
+    rarity: Common
+    id: "frost-crust treads"
+    name: "Frost-Crust Treads"
+    minFloor: 41
+    maxFloor: 50
+  - slot: shoes
+    rarity: Uncommon
+    id: "sentry patrol boots"
+    name: "Sentry Patrol Boots"
+    minFloor: 1
+    maxFloor: 10
+  - slot: shoes
+    rarity: Uncommon
+    id: "vat-splash boots"
+    name: "Vat-Splash Boots"
+    minFloor: 11
+    maxFloor: 20
+  - slot: shoes
+    rarity: Uncommon
+    id: "fan-vent runners"
+    name: "Fan-Vent Runners"
+    minFloor: 21
+    maxFloor: 30
+  - slot: shoes
+    rarity: Uncommon
+    id: "microfiche soles"
+    name: "Microfiche Soles"
+    minFloor: 31
+    maxFloor: 40
+  - slot: shoes
+    rarity: Uncommon
+    id: "chilled pipe treads"
+    name: "Chilled Pipe Treads"
+    minFloor: 41
+    maxFloor: 50
+  - slot: shoes
+    rarity: Uncommon
+    id: "ash-lined stompers"
+    name: "Ash-Lined Stompers"
+    minFloor: 51
+    maxFloor: 60
+  - slot: shoes
+    rarity: Uncommon
+    id: "riot line stompers"
+    name: "Riot Line Stompers"
+    minFloor: 61
+    maxFloor: 70
+  - slot: shoes
+    rarity: Uncommon
+    id: "slag-crust clogs"
+    name: "Slag-Crust Clogs"
+    minFloor: 71
+    maxFloor: 80
+  - slot: shoes
+    rarity: Rare
+    id: "reagent-proof treads"
+    name: "Reagent-Proof Treads"
+    minFloor: 11
+    maxFloor: 20
+  - slot: shoes
+    rarity: Rare
+    id: "overclock sprinters"
+    name: "Overclock Sprinters"
+    minFloor: 21
+    maxFloor: 30
+  - slot: shoes
+    rarity: Rare
+    id: "magnetic tape striders"
+    name: "Magnetic Tape Striders"
+    minFloor: 31
+    maxFloor: 40
+  - slot: shoes
+    rarity: Rare
+    id: "liquid-nitrogen striders"
+    name: "Liquid-Nitrogen Striders"
+    minFloor: 41
+    maxFloor: 50
+  - slot: shoes
+    rarity: Rare
+    id: "magma-sole stompers"
+    name: "Magma-Sole Stompers"
+    minFloor: 51
+    maxFloor: 60
+  - slot: shoes
+    rarity: Rare
+    id: "drill-sergeant boots"
+    name: "Drill-Sergeant Boots"
+    minFloor: 61
+    maxFloor: 70
+  - slot: shoes
+    rarity: Rare
+    id: "smelter foundry boots"
+    name: "Smelter Foundry Boots"
+    minFloor: 71
+    maxFloor: 80
+  - slot: shoes
+    rarity: Rare
+    id: "bulkhead sabatons"
+    name: "Bulkhead Sabatons"
+    minFloor: 81
+    maxFloor: 90
+  - slot: shoes
+    rarity: Rare
+    id: "gilded resonance boots"
+    name: "Gilded Resonance Boots"
+    minFloor: 91
+    maxFloor: 99
+  - slot: shoes
+    rarity: Epic
+    id: "relay surge sabatons"
+    name: "Relay Surge Sabatons"
+    minFloor: 21
+    maxFloor: 30
+  - slot: shoes
+    rarity: Epic
+    id: "archival stasis boots"
+    name: "Archival Stasis Boots"
+    minFloor: 31
+    maxFloor: 40
+  - slot: shoes
+    rarity: Epic
+    id: "glacier lattice boots"
+    name: "Glacier Lattice Boots"
+    minFloor: 41
+    maxFloor: 50
+  - slot: shoes
+    rarity: Epic
+    id: "pyro-forged clawboots"
+    name: "Pyro-Forged Clawboots"
+    minFloor: 51
+    maxFloor: 60
+  - slot: shoes
+    rarity: Epic
+    id: "combat drop boots"
+    name: "Combat Drop Boots"
+    minFloor: 61
+    maxFloor: 70
+  - slot: shoes
+    rarity: Epic
+    id: "molten alloy sabatons"
+    name: "Molten Alloy Sabatons"
+    minFloor: 71
+    maxFloor: 80
+  - slot: shoes
+    rarity: Epic
+    id: "aegis steel treads"
+    name: "Aegis Steel Treads"
+    minFloor: 81
+    maxFloor: 90
+  - slot: shoes
+    rarity: Epic
+    id: "gilded signal sabatons"
+    name: "Gilded Signal Sabatons"
+    minFloor: 91
+    maxFloor: 99
+  - slot: shoes
+    rarity: Legendary
+    id: "absolute zero treads"
+    name: "Absolute Zero Treads"
+    minFloor: 41
+    maxFloor: 50
+  - slot: shoes
+    rarity: Legendary
+    id: "eternal ember boots"
+    name: "Eternal Ember Boots"
+    minFloor: 51
+    maxFloor: 60
+  - slot: shoes
+    rarity: Legendary
+    id: "juggernaut drill-boots"
+    name: "Juggernaut Drill-Boots"
+    minFloor: 61
+    maxFloor: 70
+  - slot: shoes
+    rarity: Legendary
+    id: "titan forge sabatons"
+    name: "Titan Forge Sabatons"
+    minFloor: 71
+    maxFloor: 80
+  - slot: shoes
+    rarity: Legendary
+    id: "last verdict boots"
+    name: "Last Verdict Boots"
+    minFloor: 81
+    maxFloor: 90
+  - slot: shoes
+    rarity: Legendary
+    id: "sovereign signal sabatons"
+    name: "Sovereign Signal Sabatons"
+    minFloor: 91
+    maxFloor: 99
+  - slot: necklace
+    rarity: Common
+    id: "sentry ration tag"
+    name: "Sentry Ration Tag"
+    minFloor: 1
+    maxFloor: 10
+  - slot: necklace
+    rarity: Common
+    id: "vial cap pendant"
+    name: "Vial Cap Pendant"
+    minFloor: 11
+    maxFloor: 20
+  - slot: necklace
+    rarity: Common
+    id: "heatsink fin pendant"
+    name: "Heatsink Fin Pendant"
+    minFloor: 21
+    maxFloor: 30
+  - slot: necklace
+    rarity: Common
+    id: "tape reel charm"
+    name: "Tape Reel Charm"
+    minFloor: 31
+    maxFloor: 40
+  - slot: necklace
+    rarity: Common
+    id: "frozen pipe collar"
+    name: "Frozen Pipe Collar"
+    minFloor: 41
+    maxFloor: 50
+  - slot: necklace
+    rarity: Uncommon
+    id: "bunker key lanyard"
+    name: "Bunker Key Lanyard"
+    minFloor: 1
+    maxFloor: 10
+  - slot: necklace
+    rarity: Uncommon
+    id: "beaker glass pendant"
+    name: "Beaker Glass Pendant"
+    minFloor: 11
+    maxFloor: 20
+  - slot: necklace
+    rarity: Uncommon
+    id: "cooling fan locket"
+    name: "Cooling Fan Locket"
+    minFloor: 21
+    maxFloor: 30
+  - slot: necklace
+    rarity: Uncommon
+    id: "microfilm locket"
+    name: "Microfilm Locket"
+    minFloor: 31
+    maxFloor: 40
+  - slot: necklace
+    rarity: Uncommon
+    id: "nitrogen frost chain"
+    name: "Nitrogen Frost Chain"
+    minFloor: 41
+    maxFloor: 50
+  - slot: necklace
+    rarity: Uncommon
+    id: "ember vent collar"
+    name: "Ember Vent Collar"
+    minFloor: 51
+    maxFloor: 60
+  - slot: necklace
+    rarity: Uncommon
+    id: "riot badge chain"
+    name: "Riot Badge Chain"
+    minFloor: 61
+    maxFloor: 70
+  - slot: necklace
+    rarity: Uncommon
+    id: "ore nugget pendant"
+    name: "Ore Nugget Pendant"
+    minFloor: 71
+    maxFloor: 80
+  - slot: necklace
+    rarity: Rare
+    id: "reagent vial torc"
+    name: "Reagent Vial Torc"
+    minFloor: 11
+    maxFloor: 20
+  - slot: necklace
+    rarity: Rare
+    id: "mainframe core choker"
+    name: "Mainframe Core Choker"
+    minFloor: 21
+    maxFloor: 30
+  - slot: necklace
+    rarity: Rare
+    id: "datatape medallion"
+    name: "Datatape Medallion"
+    minFloor: 31
+    maxFloor: 40
+  - slot: necklace
+    rarity: Rare
+    id: "glacial coolant torc"
+    name: "Glacial Coolant Torc"
+    minFloor: 41
+    maxFloor: 50
+  - slot: necklace
+    rarity: Rare
+    id: "magma heart chain"
+    name: "Magma Heart Chain"
+    minFloor: 51
+    maxFloor: 60
+  - slot: necklace
+    rarity: Rare
+    id: "drill foreman collar"
+    name: "Drill Foreman Collar"
+    minFloor: 61
+    maxFloor: 70
+  - slot: necklace
+    rarity: Rare
+    id: "smelter ingot amulet"
+    name: "Smelter Ingot Amulet"
+    minFloor: 71
+    maxFloor: 80
+  - slot: necklace
+    rarity: Rare
+    id: "bulkhead seal medallion"
+    name: "Bulkhead Seal Medallion"
+    minFloor: 81
+    maxFloor: 90
+  - slot: necklace
+    rarity: Rare
+    id: "gilded resonance torc"
+    name: "Gilded Resonance Torc"
+    minFloor: 91
+    maxFloor: 99
+  - slot: necklace
+    rarity: Epic
+    id: "carrier wave reliquary"
+    name: "Carrier Wave Reliquary"
+    minFloor: 21
+    maxFloor: 30
+  - slot: necklace
+    rarity: Epic
+    id: "archive memory talisman"
+    name: "Archive Memory Talisman"
+    minFloor: 31
+    maxFloor: 40
+  - slot: necklace
+    rarity: Epic
+    id: "cryo-glass reliquary"
+    name: "Cryo-Glass Reliquary"
+    minFloor: 41
+    maxFloor: 50
+  - slot: necklace
+    rarity: Epic
+    id: "furnace heart talisman"
+    name: "Furnace Heart Talisman"
+    minFloor: 51
+    maxFloor: 60
+  - slot: necklace
+    rarity: Epic
+    id: "garrison oath tag"
+    name: "Garrison Oath Tag"
+    minFloor: 61
+    maxFloor: 70
+  - slot: necklace
+    rarity: Epic
+    id: "crucible alloy amulet"
+    name: "Crucible Alloy Amulet"
+    minFloor: 71
+    maxFloor: 80
+  - slot: necklace
+    rarity: Epic
+    id: "biometric aegis amulet"
+    name: "Biometric Aegis Amulet"
+    minFloor: 81
+    maxFloor: 90
+  - slot: necklace
+    rarity: Epic
+    id: "sovereign gilt talisman"
+    name: "Sovereign Gilt Talisman"
+    minFloor: 91
+    maxFloor: 99
+  - slot: necklace
+    rarity: Legendary
+    id: "absolute frost locket"
+    name: "Absolute Frost Locket"
+    minFloor: 41
+    maxFloor: 50
+  - slot: necklace
+    rarity: Legendary
+    id: "infernal core medallion"
+    name: "Infernal Core Medallion"
+    minFloor: 51
+    maxFloor: 60
+  - slot: necklace
+    rarity: Legendary
+    id: "warlord iron torc"
+    name: "Warlord Iron Torc"
+    minFloor: 61
+    maxFloor: 70
+  - slot: necklace
+    rarity: Legendary
+    id: "forgemaster alloy torc"
+    name: "Forgemaster Alloy Torc"
+    minFloor: 71
+    maxFloor: 80
+  - slot: necklace
+    rarity: Legendary
+    id: "last verdict medallion"
+    name: "Last Verdict Medallion"
+    minFloor: 81
+    maxFloor: 90
+  - slot: necklace
+    rarity: Legendary
+    id: "signal sovereign locket"
+    name: "Signal Sovereign Locket"
+    minFloor: 91
+    maxFloor: 99
+  - slot: ring
+    rarity: Common
+    id: "guard post band"
+    name: "Guard Post Band"
+    minFloor: 1
+    maxFloor: 10
+  - slot: ring
+    rarity: Common
+    id: "glass shard ring"
+    name: "Glass Shard Ring"
+    minFloor: 11
+    maxFloor: 20
+  - slot: ring
+    rarity: Common
+    id: "heatsink coil ring"
+    name: "Heatsink Coil Ring"
+    minFloor: 21
+    maxFloor: 30
+  - slot: ring
+    rarity: Common
+    id: "reel spindle band"
+    name: "Reel Spindle Band"
+    minFloor: 31
+    maxFloor: 40
+  - slot: ring
+    rarity: Common
+    id: "frost pipe ring"
+    name: "Frost Pipe Ring"
+    minFloor: 41
+    maxFloor: 50
+  - slot: ring
+    rarity: Uncommon
+    id: "perimeter loop"
+    name: "Perimeter Loop"
+    minFloor: 1
+    maxFloor: 10
+  - slot: ring
+    rarity: Uncommon
+    id: "reagent dip ring"
+    name: "Reagent Dip Ring"
+    minFloor: 11
+    maxFloor: 20
+  - slot: ring
+    rarity: Uncommon
+    id: "server rack band"
+    name: "Server Rack Band"
+    minFloor: 21
+    maxFloor: 30
+  - slot: ring
+    rarity: Uncommon
+    id: "spool core ring"
+    name: "Spool Core Ring"
+    minFloor: 31
+    maxFloor: 40
+  - slot: ring
+    rarity: Uncommon
+    id: "chilled coupling ring"
+    name: "Chilled Coupling Ring"
+    minFloor: 41
+    maxFloor: 50
+  - slot: ring
+    rarity: Uncommon
+    id: "vent grate band"
+    name: "Vent Grate Band"
+    minFloor: 51
+    maxFloor: 60
+  - slot: ring
+    rarity: Uncommon
+    id: "armory clip ring"
+    name: "Armory Clip Ring"
+    minFloor: 61
+    maxFloor: 70
+  - slot: ring
+    rarity: Uncommon
+    id: "crucible slag ring"
+    name: "Crucible Slag Ring"
+    minFloor: 71
+    maxFloor: 80
+  - slot: ring
+    rarity: Rare
+    id: "vat-seal signet"
+    name: "Vat-Seal Signet"
+    minFloor: 11
+    maxFloor: 20
+  - slot: ring
+    rarity: Rare
+    id: "chipset pulse band"
+    name: "Chipset Pulse Band"
+    minFloor: 21
+    maxFloor: 30
+  - slot: ring
+    rarity: Rare
+    id: "magnetic tape signet"
+    name: "Magnetic Tape Signet"
+    minFloor: 31
+    maxFloor: 40
+  - slot: ring
+    rarity: Rare
+    id: "cryo coupling band"
+    name: "Cryo Coupling Band"
+    minFloor: 41
+    maxFloor: 50
+  - slot: ring
+    rarity: Rare
+    id: "ember furnace signet"
+    name: "Ember Furnace Signet"
+    minFloor: 51
+    maxFloor: 60
+  - slot: ring
+    rarity: Rare
+    id: "riot shield band"
+    name: "Riot Shield Band"
+    minFloor: 61
+    maxFloor: 70
+  - slot: ring
+    rarity: Rare
+    id: "foundry ore signet"
+    name: "Foundry Ore Signet"
+    minFloor: 71
+    maxFloor: 80
+  - slot: ring
+    rarity: Rare
+    id: "bulkhead lock ring"
+    name: "Bulkhead Lock Ring"
+    minFloor: 81
+    maxFloor: 90
+  - slot: ring
+    rarity: Rare
+    id: "gilded vault signet"
+    name: "Gilded Vault Signet"
+    minFloor: 91
+    maxFloor: 99
+  - slot: ring
+    rarity: Epic
+    id: "relay tower loop"
+    name: "Relay Tower Loop"
+    minFloor: 21
+    maxFloor: 30
+  - slot: ring
+    rarity: Epic
+    id: "memory core signet"
+    name: "Memory Core Signet"
+    minFloor: 31
+    maxFloor: 40
+  - slot: ring
+    rarity: Epic
+    id: "glacier lattice ring"
+    name: "Glacier Lattice Ring"
+    minFloor: 41
+    maxFloor: 50
+  - slot: ring
+    rarity: Epic
+    id: "pyro forge loop"
+    name: "Pyro Forge Loop"
+    minFloor: 51
+    maxFloor: 60
+  - slot: ring
+    rarity: Epic
+    id: "garrison warrant band"
+    name: "Garrison Warrant Band"
+    minFloor: 61
+    maxFloor: 70
+  - slot: ring
+    rarity: Epic
+    id: "molten alloy loop"
+    name: "Molten Alloy Loop"
+    minFloor: 71
+    maxFloor: 80
+  - slot: ring
+    rarity: Epic
+    id: "aegis lock signet"
+    name: "Aegis Lock Signet"
+    minFloor: 81
+    maxFloor: 90
+  - slot: ring
+    rarity: Epic
+    id: "resonance sovereign ring"
+    name: "Resonance Sovereign Ring"
+    minFloor: 91
+    maxFloor: 99
+  - slot: ring
+    rarity: Legendary
+    id: "absolute zero ring"
+    name: "Absolute Zero Ring"
+    minFloor: 41
+    maxFloor: 50
+  - slot: ring
+    rarity: Legendary
+    id: "eternal ember signet"
+    name: "Eternal Ember Signet"
+    minFloor: 51
+    maxFloor: 60
+  - slot: ring
+    rarity: Legendary
+    id: "juggernaut iron band"
+    name: "Juggernaut Iron Band"
+    minFloor: 61
+    maxFloor: 70
+  - slot: ring
+    rarity: Legendary
+    id: "titan forge loop"
+    name: "Titan Forge Loop"
+    minFloor: 71
+    maxFloor: 80
+  - slot: ring
+    rarity: Legendary
+    id: "last verdict signet"
+    name: "Last Verdict Signet"
+    minFloor: 81
+    maxFloor: 90
+  - slot: ring
+    rarity: Legendary
+    id: "sovereign signal band"
+    name: "Sovereign Signal Band"
+    minFloor: 91
+    maxFloor: 99

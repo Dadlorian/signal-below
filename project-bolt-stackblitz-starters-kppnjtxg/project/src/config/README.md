@@ -6,6 +6,7 @@ The game reads them once when it starts.
 | File | What it holds |
 |---|---|
 | `sectors.yaml` | The name and the short note of each sector (keyed by the sector id, like `outer-bunker`) |
+| `items.yaml` | Item names (keyed by item id, never change an id) and the `extra:` list of more items, optionally limited to a range of floors |
 | `bosses.yaml` | Each boss's name, title and special-attack name (keyed by the boss id, like `warden-10`) |
 | `yaml-lite.ts`, `load.ts`, `sectors.ts`, `bosses.ts`, `index.ts` | The code that reads the files. You don't need to edit these to change text. |
 
