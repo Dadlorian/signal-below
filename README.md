@@ -109,7 +109,7 @@ Then open the address it prints (usually `http://localhost:5173`).
 - 👑 **Six bosses learned their special moves.** Floors 10, 20, 30, 40, 60, 100.
 - 🧱 **Shots stop at walls and pillars.** Hiding finally works.
 - 🎒 **252 new items, themed by sector.** Every sector has its own gear.
-- ⚔️ **Chunky new art for gear and swings.** Rough icons, goofy slash streaks.
+- ⚔️ **Chunky new art, and a calmer screen.** Rough icons, goofy swings, no more jumpy top bar. Pickups fade in at the bottom.
 - 🪂 **Leave loot behind? Keep a quarter.** DESCEND carries it over.
 
 ### v6.0 · The Redraw

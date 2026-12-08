@@ -88,6 +88,11 @@ const ARMORY_DEPLOY_STATUSES: DeepSignalRun["status"][] = ["title", "floor-clear
 const PHASER_WARN_BASE_RADIUS = 16;
 const PHASER_WARN_GROW = 6;
 const FLYER_DIVE_WARN_RADIUS = 34; // same as the dive's hit radius in the engine
+// Bottom-of-screen collection feed: how long a "+98 GOLD" note stays, how many show at once, how long the haul stays bright.
+const FEED_SHOW_MS = 1800;
+const FEED_MAX = 3;
+const HAUL_BRIGHT_MS = 2600;
+type FeedNote = { type: string; amount: number; label: string; color: string; fading: boolean };
 const CHARGE_FULL_SECONDS_TEXT = (CHARGE_FULL_MS / 1000).toFixed(1);
 
 const RARITY_STYLES: Record<GearRarity, { border: string; bg: string; text: string; hex: string }> = {
@@ -1022,6 +1027,42 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     window.setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2400);
   };
 
+  // ---- Collection feed (bottom of the game screen) ----
+  // Small notes like "+98 GOLD" that fade away, and a haul line that dims when nothing changes. They float over the
+  // game (position: absolute), so they never change the layout: the screen cannot jump when they appear or vanish.
+  const [feed, setFeed] = useState<FeedNote[]>([]);
+  const [haulBright, setHaulBright] = useState(false);
+  const feedPrevRef = useRef<{ gold: number; gems: number; gear: number } | null>(null);
+  const feedTimersRef = useRef<Record<string, number[]>>({});
+  const haulTimerRef = useRef<number | undefined>(undefined);
+  const haulGearCount = runState.carriedGear.reduce((a, b) => a + b.count, 0);
+  const pushFeedNote = (type: string, amount: number, label: string, color: string) => {
+    // One running note per kind: a shower of coins becomes one "+120 GOLD" that counts up, not ten flickering lines.
+    setFeed((cur) => {
+      const same = cur.find((f) => f.type === type);
+      if (same) return cur.map((f) => (f.type === type ? { ...f, amount: f.amount + amount, fading: false } : f));
+      return [...cur.slice(-(FEED_MAX - 1)), { type, amount, label, color, fading: false }];
+    });
+    (feedTimersRef.current[type] ?? []).forEach((t) => window.clearTimeout(t));
+    feedTimersRef.current[type] = [
+      window.setTimeout(() => setFeed((cur) => cur.map((f) => (f.type === type ? { ...f, fading: true } : f))), FEED_SHOW_MS),
+      window.setTimeout(() => setFeed((cur) => cur.filter((f) => f.type !== type)), FEED_SHOW_MS + 600),
+    ];
+  };
+  useEffect(() => {
+    const prev = feedPrevRef.current;
+    feedPrevRef.current = { gold: runState.carriedGold, gems: runState.carriedDiamonds, gear: haulGearCount };
+    if (!prev) return;
+    if (runState.carriedGold > prev.gold) pushFeedNote("gold", runState.carriedGold - prev.gold, "GOLD", "#ffcf4d");
+    if (runState.carriedDiamonds > prev.gems) pushFeedNote("gem", runState.carriedDiamonds - prev.gems, "GEM", "#5ec8ff");
+    if (haulGearCount > prev.gear) pushFeedNote("gear", haulGearCount - prev.gear, "GEAR", "#e6f5ee");
+    if (runState.carriedGold !== prev.gold || runState.carriedDiamonds !== prev.gems || haulGearCount !== prev.gear) {
+      setHaulBright(true);
+      window.clearTimeout(haulTimerRef.current);
+      haulTimerRef.current = window.setTimeout(() => setHaulBright(false), HAUL_BRIGHT_MS);
+    }
+  }, [runState.carriedGold, runState.carriedDiamonds, haulGearCount]);
+
   // Saves the profile and warns (at most once per SAVE_FAIL_TOAST_GAP_MS) when the browser refused to store it.
   const lastSaveFailToastRef = useRef(0);
   const saveProfileOrWarn = (profile: SurveyorProfile) => {
@@ -1360,14 +1401,15 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
       {/* Main 2.5D Viewport Frame (Slightly Bigger max-w-5xl so menus fit with ZERO scrolling) */}
       <div className="relative w-full max-w-5xl rounded-xl overflow-hidden border-2 border-[#263f36] bg-[#080f0d] shadow-2xl">
         {runState.status !== "title" && runState.status !== "entering-cave" && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#0c1613] border-b border-[#1d302a] text-xs">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3 h-9 overflow-hidden whitespace-nowrap bg-[#0c1613] border-b border-[#1d302a] text-xs">
+            {/* Top bar: three fixed columns on ONE line with a fixed height, so it can never wrap or change size (the charge chip and the numbers used to push it onto a second line and make the screen jump). */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#ff786b] font-bold">HP</span>
                 <div className="w-24 h-2.5 bg-[#1d1110] rounded overflow-hidden border border-[#4a221e]">
                   <div className="h-full bg-[#ff5442] transition-all" style={{ width: `${hpPct}%` }} />
                 </div>
-                <span className="text-[11px] font-bold">
+                <span className="text-[11px] font-bold tabular-nums min-w-[72px]">
                   {Math.ceil(runState.player.health)}/{runState.player.maxHealth}
                 </span>
               </div>
@@ -1379,27 +1421,14 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                 </div>
               </div>
 
-              {chargePct > 5 && (
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${chargePct >= 100 ? "bg-[#ffcf56] text-[#171203]" : "bg-[#142b24] text-[#6fe3c1]"}`}>
-                  {chargePct >= 100 ? "2X READY!" : `CHARGE ${chargePct}%`}
-                </span>
-              )}
-
-              <span className="text-[#ffcf56] font-bold">ATK {computedStats.totalAttack}</span>
+              <span className="text-[#ffcf56] font-bold tabular-nums min-w-[64px]">ATK {computedStats.totalAttack}</span>
               <span className="text-[#9bc4b4]">LV.{runState.player.level}</span>
             </div>
 
-            <div className="font-extrabold tracking-wider text-[#6fe3c1]">
+            <div className="min-w-0 truncate text-right font-extrabold tracking-wider text-[#6fe3c1]" title={runState.currentRoom.name}>
               {runState.currentRoom.name}
             </div>
 
-            <div className="text-[11px] text-[#9bc4b4]">
-              HAUL: <span className="text-[#ffcf4d] font-bold">{runState.carriedGold}G</span> ·{" "}
-              <span className="text-[#5ec8ff] font-bold">{runState.carriedDiamonds} GEM</span> ·{" "}
-              <span className="text-[#e6f5ee] font-bold">
-                {runState.carriedGear.reduce((a, b) => a + b.count, 0)} GEAR
-              </span>
-            </div>
           </div>
         )}
 
@@ -1469,6 +1498,39 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           className="w-full h-auto block cursor-crosshair"
           style={{ imageRendering: "pixelated" }}
         />
+
+        {/* Bottom overlay: haul, charge meter and the pickup feed. It floats over the game, so it takes no room and can
+            never make the screen jump. The haul dims when nothing is changing; the notes fade away on their own. */}
+        {(runState.status === "playing" || runState.status === "training") && !showArmory && (
+          <div
+            className={`absolute inset-x-0 ${touchMode ? "bottom-28" : "bottom-0"} z-10 pointer-events-none select-none flex items-end justify-between gap-3 px-3 pb-2 pt-8 bg-gradient-to-t from-[#050908]/70 to-transparent text-[11px]`}
+          >
+            <div className={`whitespace-nowrap tabular-nums text-[#9bc4b4] transition-opacity duration-500 ${haulBright ? "opacity-100" : "opacity-40"}`}>
+              HAUL: <span className="text-[#ffcf4d] font-bold">{runState.carriedGold}G</span> ·{" "}
+              <span className="text-[#5ec8ff] font-bold">{runState.carriedDiamonds} GEM</span> ·{" "}
+              <span className="text-[#e6f5ee] font-bold">{haulGearCount} GEAR</span>
+            </div>
+            <div className={`flex items-center gap-2 transition-opacity duration-150 ${chargePct > 5 ? "opacity-100" : "opacity-0"}`}>
+              <div className="w-40 h-2.5 rounded bg-[#0e1f1a]/80 border border-[#1f473c] overflow-hidden">
+                <div className={`h-full ${chargePct >= 100 ? "bg-[#ffcf56]" : "bg-[#6fe3c1]"}`} style={{ width: `${chargePct}%` }} />
+              </div>
+              <span className={`w-[68px] text-[10px] font-black tabular-nums ${chargePct >= 100 ? "text-[#ffcf56]" : "text-[#6fe3c1]"}`}>
+                {chargePct >= 100 ? "2X READY!" : `CHARGE ${chargePct}%`}
+              </span>
+            </div>
+            <div className="flex flex-col items-end justify-end gap-0.5 w-[120px] h-[46px]">
+              {feed.map((f) => (
+                <div
+                  key={f.type}
+                  className="font-extrabold tabular-nums whitespace-nowrap transition-opacity duration-500"
+                  style={{ color: f.color, opacity: f.fading ? 0 : 1 }}
+                >
+                  +{f.amount} {f.label}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {touchMode && (runState.status === "playing" || runState.status === "training") && !showArmory && (
           <div className="absolute inset-0 pointer-events-none flex items-end justify-between p-4 z-10 select-none">
