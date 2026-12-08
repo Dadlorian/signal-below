@@ -1,0 +1,56 @@
+# Boss text: name, title and the name of the special attack shown in the boss bar.
+# The id before each block (like warden-10) must stay exactly as it is.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the text built into the game.
+# Colours, floors and health are still in src/lib/deep-signal-engine.ts (BOSS_ROSTER).
+# The floor-110+ Apex Anomaly is not in this file yet (its name has the cycle number in it).
+
+warden-10:
+  name: "VANCE-01"
+  title: "IRON WARDEN"
+  abilityLabel: "SHOCKWAVE SLASH"
+
+riot-20:
+  name: "E1-IJ-4H"
+  title: "RIOT ARCHITECT"
+  abilityLabel: "TOXIC TRI-BOLT"
+
+matriarch-30:
+  name: "FLYER MATRIARCH"
+  title: "BROOD MOTHER"
+  abilityLabel: "BROOD SWARM"
+
+archivist-40:
+  name: "ARCHIVIST NULL"
+  title: "MEMORY KEEPER"
+  abilityLabel: "PHASE NOVA"
+
+cryo-50:
+  name: "CRYO SENTINEL"
+  title: "ZERO-POINT WARD"
+  abilityLabel: "ICICLE COLLAPSE"
+
+thermal-60:
+  name: "THERMAL TITAN"
+  title: "FURNACE COLOSSUS"
+  abilityLabel: "MAGMA SHELL"
+
+vanguard-70:
+  name: "DUMMY'S REVENGE"
+  title: "MUTATED BURLAP COLOSSUS"
+  abilityLabel: "DEMO-DRONE SWARM"
+
+smelter-80:
+  name: "BURROWER LEVIATHAN"
+  title: "AEGIS REFINERY APEX"
+  abilityLabel: "HOMONCULUS ERUPTION"
+
+armory-90:
+  name: "AEGIS PRIME"
+  title: "VAULT SENTINEL"
+  abilityLabel: "PROTOCOL M1-N0-74UR"
+
+sovereign-100:
+  name: "SIGNAL SOVEREIGN"
+  title: "ARCHITECT OF THE CORE"
+  abilityLabel: "CARRIER BARRAGE"

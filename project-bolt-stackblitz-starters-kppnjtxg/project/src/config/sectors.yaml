@@ -1,0 +1,53 @@
+# Sector text: the name and the short note of each of the 12 sectors.
+# The id before each block (like outer-bunker) must stay exactly as it is.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the text built into the game.
+# Colours and floor ranges are still in src/lib/deep-signal-engine.ts (BIOMES).
+
+outside-warehouse:
+  name: "WAREHOUSE TRAINING YARD"
+  ambientNote: "Surface BTC Shipping Warehouse. Practice slashes, 2X charges, dashes, and parries before entering the cave."
+
+outer-bunker:
+  name: "OUTER BUNKER"
+  ambientNote: "Concrete security perimeter sealed during the Bright Tomorrows evacuation."
+
+science-labs:
+  name: "SCIENCE LABS"
+  ambientNote: "Mutagenic containment vats & shattered cryo-glass under Head Scientist Elijah."
+
+cpu-towers:
+  name: "CPU TOWERS"
+  ambientNote: "Monolithic mainframe cooling spires humming with carrier-wave relays."
+
+archives:
+  name: "THE ARCHIVES"
+  ambientNote: "Subterranean magnetic tape vaults guarded by Archivist Null."
+
+coolant-conduits:
+  name: "COOLANT CONDUITS"
+  ambientNote: "Frost-crusted liquid-nitrogen pipelines feeding the lower reactors."
+
+thermal-core:
+  name: "THERMAL CORE"
+  ambientNote: "Geothermal magma vents superheating the Complex's central turbines."
+
+barracks:
+  name: "SECURITY BARRACKS"
+  ambientNote: "Living quarters and tactical armories of BTC's subterranean garrison."
+
+refinery:
+  name: "ALLOY REFINERY"
+  ambientNote: "Automated smelting crucibles forging deep-earth conductive alloys."
+
+armory:
+  name: "EXECUTIONER ARMORY"
+  ambientNote: "High-security prototype weapons cache locked behind biometric bulkheads."
+
+vault-antechamber:
+  name: "VAULT ANTECHAMBER"
+  ambientNote: "Gilded resonance corridor leading directly into the Signal Sovereign's chamber."
+
+signal-core:
+  name: "THE SIGNAL CORE"
+  ambientNote: "Origin point of the subterranean carrier broadcast."

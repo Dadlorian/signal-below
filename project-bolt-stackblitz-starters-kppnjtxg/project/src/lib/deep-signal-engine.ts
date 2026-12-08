@@ -25,6 +25,7 @@ import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossS
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
+import { applyBossText, applySectorText } from "../config";
 
 export {
 
@@ -78,7 +79,8 @@ export type BiomeDefinition = {
   ambientNote: string;
 };
 
-export const BIOMES: BiomeDefinition[] = [
+// Text in src/config/sectors.yaml replaces the names and notes below when it is valid.
+export const BIOMES: BiomeDefinition[] = applySectorText([
   {
     id: "outside-warehouse",
     sectorNumber: 0,
@@ -271,7 +273,7 @@ export const BIOMES: BiomeDefinition[] = [
     voidBottomColor: "#17090f",
     ambientNote: "Origin point of the subterranean carrier broadcast.",
   },
-];
+]);
 
 export type BossArchetypeId =
   | "warden-10"
@@ -297,7 +299,8 @@ export type BossSpec = {
   glowColor: string;
 };
 
-export const BOSS_ROSTER: BossSpec[] = [
+// Text in src/config/bosses.yaml replaces the name, title and abilityLabel below when it is valid.
+export const BOSS_ROSTER: BossSpec[] = applyBossText([
   {
     archetype: "warden-10",
     floor: 10,
@@ -398,7 +401,7 @@ export const BOSS_ROSTER: BossSpec[] = [
     secondaryColor: "#996a08",
     glowColor: "#fffbe0",
   },
-];
+]);
 
 export const FINAL_BOSS_FLOOR = 100;
 const JUST_GUARD_WINDOW_MS = 280; // a guard raised this recently (game time) blocks a hit completely
