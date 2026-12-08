@@ -1,4 +1,5 @@
 import type { CombatPopup, DeepSignalRun, Enemy, EnemyClassId, EnemyProjectile } from "./deep-signal-engine";
+import { msg } from "../config";
 
 // Tunable numbers for the floor 30 and floor 100 bosses.
 export const MATRIARCH_SPAWN_EVERY_MS = 3000;
@@ -59,7 +60,7 @@ function matriarchTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
     const fly = ctx.makeEnemyEntity(ctx.floor, ctx.nextId(), "flyer", clampTo(enemy.x - 24, 60, WORLD_W - 60), clampTo(enemy.y + (f === 0 ? -40 : 40), 50, WORLD_H - 50), f);
     ctx.newlySpawnedEnemies.push({ ...fly, noLoot: true });
   }
-  ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: `SPAWNED ${count} FLYERS!`, color: "#ffcf56", lifeMs: 800 });
+  ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: msg("boss.matriarch.spawn", `SPAWNED ${count} FLYERS!`, { n: count }), color: "#ffcf56", lifeMs: 800 });
   return { ...moved, spawnTimerMs: MATRIARCH_SPAWN_EVERY_MS };
 }
 
@@ -68,7 +69,7 @@ function sovereignTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
   const moved = walkToward(enemy, ctx, SOVEREIGN_KEEP_DISTANCE);
   if (enemy.barrageRemainingMs <= 0) {
     if (enemy.abilityCooldownMs > 0) return { ...moved, specialType: "none" };
-    ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: "CARRIER BARRAGE!", color: "#ff26d4", lifeMs: 800 });
+    ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: msg("boss.sovereign.barrage", "CARRIER BARRAGE!"), color: "#ff26d4", lifeMs: 800 });
     return { ...moved, specialType: "sovereign-barrage", windupMs: 0, barrageRemainingMs: SOVEREIGN_BARRAGE_ON_MS, barrageShotTimerMs: 0 };
   }
   const remaining = enemy.barrageRemainingMs - ctx.deltaMs;

@@ -1,5 +1,6 @@
 // Late-floor boss abilities (floors 50, 60, 80, 70 blink). Logic lives here; the engine only calls these hooks.
 import type { CombatPopup, Enemy, EnemyProjectile } from "./deep-signal-engine";
+import { msg } from "../config";
 
 const DOUBLE_SWIPE_WINDUP_MS = 260; // floor 50: second quick swing after the first
 const CORE_SHOT_COOLDOWN_MS = 2600; // floor 60: time between exploding core shots
@@ -34,7 +35,7 @@ export function thermalCoreShot(enemy: Enemy, aim: { x: number; y: number }, dam
     vx: aim.x * CORE_SHOT_SPEED, vy: aim.y * CORE_SHOT_SPEED,
     damage, lifeMs: CORE_SHOT_LIFE_MS, color: "#ff6d00", explosive: true,
   });
-  ctx.popups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 32, text: "MAGMA SHELL!", color: "#ff6d00", lifeMs: 700 });
+  ctx.popups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 32, text: msg("boss.thermal.magma_shell", "MAGMA SHELL!"), color: "#ff6d00", lifeMs: 700 });
   return { ...enemy, abilityCooldownMs: CORE_SHOT_COOLDOWN_MS, facingX: aim.x, facingY: aim.y };
 }
 

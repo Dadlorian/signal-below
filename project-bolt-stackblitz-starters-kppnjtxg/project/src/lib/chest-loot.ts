@@ -2,6 +2,7 @@
 // makeGear / spawnLootBounce / recordDiscoveredItem (they live in the engine).
 import type { GearItem, GearRarity, SurveyorProfile } from "./deep-signal-store";
 import type { LootPickup, RareChest } from "./deep-signal-engine";
+import { msg } from "../config";
 
 export const CHEST_OPEN_RADIUS = 38;
 export const CHEST_GEMS_MIN = 2;
@@ -42,6 +43,6 @@ export function keepSomeLoot(pickups: LootPickup[], profile: SurveyorProfile, ca
   const keptGold = gold > 0 ? Math.max(1, Math.round(gold * DESCEND_KEEP)) : 0;
   const keptGems = gems > 0 ? Math.max(1, Math.round(gems * DESCEND_KEEP)) : 0;
   profile = { ...profile, totalGoldEarned: profile.totalGoldEarned + keptGold, totalDiamondsEarned: profile.totalDiamondsEarned + keptGems };
-  const note = left > 0 ? `${left} DROPS LEFT BEHIND (kept ${Math.round(DESCEND_KEEP * 100)}%) · ` : "";
+  const note = left > 0 ? msg("descend.drops_left_behind", `${left} DROPS LEFT BEHIND (kept ${Math.round(DESCEND_KEEP * 100)}%) · `, { n: left, pct: Math.round(DESCEND_KEEP * 100) }) : "";
   return { profile, carriedGold: carriedGold + keptGold, carriedDiamonds: carriedDiamonds + keptGems, carriedGear: gear, note };
 }

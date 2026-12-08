@@ -2,6 +2,7 @@
 // Only types are imported from the engine, so there is no circular import at runtime.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
 import { swingBlockedByWall } from "./projectile-rules";
+import { msg } from "../config";
 
 // ---- Tunable numbers ----
 const WORLD_W = 720; // same as WORLD_WIDTH in the engine
@@ -136,7 +137,7 @@ export function runMobAbility(enemy: Enemy, ctx: MobContext): Enemy | null | und
       const gold = ctx.takeGold(BANDIT_GOLD_FRACTION);
       const gems = ctx.takeGems(BANDIT_GEM_FRACTION);
       const parts = [gold > 0 ? `${gold} GOLD` : "", gems > 0 ? `${gems} GEM${gems > 1 ? "S" : ""}` : ""].filter(Boolean);
-      ctx.popups.push({ id: ctx.nextId(), x: ctx.player.x, y: ctx.player.y - 24, text: parts.length ? `STOLEN: ${parts.join(" + ")}` : "NOTHING TO STEAL!", color: "#ffd54f", lifeMs: 900 });
+      ctx.popups.push({ id: ctx.nextId(), x: ctx.player.x, y: ctx.player.y - 24, text: parts.length ? msg("popup.bandit_stolen", `STOLEN: ${parts.join(" + ")}`, { items: parts.join(" + ") }) : msg("popup.bandit_nothing", "NOTHING TO STEAL!"), color: "#ffd54f", lifeMs: 900 });
       return { ...enemy, aimTargetX: BANDIT_FLED_FLAG, stolenGold: enemy.stolenGold + gold, stolenDiamonds: enemy.stolenDiamonds + gems, stealEscapeTimerMs: BANDIT_ESCAPE_MS };
     }
     if (enemy.stealEscapeTimerMs <= 0) return null; // got away

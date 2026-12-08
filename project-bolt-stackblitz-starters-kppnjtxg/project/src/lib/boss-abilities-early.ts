@@ -2,6 +2,7 @@
 // returning undefined means "no special right now", so the boss uses its normal chase and melee.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
 import { swingBlockedByWall } from "./projectile-rules";
+import { msg } from "../config";
 
 // Floor 10, VANCE-01: ground slam (the sword swing stays the normal melee)
 const SLAM_COOLDOWN_MS = 4600;
@@ -69,9 +70,9 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
         player.health = Math.max(0, player.health - dmg);
         player.invulnerableMs = 300;
         if (player.health <= 0) ctx.onPlayerKilled();
-        popup(ctx, player.x, player.y - 20, `SHOCKWAVE -${dmg}`, "#ff5f6d", 700);
+        popup(ctx, player.x, player.y - 20, msg("boss.warden.shockwave_hit", `SHOCKWAVE -${dmg}`, { dmg }), "#ff5f6d", 700);
       }
-      popup(ctx, enemy.x, enemy.y - 30, "GROUND SLAM!", "#ffcf56", 700);
+      popup(ctx, enemy.x, enemy.y - 30, msg("boss.warden.ground_slam", "GROUND SLAM!"), "#ffcf56", 700);
       return { ...enemy, specialWindupMs: 0, specialType: "none", abilityCooldownMs: SLAM_COOLDOWN_MS };
     }
     if (enemy.abilityCooldownMs <= 0 && enemy.windupMs <= 0 && ctx.dist <= SLAM_TRIGGER_DIST) {
@@ -96,7 +97,7 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
         color: isExplosive ? "#ff6d00" : "#9be564", ...(isExplosive ? { explosive: true } : {}),
       });
     }
-    popup(ctx, enemy.x, enemy.y - 32, explosive ? "TOXIC TRI-BOLT + BLAST!" : "TOXIC TRI-BOLT!", explosive ? "#ff6d00" : "#9be564", 650);
+    popup(ctx, enemy.x, enemy.y - 32, explosive ? msg("boss.riot.tribolt_blast", "TOXIC TRI-BOLT + BLAST!") : msg("boss.riot.tribolt", "TOXIC TRI-BOLT!"), explosive ? "#ff6d00" : "#9be564", 650);
     return { ...enemy, abilityCooldownMs: BOLT_COOLDOWN_MS, barrageShotTimerMs: shotNo, ...face };
   }
 
@@ -120,7 +121,7 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
           damage: Math.max(5, Math.round(enemy.damage * ctx.enemyPowerScale * NOVA_DAMAGE_MULT)), lifeMs: NOVA_LIFE_MS, color: "#b388ff",
         });
       }
-      popup(ctx, spot.x, spot.y - 34, "PHASE NOVA!", "#b388ff", 750);
+      popup(ctx, spot.x, spot.y - 34, msg("boss.archivist.phase_nova", "PHASE NOVA!"), "#b388ff", 750);
       return { ...enemy, x: spot.x, y: spot.y, specialWindupMs: 0, specialType: "none", abilityCooldownMs: NOVA_COOLDOWN_MS, ...face };
     }
     if (enemy.abilityCooldownMs <= 0 && enemy.windupMs <= 0) {

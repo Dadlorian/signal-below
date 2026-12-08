@@ -1,0 +1,66 @@
+# Messages and pop-ups: the one-line texts the player sees, copied exactly from the game.
+# Each line is  key: "text". Keep the key exactly as it is; change only the text in the quotes.
+# Words in { } (like {n} or {dmg}) are filled in by the game. Keep them in the text,
+# or the game uses its built-in text for that line. You may move them around.
+# Indent with 2 spaces (these lines are not indented), never tabs. A bad line falls back to the built-in text.
+
+# Start of a run and the training yard
+run.press_play: "Press PLAY to enter the subterranean complex."
+run.approaching_outpost: "APPROACHING BRIGHT TOMORROWS COMPANY OUTPOST..."
+run.outside_courtyard: "OUTSIDE COURTYARD · PROVE YOUR SKILL TO THE TRAINING DUMMY"
+run.bulkhead_sealed: "BULKHEAD SEALED BEHIND YOU · FLOOR 01"
+training.lab_doors_open: "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!"
+run.suit_lost: "Suit integrity lost! Unbanked gear dropped in the shaft."
+
+# Floors, sectors and the lift. {floor} is the two-digit floor number, {sector} the sector name.
+floor.enter: "FLOOR {floor} · {sector}"
+sector.clear: "SECTOR CLEAR — Move right into the Extraction Lift!"
+boss.guardian_neutralized: "GUARDIAN NEUTRALIZED — Enter the Extraction Lift on the right!"
+extract.complete: "Extraction complete! All loot & currencies banked."
+descend.left_behind: "Extraction complete, but the vault is full: {n} item stack(s) stayed in your pack. Sell or fuse something first."
+descend.drops_left_behind: "{n} DROPS LEFT BEHIND (kept {pct}%) · "
+chest.vault_full: "VAULT FULL — sell or fuse something first"
+
+# The training dummy's speeches. {reps} is the count so far, {secs} the full-charge time.
+tutorial.dummy.step1_intro: "HA! YOU THINK YOU CAN SURVIVE DOWN THERE? PROVE IT—LEFT-CLICK TO SLASH ME (0/3)!"
+tutorial.dummy.step1_progress: "OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN ({reps}/3)!"
+tutorial.dummy.step2_intro: "TCH... PURE LUCK. HOLD LEFT-CLICK FOR {secs}s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!"
+tutorial.dummy.step2_progress: "OUCH!! QUIT SWINGING SO HARD! DO THAT 2X CHARGE AGAIN ({reps}/3)!"
+tutorial.dummy.step3_intro: "STOP IT, I'M MADE OF BURLAP! PRESS SPACE TO DASH PAST ME (0/3)!"
+tutorial.dummy.step3_progress: "GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH ({reps}/3)!"
+tutorial.dummy.step4_intro: "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!"
+tutorial.dummy.step4_progress: "WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD ({reps}/3)!"
+tutorial.dummy.farewell: "UNBELIEVABLE! FINE, GO IN—BUT MARK MY WORDS... I'LL HAVE MY REVENGE!"
+
+# Pop-ups over the action. {n} and {dmg} are numbers.
+popup.invincible_dash: "INVINCIBLE DASH"
+popup.burrower_ambush: "BURROWER AMBUSH!"
+popup.mimic_wakes: "IT'S A MIMIC!"
+popup.charge_cleave: "2X CHARGE CLEAVE!"
+popup.charge_hit: "2X CHARGE -{dmg}!"
+popup.full_heal: "100% FULL HEAL!"
+popup.stamina_boost: "+8 STA"
+popup.detonated: "DETONATED!"
+popup.just_guard: "JUST GUARD!"
+popup.guard_hit: "GUARD -{dmg}"
+popup.blocked: "BLOCKED!"
+popup.gold_pickup: "+{n} GOLD"
+popup.gem_pickup: "+{n} GEM"
+popup.bandit_stolen: "STOLEN: {items}"
+popup.bandit_nothing: "NOTHING TO STEAL!"
+
+# Boss pop-ups
+boss.warden.shockwave_hit: "SHOCKWAVE -{dmg}"
+boss.warden.ground_slam: "GROUND SLAM!"
+boss.riot.tribolt: "TOXIC TRI-BOLT!"
+boss.riot.tribolt_blast: "TOXIC TRI-BOLT + BLAST!"
+boss.riot.spawn_drones: "SPAWNED 3 DEMO-DRONES!"
+boss.matriarch.spawn: "SPAWNED {n} FLYERS!"
+boss.archivist.phase_nova: "PHASE NOVA!"
+boss.cryo.icicle_collapse: "ICICLE COLLAPSE!"
+boss.thermal.magma_shell: "MAGMA SHELL!"
+boss.minotaur.spawn_burrowers: "SPAWNED 2 BURROWERS!"
+boss.minotaur.hit: "M1-N0-74UR -{dmg}!"
+boss.minotaur.wall_impact: "WALL IMPACT! STUNNED 2.0s!"
+boss.minotaur.protocol: "PROTOCOL M1-N0-74UR!"
+boss.sovereign.barrage: "CARRIER BARRAGE!"
