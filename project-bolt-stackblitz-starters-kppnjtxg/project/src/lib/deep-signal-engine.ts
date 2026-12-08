@@ -2425,7 +2425,7 @@ export function upgradeEquippedSlotBulkWithGold(state: DeepSignalRun, slot: Gear
   const fromProfile = Math.min(profileGold, remaining);
   profileGold -= fromProfile;
   remaining -= fromProfile;
-  carriedGold -= remaining;
+  carriedGold = Math.max(0, carriedGold - remaining); // gold can never go below zero
 
   const nextLevels: SlotUpgradeMap = { ...state.profile.slotUpgradeLevels, [slot]: plan.nextLevel };
   const nextProfile: SurveyorProfile = { ...state.profile, gold: profileGold, slotUpgradeLevels: nextLevels };
