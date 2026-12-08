@@ -22,6 +22,7 @@ import { runEarlyBossAbility } from "./boss-abilities-early";
 import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
+import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
 
 export {
 
@@ -686,7 +687,7 @@ export type BreakableProp = { id: number; x: number; y: number; radius: number; 
 export type RareChest = { x: number; y: number; opened: boolean; rarity: GearRarity; isMimic?: boolean };
 export type ShopOffer = { id: string; kind: "gear" | "stim" | "mystery"; label: string; description: string; diamondCost: number; item?: GearItem; purchased: boolean };
 export type RoomDefinition = { name: string; biome: BiomeDefinition; signalNote: string; blockers: RoomBlocker[]; props: BreakableProp[]; isBossFloor: boolean; isFinalBoss: boolean; bossSpec?: BossSpec; rareChest: RareChest | null };
-export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean; ignoresWalls?: boolean };
+export type EnemyProjectile = { id: number; x: number; y: number; vx: number; vy: number; damage: number; lifeMs: number; color: string; isArrow?: boolean; explosive?: boolean; ignoresWalls?: boolean; strikeMs?: number; strikeMaxMs?: number; strikeRadius?: number };
 export type CombatPopup = { id: number; x: number; y: number; text: string; color: string; lifeMs: number };
 export type VisualParticle = { id: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; color: string; lifeMs: number; maxLifeMs: number };
 export type BossEvent = { bossFloor: number; bossName: string; bossTitle: string; abilityLabel: string; subtitle: string; unlockedLink: number; bossSpec: BossSpec; loreTape: SignalTape | null; timestamp: number };
@@ -1961,10 +1962,8 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         const coreShot = thermalCoreShot(enemy, toward, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.9)), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
         if (coreShot) return coreShot;
         if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
-          for (let ic = 0; ic < 6; ic++) {
-            const ix = 90 + Math.random() * (WORLD_WIDTH - 180);
-            projectiles.push({ id: nextEntityId++, x: ix, y: 44, vx: 0, vy: 210, damage: Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), lifeMs: 1800, color: "#80deea", isArrow: true, ignoresWalls: true });
-          }
+          // Icicles show a shadow first and only hurt when they land (see icicle-strike.ts).
+          projectiles.push(...makeIcicleStrikes(player, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), () => nextEntityId++));
           combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: "ICICLE COLLAPSE!", color: "#80deea", lifeMs: 750 });
           return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
         }
@@ -2060,7 +2059,13 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   if (newlySpawnedEnemies.length > 0) enemies = [...enemies, ...newlySpawnedEnemies];
 
   projectiles = projectiles.filter((proj) => {
-    if (Math.hypot(proj.x - player.x, proj.y - player.y) > PLAYER_RADIUS + 5) return true;
+    if (isIcicleStrike(proj)) {
+      // Falling icicle: harmless while its shadow warns; when it lands, sparks, then a normal hit only if he is in the shadow.
+      const strike = tickIcicleStrike(proj, deltaMs, player);
+      if (strike === "warning") return true;
+      spawnHitSparks(particles, proj.x, proj.y, proj.color, 8, 120);
+      if (strike === "miss") return false;
+    } else if (Math.hypot(proj.x - player.x, proj.y - player.y) > PLAYER_RADIUS + 5) return true;
     if (player.invulnerableMs <= 0) {
       const blocked = player.guarding && player.stamina > 2;
       if (blocked && isTraining && tutorialStep === 4 && !dummyGone) {

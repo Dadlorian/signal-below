@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { deepSignalAudio } from "../lib/deep-signal-audio";
 import { SLAM_RADIUS } from "../lib/boss-abilities-early";
+import { drawFallingIcicle, drawIcicleShadows, isIcicleStrike } from "../lib/icicle-strike";
 import {
   SURVEYOR_SKINS,
   drawAbandonedLabIntroScene,
@@ -602,6 +603,9 @@ function render25DScene(
     }
   }
 
+  // Icicle shadows sit on the floor, under enemies and the player.
+  drawIcicleShadows(ctx, state.projectiles);
+
   type DepthEntity =
     | { kind: "blocker"; ySort: number; blocker: RoomBlocker }
     | { kind: "enemy"; ySort: number; enemy: Enemy }
@@ -716,7 +720,9 @@ function render25DScene(
   }
 
   for (const proj of state.projectiles) {
-    if (proj.isArrow) {
+    if (isIcicleStrike(proj)) {
+      drawFallingIcicle(ctx, proj);
+    } else if (proj.isArrow) {
       const ang = Math.atan2(proj.vy, proj.vx);
       ctx.save();
       ctx.translate(proj.x, proj.y);
