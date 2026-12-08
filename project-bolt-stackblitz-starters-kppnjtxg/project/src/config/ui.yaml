@@ -1,0 +1,56 @@
+# Screen labels of the game (title screen, boss cards, cleared floor, defeat screen, controls help, gear slots).
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# Keep the section names and the keys under them exactly as they are.
+# A broken or missing value falls back to the text built into the game.
+title_screen:
+  back_button: "← JB PLAYNET"
+  wipe_save: "WIPE SAVE"
+  confirm_wipe: "CONFIRM WIPE?"
+  cancel: "CANCEL"
+  play_prefix: "▶ PLAY (FLOOR"
+  armory_button: "ARMORY & FIELD BOOK"
+
+boss_intro:
+  guardian_before: "SECTOR"
+  guardian_after: "GUARDIAN ENCOUNTERED"
+
+boss_lore:
+  heading: "GUARDIAN DIGITIZED · LORE TRANSMISSION DECODED"
+  continue_button: "CONTINUE TO EXTRACTION LIFT →"
+
+floor_clear:
+  title_before: "FLOOR"
+  title_after: "CLEARED!"
+  controls_heading: "FIELD CONTROLS & TACTICS"
+  extract_button: "EXTRACT & OPEN ARMORY"
+  descend_prefix: "DESCEND TO FLOOR"
+
+controls:
+  move_label: "MOVE:"
+  move_text: "W A S D / Arrow Keys"
+  slash_label: "SLASH / 2X CHARGE CLEAVE:"
+  slash_before: "Left-Click (Hold"
+  slash_after: "s until gold for 2x DMG)"
+  dash_label: "INVINCIBLE DASH:"
+  dash_text: "Spacebar (phases through attacks & explosions)"
+  block_label: "SHIELD BLOCK / JUST GUARD:"
+  block_text: "Right-Click (tap right on impact for 0 DMG parry)"
+  armory_label: "ARMORY & FIELD BOOK:"
+  armory_text: "[I] or [Tab] (Close with [Q])"
+
+end_screen:
+  defeated: "SIGNAL LOST · RUN TERMINATED"
+  victory: "FLOOR 100 SOVEREIGN SHATTERED!"
+  escaped: "EXTRACTION COMPLETE · HAUL BANKED"
+  open_armory: "OPEN ARMORY & FIELD BOOK"
+  overdrive_button: "ENTER OVERDRIVE (F101+)"
+  deploy_prefix: "DEPLOY AGAIN (F"
+
+slots:
+  weapon: "WEAPON"
+  helmet: "HELMET"
+  chestplate: "CHEST"
+  pants: "PANTS"
+  shoes: "BOOTS"
+  necklace: "NECK"
+  ring: "RING"

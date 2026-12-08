@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { deepSignalAudio } from "../lib/deep-signal-audio";
+import { game, ui, GAME_VERSION } from "../config";
 import { SLAM_RADIUS } from "../lib/boss-abilities-early";
 import { drawFallingIcicle, drawIcicleShadows, isIcicleStrike } from "../lib/icicle-strike";
 import {
@@ -97,13 +98,13 @@ const RARITY_STYLES: Record<GearRarity, { border: string; bg: string; text: stri
 };
 
 const SLOT_LABELS: Record<GearSlot, string> = {
-  weapon: "WEAPON",
-  helmet: "HELMET",
-  chestplate: "CHEST",
-  pants: "PANTS",
-  shoes: "BOOTS",
-  necklace: "NECK",
-  ring: "RING",
+  weapon: ui("slots.weapon", "WEAPON"),
+  helmet: ui("slots.helmet", "HELMET"),
+  chestplate: ui("slots.chestplate", "CHEST"),
+  pants: ui("slots.pants", "PANTS"),
+  shoes: ui("slots.shoes", "BOOTS"),
+  necklace: ui("slots.necklace", "NECK"),
+  ring: ui("slots.ring", "RING"),
 };
 
 function getWeaponPalette(rarity?: GearRarity, weaponType?: WeaponArchetype) {
@@ -1207,10 +1208,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             }}
             className="px-3 py-1.5 rounded-lg bg-[#121f1b] hover:bg-[#1a2e28] border border-[#2b453c] text-xs font-bold text-[#9be8cf]"
           >
-            ← JB PLAYNET
+            {ui("title_screen.back_button", "← JB PLAYNET")}
           </button>
           <span className="text-xs font-extrabold tracking-widest text-[#6fe3c1]">
-            THE SIGNAL BELOW · v6.1
+            {game("title.name", "THE SIGNAL BELOW")} · v{GAME_VERSION}
           </span>
         </div>
 
@@ -1492,11 +1493,11 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                     onClick={() => setConfirmWipe(true)}
                     className="px-3.5 py-2 rounded-lg bg-[#2b1010] hover:bg-[#3d1515] border border-[#8f2929] text-[#ff8a80] text-xs font-bold"
                   >
-                    WIPE SAVE
+                    {ui("title_screen.wipe_save", "WIPE SAVE")}
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 bg-[#240c0c] border border-[#ff5442] px-3 py-1.5 rounded-lg text-xs">
-                    <span className="text-[#ff9e94] font-bold">CONFIRM WIPE?</span>
+                    <span className="text-[#ff9e94] font-bold">{ui("title_screen.confirm_wipe", "CONFIRM WIPE?")}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1515,7 +1516,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                       onClick={() => setConfirmWipe(false)}
                       className="px-3 py-1 rounded bg-[#182621] text-[#d8eee4] font-bold"
                     >
-                      CANCEL
+                      {ui("title_screen.cancel", "CANCEL")}
                     </button>
                   </div>
                 )}
@@ -1524,10 +1525,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
 
             <div className="text-center my-auto">
               <div className="inline-block px-3 py-1 rounded-full bg-[#0c1a15]/90 border border-[#2f5749] text-[11px] tracking-[0.25em] text-[#6fe3c1] font-black mb-2">
-                VERSION 6.1 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+                VERSION {GAME_VERSION} · {game("credits.line", "CODE & GAME DESIGN BY BRAYDEN · ART & WORLD DESIGN BY MAX")}
               </div>
               <h1 className="text-4xl sm:text-6xl font-black tracking-widest text-[#f2fff9] drop-shadow-[0_4px_0_#133027]">
-                THE SIGNAL BELOW
+                {game("title.name", "THE SIGNAL BELOW")}
               </h1>
 
               {runState.profile.unlockedSignalLinks.length > 1 && (
@@ -1559,14 +1560,14 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   }}
                   className="px-10 py-4 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-lg tracking-widest shadow-xl"
                 >
-                  ▶ PLAY (FLOOR {String(selectedStartFloor).padStart(2, "0")})
+                  {ui("title_screen.play_prefix", "▶ PLAY (FLOOR")} {String(selectedStartFloor).padStart(2, "0")})
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowArmory(true)}
                   className="px-6 py-4 rounded-xl bg-[#13221d]/90 hover:bg-[#1b3029] border-2 border-[#34574b] text-[#d8eee4] font-extrabold text-sm"
                 >
-                  ARMORY &amp; FIELD BOOK
+                  {ui("title_screen.armory_button", "ARMORY & FIELD BOOK")}
                 </button>
               </div>
             </div>
@@ -1579,10 +1580,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 bg-gradient-to-t from-[#050908]/80 via-transparent to-[#050908]/65">
             <div className="text-center space-y-1">
               <div className="text-xs font-black tracking-[0.28em] text-[#6fe3c1]">
-                JB PLAYNET PRESENTS · VERSION 6.1
+                {game("credits.presents", "JB PLAYNET PRESENTS")} · VERSION {GAME_VERSION}
               </div>
               <div className="text-xs font-extrabold tracking-widest text-[#e6f5ee]">
-                CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+                {game("credits.line", "CODE & GAME DESIGN BY BRAYDEN · ART & WORLD DESIGN BY MAX")}
               </div>
             </div>
             <div className="flex items-center justify-between">
@@ -1604,7 +1605,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           <div className="absolute inset-0 bg-[#070508]/75 flex flex-col justify-between p-6 z-20">
             <div className="flex items-center justify-between">
               <span className="px-3 py-1 rounded bg-[#ff5442] text-[#090d0c] font-black text-xs tracking-widest">
-                SECTOR {Math.min(11, Math.ceil(floorNum / 10))} GUARDIAN ENCOUNTERED
+                {ui("boss_intro.guardian_before", "SECTOR")} {Math.min(11, Math.ceil(floorNum / 10))} {ui("boss_intro.guardian_after", "GUARDIAN ENCOUNTERED")}
               </span>
               <button
                 type="button"
@@ -1640,7 +1641,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
         {runState.status === "boss-lore" && runState.pendingBossLore && !showArmory && (
           <div className="absolute inset-0 bg-[#060b0a]/95 flex flex-col items-center justify-center p-5 gap-4 text-center z-20">
             <div className="text-xs font-black tracking-[0.25em] text-[#ffcf56]">
-              GUARDIAN DIGITIZED · LORE TRANSMISSION DECODED
+              {ui("boss_lore.heading", "GUARDIAN DIGITIZED · LORE TRANSMISSION DECODED")}
             </div>
 
             <div className="max-w-xl w-full p-4 rounded-xl bg-[#0c1613] border-2 border-[#3a5c50] flex flex-col sm:flex-row items-center gap-4 text-left shadow-2xl">
@@ -1679,7 +1680,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             }}
             className="px-8 py-3.5 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] font-black text-sm tracking-wider shadow-lg"
           >
-            CONTINUE TO EXTRACTION LIFT →
+            {ui("boss_lore.continue_button", "CONTINUE TO EXTRACTION LIFT →")}
           </button>
         </div>
       )}
@@ -1687,7 +1688,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
       {runState.status === "floor-clear" && !showArmory && (
         <div className="absolute inset-0 bg-[#060c0a]/90 flex flex-col items-center justify-center p-5 gap-3 text-center">
           <div className="text-2xl font-black text-[#6fe3c1]">
-            FLOOR {String(floorNum).padStart(2, "0")} CLEARED!
+            {ui("floor_clear.title_before", "FLOOR")} {String(floorNum).padStart(2, "0")} {ui("floor_clear.title_after", "CLEARED!")}
           </div>
           <div className="text-xs text-[#b8d8cc]">
             Unbanked Haul: <span className="text-[#ffcf4d] font-bold">{runState.carriedGold} Gold</span> ·{" "}
@@ -1696,12 +1697,12 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           </div>
 
           <div className="max-w-lg w-full p-3 rounded-lg bg-[#0c1714] border border-[#29473c] text-left text-[11px] text-[#a5ccc0] space-y-1">
-            <div className="text-[#6fe3c1] font-black text-xs tracking-wider">FIELD CONTROLS &amp; TACTICS</div>
-            <div>• <strong className="text-[#e6f5ee]">MOVE:</strong> W A S D / Arrow Keys</div>
-            <div>• <strong className="text-[#e6f5ee]">SLASH / 2X CHARGE CLEAVE:</strong> Left-Click (Hold {CHARGE_FULL_SECONDS_TEXT}s until gold for 2x DMG)</div>
-            <div>• <strong className="text-[#e6f5ee]">INVINCIBLE DASH:</strong> Spacebar (phases through attacks &amp; explosions)</div>
-            <div>• <strong className="text-[#e6f5ee]">SHIELD BLOCK / JUST GUARD:</strong> Right-Click (tap right on impact for 0 DMG parry)</div>
-            <div>• <strong className="text-[#e6f5ee]">ARMORY &amp; FIELD BOOK:</strong> [I] or [Tab] (Close with [Q])</div>
+            <div className="text-[#6fe3c1] font-black text-xs tracking-wider">{ui("floor_clear.controls_heading", "FIELD CONTROLS & TACTICS")}</div>
+            <div>• <strong className="text-[#e6f5ee]">{ui("controls.move_label", "MOVE:")}</strong> {ui("controls.move_text", "W A S D / Arrow Keys")}</div>
+            <div>• <strong className="text-[#e6f5ee]">{ui("controls.slash_label", "SLASH / 2X CHARGE CLEAVE:")}</strong> {ui("controls.slash_before", "Left-Click (Hold")} {CHARGE_FULL_SECONDS_TEXT}{ui("controls.slash_after", "s until gold for 2x DMG)")}</div>
+            <div>• <strong className="text-[#e6f5ee]">{ui("controls.dash_label", "INVINCIBLE DASH:")}</strong> {ui("controls.dash_text", "Spacebar (phases through attacks & explosions)")}</div>
+            <div>• <strong className="text-[#e6f5ee]">{ui("controls.block_label", "SHIELD BLOCK / JUST GUARD:")}</strong> {ui("controls.block_text", "Right-Click (tap right on impact for 0 DMG parry)")}</div>
+            <div>• <strong className="text-[#e6f5ee]">{ui("controls.armory_label", "ARMORY & FIELD BOOK:")}</strong> {ui("controls.armory_text", "[I] or [Tab] (Close with [Q])")}</div>
           </div>
 
           <div className="flex flex-wrap justify-center gap-4 mt-2">
@@ -1716,14 +1717,14 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
               }}
               className="px-6 py-3 rounded-xl bg-[#2b220d] hover:bg-[#3b2f12] border-2 border-[#ffcf56] text-[#ffe394] text-sm font-extrabold"
             >
-              EXTRACT &amp; OPEN ARMORY
+              {ui("floor_clear.extract_button", "EXTRACT & OPEN ARMORY")}
             </button>
             <button
               type="button"
               onClick={() => setRunState((prev) => descendToNextFloor(prev))}
               className="px-7 py-3 rounded-xl bg-[#6fe3c1] hover:bg-[#8cf2d4] text-[#06120e] text-sm font-black"
             >
-              DESCEND TO FLOOR {floorNum + 1} →
+              {ui("floor_clear.descend_prefix", "DESCEND TO FLOOR")} {floorNum + 1} →
             </button>
           </div>
         </div>
@@ -1738,10 +1739,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                 }`}
               >
                 {runState.status === "defeated"
-                  ? "SIGNAL LOST · RUN TERMINATED"
+                  ? ui("end_screen.defeated", "SIGNAL LOST · RUN TERMINATED")
                   : runState.status === "victory-ending"
-                    ? "FLOOR 100 SOVEREIGN SHATTERED!"
-                    : "EXTRACTION COMPLETE · HAUL BANKED"}
+                    ? ui("end_screen.victory", "FLOOR 100 SOVEREIGN SHATTERED!")
+                    : ui("end_screen.escaped", "EXTRACTION COMPLETE · HAUL BANKED")}
               </div>
               <div className="text-xs text-[#b8d8cc] max-w-md">{runState.message}</div>
               <div className="flex flex-wrap justify-center gap-4 mt-4">
@@ -1750,7 +1751,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   onClick={() => setShowArmory(true)}
                   className="px-6 py-3 rounded-xl bg-[#13221d] border-2 border-[#6fe3c1] text-[#d8eee4] text-sm font-extrabold"
                 >
-                  OPEN ARMORY &amp; FIELD BOOK
+                  {ui("end_screen.open_armory", "OPEN ARMORY & FIELD BOOK")}
                 </button>
                 {runState.status === "victory-ending" && (
                   <button
@@ -1758,7 +1759,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                     onClick={() => setRunState((prev) => continueOverdriveAfterEnding(prev))}
                     className="px-6 py-3 rounded-xl bg-[#ffcf56] text-[#1a1304] text-sm font-black"
                   >
-                    ENTER OVERDRIVE (F101+)
+                    {ui("end_screen.overdrive_button", "ENTER OVERDRIVE (F101+)")}
                   </button>
                 )}
                 <button
@@ -1773,7 +1774,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                   }}
                   className="px-7 py-3 rounded-xl bg-[#6fe3c1] text-[#06120e] text-sm font-black"
                 >
-                  DEPLOY AGAIN (F{String(Math.max(selectedStartFloor, Math.max(1, ...runState.profile.unlockedSignalLinks))).padStart(2, "0")})
+                  {ui("end_screen.deploy_prefix", "DEPLOY AGAIN (F")}{String(Math.max(selectedStartFloor, Math.max(1, ...runState.profile.unlockedSignalLinks))).padStart(2, "0")})
                 </button>
               </div>
             </div>

@@ -1,0 +1,81 @@
+# Enemy text: the codex entry of each enemy (title, role, ability, lore, combat tip).
+# The id before each block (like stalker) must stay exactly as it is.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the text built into the game.
+# The weapon and the dummy's combatIntel (it uses a number from the code) stay in src/lib/deep-signal-engine.ts.
+
+dummy:
+  title: "Training Dummy"
+  role: "Courtyard Gatekeeper"
+  abilityName: "3-Rep Combat Trial"
+  lore: "A couple of sewn-together burlap sacks filled with cotton standing outside the sealed lab doors. Skeptical of every Surveyor who approaches."
+
+stalker:
+  title: "Husk Stalker"
+  role: "Melee Enemy"
+  abilityName: "Relentless Slash"
+  lore: "The most common enemy in the Complex. They wield swords and attack with great ferocity. You must be careful, because just a couple hits can be lethal."
+  combatIntel: "Chases aggressively on foot and swings a crimson sword in a wide close-range arc. Guard or dash right as the blade raises."
+
+brute:
+  title: "Husk Brute"
+  role: "Armored Sword & Shield Enemy"
+  abilityName: "Shield Advance & Stab"
+  lore: "These heavily armored husks were once the workers and guards of the Complex. Once the Signal took effect, their uniforms fused to their bodies as armor, making them much harder to eliminate."
+  combatIntel: "Advances behind a pink energy shield that reduces frontal damage, then thrusts its magenta blade forward to stab."
+
+archer:
+  title: "Husk Archer"
+  role: "Ranged Enemy"
+  abilityName: "Evasive Arrow Volley"
+  lore: "These agile husks use bows and arrows to strike targets from afar. They aren’t much for melee combat, so they will often try to flee if approached."
+  combatIntel: "Draws its bow to fire high-speed green arrows from afar and sprints away whenever you close the distance."
+
+phaser:
+  title: "Husk Phaser"
+  role: "Teleporting Melee Enemy"
+  abilityName: "Laser-Aimed Dimension Blink"
+  lore: "Scientists who worked in the Quantum Testing Area, they were mutated by an anomalous machine and given the ability to teleport over short distances."
+  combatIntel: "Projects a magenta phase-beam and blinks directly behind your position before unleashing a quick plasma-sword slash."
+
+flyer:
+  title: "Mutant Flyer"
+  role: "Flying Melee Enemy"
+  abilityName: "Coolant Perch & Dive-Bomb"
+  lore: "These hideous mutants are mutated bats that lived near the Complex when the Signal went off. They prefer to roost in high places and swoop down at enemies."
+  combatIntel: "Perches atop blue coolant towers until you walk near, then dive-bombs and stays stunned on the ground for 1.0s before taking off again."
+
+bandit:
+  title: "Husk Bandit"
+  role: "Non-Lethal Stealing Enemy"
+  abilityName: "Timed Loot Snatch"
+  lore: "The Signal corrupted these workers’ minds so much that they feel a compulsion to hoard whatever shiny objects they see, which happens to be your coins and gems. They’re weak, however, and unable to attack."
+  combatIntel: "Deals zero damage—rushes in to snatch your gold and Sapphire Gems, then flees. Slay it before it escapes to reclaim everything!"
+
+burrower:
+  title: "Mutant Burrower"
+  role: "Waved Melee Enemy"
+  abilityName: "Subterranean Ambush Wave"
+  lore: "Illegally created homonculi the BTC created to mine Aegis for them. They wait underground until everyone else is gone."
+  combatIntel: "Remains hidden beneath the floor until all other enemies in the room are defeated, then erupts in a fast pickaxe ambush wave."
+
+mimic:
+  title: "Mutant Mimic"
+  role: "Ambush Chaser"
+  abilityName: "Chest Disguise"
+  lore: "A form of homunculus created by the BTC to act as spies against other companies, these creepy crawlers have since gone feral."
+  combatIntel: "Looks like a normal chest until you get close, then sprouts spider legs and chases you. Drops real chest loot if you defeat it."
+
+demodrone:
+  title: "Demo-Drone"
+  role: "Explosive Enemy"
+  abilityName: "5.0s Detonation Fuse"
+  lore: "Literal walking bombs, these were the first war machines developed by the BTC. Their main goal is to blow up."
+  combatIntel: "Sprints straight toward you with a lit fuse and detonates in a heavy blast 5 seconds after spawning—dash clear before the fuse hits zero!"
+
+boss:
+  title: "Sector Guardian / Sovereign"
+  role: "Sector Guardian"
+  abilityName: "Signature Sector Overload"
+  lore: "Anchors of the subterranean broadcast. Each Guardian locks a regional relay frequency until shattered."
+  combatIntel: "Each Sector Guardian commands unique mechanics, massive escalating HP, and high-tier gear caches."

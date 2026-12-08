@@ -1,0 +1,65 @@
+# Suit text: the name, unlock note, history and buff label of each playable suit.
+# The id before each block (like standard-issue) must stay exactly as it is.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the text built into the game.
+# Colours, floors, buff numbers and pixel art are still in src/lib/Pixel-skins.ts (SURVEYOR_SKINS).
+
+standard-issue:
+  name: "STANDARD SURVEYOR"
+  unlockNote: "Default BTC Expedition Rig"
+  history: "Standard-issue Bright Tomorrows Company hazmat shell engineered for initial subterranean reconnaissance."
+  buffLabel: "+2% Move Speed"
+
+bulkhead-welder:
+  name: "BULKHEAD WELDER"
+  unlockNote: "Defeat VANCE-01 (Floor 10)"
+  history: "Reinforced iron-slag plating salvaged from the welded Outer Bunker doors after Warden VANCE-01's lockdown."
+  buffLabel: "+4% Max Health"
+
+mutagen-lab:
+  name: "LAB CONTAINMENT"
+  unlockNote: "Defeat E1-IJ-4H (Floor 20)"
+  history: "Chemical-sealed polymer weave worn by Science Lab researchers before Head Scientist Elijah sealed himself inside his riot suit."
+  buffLabel: "+5 Max Stamina"
+
+cpu-overclock:
+  name: "TOWER OVERCLOCK"
+  unlockNote: "Defeat Flyer Matriarch (Floor 30)"
+  history: "Cobalt-insulated relay mesh designed to ground high-voltage arcs inside the CPU Towers."
+  buffLabel: "+4% Move Speed"
+
+archive-phantom:
+  name: "ARCHIVE PHANTOM"
+  unlockNote: "Defeat Archivist Null (Floor 40)"
+  history: "Phase-dampening violet cloak woven from magnetic tape shielding used by Archive curators."
+  buffLabel: "+4% Attack Power"
+
+cryo-sentinel:
+  name: "CRYO-CONDUIT RIG"
+  unlockNote: "Defeat Cryo Sentinel (Floor 50)"
+  history: "Sub-zero thermal suit built by BTC's Head Coolant Engineer to survive liquid-nitrogen shaft ruptures."
+  buffLabel: "+6% Max Health"
+
+thermal-stoker:
+  name: "THERMAL STOKER"
+  unlockNote: "Defeat Thermal Titan (Floor 60)"
+  history: "Basalt-lined furnace armor forged to withstand radiant heat beside the Complex's lava core."
+  buffLabel: "+5% Attack Power"
+
+barracks-vanguard:
+  name: "BURLAP RECLUSE"
+  unlockNote: "Defeat Dummy's Revenge (Floor 70)"
+  history: "Stitched burlap-and-kevlar weave recovered after the Training Dummy's sudden mutative rampage in Sector 7."
+  buffLabel: "+8 Max Stamina"
+
+refinery-smelter:
+  name: "AEGIS EXCAVATOR"
+  unlockNote: "Defeat Burrower Leviathan (Floor 80)"
+  history: "Reinforced subterranean carapace forged from raw Aegis ore mined in the deep Refinery shafts."
+  buffLabel: "+8% Gold Gain"
+
+sovereign-gold:
+  name: "AEGIS PRIME SHELL"
+  unlockNote: "Defeat Aegis Prime (Floor 90)"
+  history: "Prototype hot-magenta Warden plating engineered to withstand the Signal Sovereign's carrier wave."
+  buffLabel: "+6% ATK & +6% HP"

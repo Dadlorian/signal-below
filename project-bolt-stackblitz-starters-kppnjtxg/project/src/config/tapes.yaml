@@ -1,0 +1,45 @@
+# Signal tape text: the title and transcript of each of the 10 tapes.
+# The id before each block (like tape-10) must stay exactly as it is.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the text built into the game.
+# The floor each tape is found on stays in src/lib/deep-signal-engine.ts.
+
+tape-10:
+  title: "TAPE 01 // VANCE-01 LOCKDOWN (F10)"
+  transcript: "When the signal went out, only a few of the higher-ups escaped. Director Vance was one of them. He left Warden model VANCE-01 to guard the complex. He welded the bulkheads shut so none of the mutants – or survivors – could get out."
+
+tape-20:
+  title: "TAPE 02 // E1-IJ-4H RIOT SUIT (F20)"
+  transcript: "Head scientist Elijah saw what would happen when the Signal reached him. In a last-ditch effort to save himself, he took shelter in his riot suit. It didn’t save him."
+
+tape-30:
+  title: "TAPE 03 // CPU TOWER NEST (F30)"
+  transcript: "An overgrown Mutant Flyer that made its nest in the CPU towers. Kill it to keep the coolant flowing. It gets hot near the core."
+
+tape-40:
+  title: "TAPE 04 // ARCHIVIST NULL (F40)"
+  transcript: "Once a regular scientist for BTC, after the signal went out he became Archivist Null, the keeper of the archives."
+
+tape-50:
+  title: "TAPE 05 // CRYO SENTINEL (F50)"
+  transcript: "Once head engineer for the BTC, she was in charge of the coolant flow throughout the complex. Equipped with a cold-resistant riot suit, she can withstand freezing temperatures. Even so, she couldn't resist the Signal."
+
+tape-60:
+  title: "TAPE 06 // THERMAL TITAN (F60)"
+  transcript: "He once worked as a stoker and was strong enough to toss large chunks of coal for hours at a time, until he met the Signal, which turned him into a bloodthirsty monster."
+
+tape-70:
+  title: "TAPE 07 // DUMMY'S REVENGE (F70)"
+  transcript: "I…I didn’t know this could happen. Let me check my notes…yeah, I’ve got nothing on this guy. Sorry."
+
+tape-80:
+  title: "TAPE 08 // BURROWER LEVIATHAN (F80)"
+  transcript: "A massive mutant created by the Signal—a fusion of 3 Mutant Burrowers in the Aegis Refinery shafts. You’ll need more than an iron pickaxe to take this guy down."
+
+tape-90:
+  title: "TAPE 09 // AEGIS PRIME (F90)"
+  transcript: "The ultimate security system, Aegis Prime is a prototype Warden unit made with Aegis. Equipped with Protocol M1-N0-74UR, it rams into enemies with blinding speed."
+
+tape-100:
+  title: "TAPE 10 // THE SIGNAL SOVEREIGN (F100)"
+  transcript: "He is the owner of the Bright Tomorrows Company, which made the facility—until he found something deep in the cave. It made him go mad. Now he’s just a being of pure energy."

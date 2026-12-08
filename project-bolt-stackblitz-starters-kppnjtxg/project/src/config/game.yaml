@@ -1,0 +1,24 @@
+# Game identity text: title, version, credits and the lobby page.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# Keep the section names (title:, version:, ...) and the keys under them exactly as they are.
+# A broken or missing value falls back to the text built into the game.
+title:
+  name: "THE SIGNAL BELOW"
+  site: "JB PLAYNET"
+  flagship: "FLAGSHIP ARPG"
+
+version:
+  # The version number is written only here. The labels (v6.1, VERSION 6.1, ...) are built from it.
+  number: "6.1"
+
+credits:
+  line: "CODE & GAME DESIGN BY BRAYDEN · ART & WORLD DESIGN BY MAX"
+  presents: "JB PLAYNET PRESENTS"
+
+lobby:
+  heading: "Something is still transmitting."
+  lore_before: "YEARS AFTER THE BRIGHT TOMORROWS COMPANY SEALED ITS SUBTERRANEAN FACILITY, AN UNKNOWN CARRIER WAVE BEGAN TRANSMITTING FROM"
+  lore_highlight: "SECTOR 10 AND BELOW"
+  lore_after: ". STEP THROUGH THE FOREST COURTYARD, BREACH THE BULKHEADS, AND DISCOVER WHAT IS STILL BROADCASTING."
+  play_button: "▶ PLAY THE SIGNAL BELOW"
+  launch_button: "LAUNCH ▶"

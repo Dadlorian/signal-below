@@ -4,3 +4,8 @@
 export { configWarnings } from "./load";
 export { SECTOR_TEXT, applySectorText } from "./sectors";
 export { BOSS_TEXT, applyBossText } from "./bosses";
+export { ui, game, GAME_VERSION, GAME_TEXT, UI_TEXT } from "./ui";
+export { ITEM_NAMES, catalogItemName, starterItemName } from "./items";
+export { SUIT_TEXT, applySuitText } from "./suits";
+export { ENEMY_TEXT, applyEnemyText } from "./enemies";
+export { TAPE_TEXT, applyTapeText } from "./tapes";

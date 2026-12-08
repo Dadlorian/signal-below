@@ -1,3 +1,4 @@
+import { starterItemName } from "../config/items";
 export type GearRarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";
 export type GearSlot = "weapon" | "helmet" | "chestplate" | "pants" | "shoes" | "necklace" | "ring";
 export type WeaponArchetype =
@@ -264,7 +265,7 @@ export function createStarterCommonLoadout(): EquippedGearMap {
     weapon: {
       id: "starter-weapon-trench-blade",
       baseKey: "weapon:Common:rusted trench blade",
-      name: "Rusted Trench Blade",
+      name: starterItemName("starter-weapon-trench-blade", "Rusted Trench Blade"),
       rarity: "Common",
       slot: "weapon",
       count: 1,
@@ -279,7 +280,7 @@ export function createStarterCommonLoadout(): EquippedGearMap {
     helmet: {
       id: "starter-helmet-visor",
       baseKey: "helmet:Common:scout visor",
-      name: "Scout Visor",
+      name: starterItemName("starter-helmet-visor", "Scout Visor"),
       rarity: "Common",
       slot: "helmet",
       count: 1,
@@ -293,7 +294,7 @@ export function createStarterCommonLoadout(): EquippedGearMap {
     chestplate: {
       id: "starter-chest-vest",
       baseKey: "chestplate:Common:composite vest",
-      name: "Composite Vest",
+      name: starterItemName("starter-chest-vest", "Composite Vest"),
       rarity: "Common",
       slot: "chestplate",
       count: 1,
@@ -307,7 +308,7 @@ export function createStarterCommonLoadout(): EquippedGearMap {
     pants: {
       id: "starter-pants-greaves",
       baseKey: "pants:Common:reinforced greaves",
-      name: "Reinforced Greaves",
+      name: starterItemName("starter-pants-greaves", "Reinforced Greaves"),
       rarity: "Common",
       slot: "pants",
       count: 1,
@@ -321,7 +322,7 @@ export function createStarterCommonLoadout(): EquippedGearMap {
     shoes: {
       id: "starter-shoes-boots",
       baseKey: "shoes:Common:tread boots",
-      name: "Tread Boots",
+      name: starterItemName("starter-shoes-boots", "Tread Boots"),
       rarity: "Common",
       slot: "shoes",
       count: 1,

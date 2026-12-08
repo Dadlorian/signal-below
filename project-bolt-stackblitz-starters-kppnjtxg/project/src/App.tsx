@@ -3,6 +3,7 @@ import BuriedComplexGame from "./components/BuriedComplexGame";
 import { FULL_ITEM_CATALOG, computePlayerMaxStats } from "./lib/deep-signal-engine";
 import { loadSurveyorProfile, type SurveyorProfile } from "./lib/deep-signal-store";
 import { drawAbandonedLabIntroScene, getSkinTheme } from "./lib/Pixel-skins";
+import { game, GAME_VERSION } from "./config";
 
 function OutpostHeroBackdrop({ profile, isCard = false }: { profile: SurveyorProfile; isCard?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -219,7 +220,7 @@ export default function App() {
             }}
           />
           <span style={{ fontWeight: 900, fontSize: 15, letterSpacing: 2, color: "#f2fff9" }}>
-            JB PLAYNET
+            {game("title.site", "JB PLAYNET")}
           </span>
           <span
             style={{
@@ -231,7 +232,7 @@ export default function App() {
               fontWeight: 800,
             }}
           >
-            v6.1
+            v{GAME_VERSION}
           </span>
         </div>
 
@@ -262,10 +263,10 @@ export default function App() {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
           <div style={{ fontSize: 11, letterSpacing: 2.2, color: "#6fe3c1", fontWeight: 900 }}>
-            THE SIGNAL BELOW · VERSION 6.1
+            {game("title.name", "THE SIGNAL BELOW")} · VERSION {GAME_VERSION}
           </div>
           <div style={{ fontSize: 10, letterSpacing: 1.5, color: "#ffcf56", fontWeight: 800 }}>
-            CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+            {game("credits.line", "CODE & GAME DESIGN BY BRAYDEN · ART & WORLD DESIGN BY MAX")}
           </div>
 
           <h1
@@ -277,12 +278,12 @@ export default function App() {
               color: "#f2fff9",
             }}
           >
-            Something is still transmitting.
+            {game("lobby.heading", "Something is still transmitting.")}
           </h1>
 
           <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.65, color: "#b3d6c8" }}>
-            “YEARS AFTER THE BRIGHT TOMORROWS COMPANY SEALED ITS SUBTERRANEAN FACILITY, AN UNKNOWN CARRIER WAVE BEGAN TRANSMITTING FROM{" "}
-            <strong style={{ color: "#ffcf56" }}>SECTOR 10 AND BELOW</strong>. STEP THROUGH THE FOREST COURTYARD, BREACH THE BULKHEADS, AND DISCOVER WHAT IS STILL BROADCASTING.”
+            “{game("lobby.lore_before", "YEARS AFTER THE BRIGHT TOMORROWS COMPANY SEALED ITS SUBTERRANEAN FACILITY, AN UNKNOWN CARRIER WAVE BEGAN TRANSMITTING FROM")}{" "}
+            <strong style={{ color: "#ffcf56" }}>{game("lobby.lore_highlight", "SECTOR 10 AND BELOW")}</strong>{game("lobby.lore_after", ". STEP THROUGH THE FOREST COURTYARD, BREACH THE BULKHEADS, AND DISCOVER WHAT IS STILL BROADCASTING.")}”
           </p>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 11 }}>
@@ -359,7 +360,7 @@ export default function App() {
                 boxShadow: "0 10px 28px rgba(111, 227, 193, 0.32)",
               }}
             >
-              ▶ PLAY THE SIGNAL BELOW
+              {game("lobby.play_button", "▶ PLAY THE SIGNAL BELOW")}
             </button>
           </div>
         </div>
@@ -413,7 +414,7 @@ export default function App() {
           <div style={{ flex: 1, minWidth: 240, display: "flex", flexDirection: "column", gap: 5 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize: 18, fontWeight: 900, color: "#f2fff9", letterSpacing: 1.5 }}>
-                THE SIGNAL BELOW
+                {game("title.name", "THE SIGNAL BELOW")}
               </span>
               <span
                 style={{
@@ -426,7 +427,7 @@ export default function App() {
                   fontWeight: 800,
                 }}
               >
-                FLAGSHIP ARPG · v6.1
+                {game("title.flagship", "FLAGSHIP ARPG")} · v{GAME_VERSION}
               </span>
             </div>
 
@@ -455,7 +456,7 @@ export default function App() {
               cursor: "pointer",
             }}
           >
-            LAUNCH ▶
+            {game("lobby.launch_button", "LAUNCH ▶")}
           </button>
         </div>
       </section>

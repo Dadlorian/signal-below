@@ -1,0 +1,280 @@
+# Item names: the 105 catalog items (7 slots x 5 rarities x 3 names) and the 5 starter pieces.
+# Each entry has an id and a name.
+#   id   = the old name in small letters. The game uses it to remember the item in saves
+#          (discovered items, found counts, vault). NEVER change an id.
+#   name = what the player sees. This is the one you can change.
+# Slot and rarity names (weapon, Common ...) are part of saves and must stay as they are.
+# Indent with 2 spaces, never tabs. Keep the text in "double quotes".
+# A broken or missing value falls back to the name built into the game.
+
+weapon:
+  Common:
+    - id: "rusted trench blade"
+      name: "Rusted Trench Blade"
+    - id: "salvaged rebar cutter"
+      name: "Salvaged Rebar Cutter"
+    - id: "bunker utility saber"
+      name: "Bunker Utility Saber"
+  Uncommon:
+    - id: "cobalt needle rapier"
+      name: "Cobalt Needle Rapier"
+    - id: "cryo-etched foil"
+      name: "Cryo-Etched Foil"
+    - id: "vanguard duelsword"
+      name: "Vanguard Duelsword"
+  Rare:
+    - id: "seismic claymore"
+      name: "Seismic Claymore"
+    - id: "tectonic broadsword"
+      name: "Tectonic Broadsword"
+    - id: "bastion breaker"
+      name: "Bastion Breaker"
+  Epic:
+    - id: "arc-plasma cleaver"
+      name: "Arc-Plasma Cleaver"
+    - id: "harmonic ripper"
+      name: "Harmonic Ripper"
+    - id: "void-edge sawblade"
+      name: "Void-Edge Sawblade"
+  Legendary:
+    - id: "sovereign executioner"
+      name: "Sovereign Executioner"
+    - id: "omega carrier greatsword"
+      name: "Omega Carrier Greatsword"
+    - id: "chrono-shatter halberd"
+      name: "Chrono-Shatter Halberd"
+
+helmet:
+  Common:
+    - id: "scout visor"
+      name: "Scout Visor"
+    - id: "miner hardhat"
+      name: "Miner Hardhat"
+    - id: "padded recon cap"
+      name: "Padded Recon Cap"
+  Uncommon:
+    - id: "blast helm"
+      name: "Blast Helm"
+    - id: "sonar field hood"
+      name: "Sonar Field Hood"
+    - id: "reinforced welder mask"
+      name: "Reinforced Welder Mask"
+  Rare:
+    - id: "cryo hood"
+      name: "Cryo Hood"
+    - id: "tactical optics cowl"
+      name: "Tactical Optics Cowl"
+    - id: "cobalt assault helm"
+      name: "Cobalt Assault Helm"
+  Epic:
+    - id: "aegis cowl"
+      name: "Aegis Cowl"
+    - id: "phase-shift visor"
+      name: "Phase-Shift Visor"
+    - id: "neural relay crown"
+      name: "Neural Relay Crown"
+  Legendary:
+    - id: "sovereign crown"
+      name: "Sovereign Crown"
+    - id: "apex astral helm"
+      name: "Apex Astral Helm"
+    - id: "eternal signal crest"
+      name: "Eternal Signal Crest"
+
+chestplate:
+  Common:
+    - id: "composite vest"
+      name: "Composite Vest"
+    - id: "quilted hazmat tunic"
+      name: "Quilted Hazmat Tunic"
+    - id: "scrap-plate jerkin"
+      name: "Scrap-Plate Jerkin"
+  Uncommon:
+    - id: "impact cuirass"
+      name: "Impact Cuirass"
+    - id: "ballistic carrier vest"
+      name: "Ballistic Carrier Vest"
+    - id: "thermal liner rig"
+      name: "Thermal Liner Rig"
+  Rare:
+    - id: "alloy rig"
+      name: "Alloy Rig"
+    - id: "cryo-core breastplate"
+      name: "Cryo-Core Breastplate"
+    - id: "shock-absorb harness"
+      name: "Shock-Absorb Harness"
+  Epic:
+    - id: "titan plate"
+      name: "Titan Plate"
+    - id: "harmonic carapace"
+      name: "Harmonic Carapace"
+    - id: "phase-weave cuirass"
+      name: "Phase-Weave Cuirass"
+  Legendary:
+    - id: "core exo"
+      name: "Core Exo"
+    - id: "sovereign dreadplate"
+      name: "Sovereign Dreadplate"
+    - id: "singularity aegis"
+      name: "Singularity Aegis"
+
+pants:
+  Common:
+    - id: "reinforced greaves"
+      name: "Reinforced Greaves"
+    - id: "canvas work trousers"
+      name: "Canvas Work Trousers"
+    - id: "patched knee-guards"
+      name: "Patched Knee-Guards"
+  Uncommon:
+    - id: "cargo slacks"
+      name: "Cargo Slacks"
+    - id: "padded trench leggings"
+      name: "Padded Trench Leggings"
+    - id: "rivet-strapped chaps"
+      name: "Rivet-Strapped Chaps"
+  Rare:
+    - id: "shock leggings"
+      name: "Shock Leggings"
+    - id: "hydraulic striders"
+      name: "Hydraulic Striders"
+    - id: "cobalt shin-plates"
+      name: "Cobalt Shin-Plates"
+  Epic:
+    - id: "aegis tassets"
+      name: "Aegis Tassets"
+    - id: "phase-step cuisses"
+      name: "Phase-Step Cuisses"
+    - id: "gravity-damp greaves"
+      name: "Gravity-Damp Greaves"
+  Legendary:
+    - id: "void striders"
+      name: "Void Striders"
+    - id: "sovereign war-tassets"
+      name: "Sovereign War-Tassets"
+    - id: "omega kinetic leggings"
+      name: "Omega Kinetic Leggings"
+
+shoes:
+  Common:
+    - id: "tread boots"
+      name: "Tread Boots"
+    - id: "rubber sump waders"
+      name: "Rubber Sump Waders"
+    - id: "steel-toe workboots"
+      name: "Steel-Toe Workboots"
+  Uncommon:
+    - id: "mag soles"
+      name: "Mag Soles"
+    - id: "grip-spike cleats"
+      name: "Grip-Spike Cleats"
+    - id: "scout trail runners"
+      name: "Scout Trail Runners"
+  Rare:
+    - id: "cryo runners"
+      name: "Cryo Runners"
+    - id: "piston-spring boots"
+      name: "Piston-Spring Boots"
+    - id: "cobalt dash greaves"
+      name: "Cobalt Dash Greaves"
+  Epic:
+    - id: "phase greaves"
+      name: "Phase Greaves"
+    - id: "vector thruster boots"
+      name: "Vector Thruster Boots"
+    - id: "zero-g sabatons"
+      name: "Zero-G Sabatons"
+  Legendary:
+    - id: "apex thrusters"
+      name: "Apex Thrusters"
+    - id: "sovereign warp-boots"
+      name: "Sovereign Warp-Boots"
+    - id: "chrono-step treads"
+      name: "Chrono-Step Treads"
+
+necklace:
+  Common:
+    - id: "copper dogtag"
+      name: "Copper Dogtag"
+    - id: "frayed wire charm"
+      name: "Frayed Wire Charm"
+    - id: "brass bolt pendant"
+      name: "Brass Bolt Pendant"
+  Uncommon:
+    - id: "quartz locket"
+      name: "Quartz Locket"
+    - id: "tuning-fork amulet"
+      name: "Tuning-Fork Amulet"
+    - id: "amber relay bead"
+      name: "Amber Relay Bead"
+  Rare:
+    - id: "cobalt torc"
+      name: "Cobalt Torc"
+    - id: "cryo-prism choker"
+      name: "Cryo-Prism Choker"
+    - id: "resonance medallion"
+      name: "Resonance Medallion"
+  Epic:
+    - id: "phase reliquary"
+      name: "Phase Reliquary"
+    - id: "void-glass talisman"
+      name: "Void-Glass Talisman"
+    - id: "harmonic core locket"
+      name: "Harmonic Core Locket"
+  Legendary:
+    - id: "signal pendulum"
+      name: "Signal Pendulum"
+    - id: "sovereign heart-stone"
+      name: "Sovereign Heart-Stone"
+    - id: "singularity astrolabe"
+      name: "Singularity Astrolabe"
+
+ring:
+  Common:
+    - id: "iron band"
+      name: "Iron Band"
+    - id: "copper washer ring"
+      name: "Copper Washer Ring"
+    - id: "scavenged hex-nut"
+      name: "Scavenged Hex-Nut"
+  Uncommon:
+    - id: "capacitor ring"
+      name: "Capacitor Ring"
+    - id: "static coil band"
+      name: "Static Coil Band"
+    - id: "silver survey signet"
+      name: "Silver Survey Signet"
+  Rare:
+    - id: "cryo signet"
+      name: "Cryo Signet"
+    - id: "cobalt pulse ring"
+      name: "Cobalt Pulse Ring"
+    - id: "tectonic seal"
+      name: "Tectonic Seal"
+  Epic:
+    - id: "harmonic loop"
+      name: "Harmonic Loop"
+    - id: "phase-lock band"
+      name: "Phase-Lock Band"
+    - id: "aether circuit ring"
+      name: "Aether Circuit Ring"
+  Legendary:
+    - id: "sovereign seal"
+      name: "Sovereign Seal"
+    - id: "omega carrier signet"
+      name: "Omega Carrier Signet"
+    - id: "infinity core loop"
+      name: "Infinity Core Loop"
+
+# The 5 pieces the player starts with (keyed by their item id, which never changes).
+starter:
+  starter-weapon-trench-blade:
+    name: "Rusted Trench Blade"
+  starter-helmet-visor:
+    name: "Scout Visor"
+  starter-chest-vest:
+    name: "Composite Vest"
+  starter-pants-greaves:
+    name: "Reinforced Greaves"
+  starter-shoes-boots:
+    name: "Tread Boots"

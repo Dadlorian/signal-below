@@ -25,7 +25,8 @@ import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossS
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
-import { applyBossText, applySectorText } from "../config";
+import { applyBossText, applySectorText, catalogItemName } from "../config";
+import { applyEnemyText, applyTapeText } from "../config";
 
 export {
 
@@ -475,7 +476,7 @@ export type EnemyLoreEntry = {
   combatIntel: string;
 };
 
-export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = {
+export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = applyEnemyText({
   dummy: {
     id: "dummy",
     title: "Training Dummy",
@@ -575,7 +576,7 @@ export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = {
     lore: "Anchors of the subterranean broadcast. Each Guardian locks a regional relay frequency until shattered.",
     combatIntel: "Each Sector Guardian commands unique mechanics, massive escalating HP, and high-tier gear caches.",
   },
-};
+});
 
 export type SignalTape = {
   id: string;
@@ -584,7 +585,7 @@ export type SignalTape = {
   transcript: string;
 };
 
-export const SIGNAL_TAPES_DB: SignalTape[] = [
+export const SIGNAL_TAPES_DB: SignalTape[] = applyTapeText([
   { id: "tape-10", floorFound: 10, title: "TAPE 01 // VANCE-01 LOCKDOWN (F10)", transcript: "When the signal went out, only a few of the higher-ups escaped. Director Vance was one of them. He left Warden model VANCE-01 to guard the complex. He welded the bulkheads shut so none of the mutants – or survivors – could get out." },
   { id: "tape-20", floorFound: 20, title: "TAPE 02 // E1-IJ-4H RIOT SUIT (F20)", transcript: "Head scientist Elijah saw what would happen when the Signal reached him. In a last-ditch effort to save himself, he took shelter in his riot suit. It didn’t save him." },
   { id: "tape-30", floorFound: 30, title: "TAPE 03 // CPU TOWER NEST (F30)", transcript: "An overgrown Mutant Flyer that made its nest in the CPU towers. Kill it to keep the coolant flowing. It gets hot near the core." },
@@ -595,7 +596,7 @@ export const SIGNAL_TAPES_DB: SignalTape[] = [
   { id: "tape-80", floorFound: 80, title: "TAPE 08 // BURROWER LEVIATHAN (F80)", transcript: "A massive mutant created by the Signal—a fusion of 3 Mutant Burrowers in the Aegis Refinery shafts. You’ll need more than an iron pickaxe to take this guy down." },
   { id: "tape-90", floorFound: 90, title: "TAPE 09 // AEGIS PRIME (F90)", transcript: "The ultimate security system, Aegis Prime is a prototype Warden unit made with Aegis. Equipped with Protocol M1-N0-74UR, it rams into enemies with blinding speed." },
   { id: "tape-100", floorFound: 100, title: "TAPE 10 // THE SIGNAL SOVEREIGN (F100)", transcript: "He is the owner of the Bright Tomorrows Company, which made the facility—until he found something deep in the cave. It made him go mad. Now he’s just a being of pure energy." },
-];
+]);
 
 export type CatalogBlueprint = {
   baseKey: string;
@@ -670,10 +671,11 @@ export const FULL_ITEM_CATALOG: CatalogBlueprint[] = (() => {
       const rank = rIdx + 1;
       const trio = CATALOG_NAMES[slot][rarity];
       for (let v = 0; v < 3; v++) {
-        const name = trio.at(v)!;
+        const builtInName = trio.at(v)!; // the id for saves comes from this built-in name; the shown name may come from items.yaml
+        const name = catalogItemName(slot, rarity, builtInName);
         const weaponType: WeaponArchetype | undefined = slot === "weapon" ? WEAPON_TIER_ORDER.at(rIdx) : undefined;
         list.push({
-          baseKey: `${slot}:${rarity}:${name.toLowerCase()}`,
+          baseKey: `${slot}:${rarity}:${builtInName.toLowerCase()}`,
           slot,
           rarity,
           name,

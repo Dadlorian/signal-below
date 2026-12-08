@@ -21,6 +21,7 @@ import {
   spriteSourceHeight,
   spriteSourceWidth,
 } from "./sprite-art";
+import { applySuitText } from "../config";
 
 export type SkinTheme = {
   id: string;
@@ -41,7 +42,7 @@ export type SkinTheme = {
   trim: string;
 };
 
-export const SURVEYOR_SKINS: SkinTheme[] = [
+export const SURVEYOR_SKINS: SkinTheme[] = applySuitText([
   {
     id: "standard-issue",
     name: "STANDARD SURVEYOR",
@@ -183,7 +184,7 @@ export const SURVEYOR_SKINS: SkinTheme[] = [
     visorGlow: "rgba(255, 92, 230, 0.5)",
     trim: "#4d083f",
   },
-];
+]);
 
 export function getSkinTheme(skinId: string): SkinTheme {
   return SURVEYOR_SKINS.find((s) => s.id === skinId) ?? SURVEYOR_SKINS.at(0)!;
