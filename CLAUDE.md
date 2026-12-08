@@ -105,7 +105,7 @@ run ids against the ledger with `mm3 view MM3-####`.
   fallback), picture backgrounds and stairway exits per sector, fixed 1024 layout zoomed as one piece.
   Game logic (`deep-signal-engine.ts`) unchanged. Known and left for him: upgrades paid from carried gold are
   not charged.
-- **2026-12-08.** v6.1 "The Bosses Fight Back" built here with Corey and his son (not from a zip, so no zip scan; one scan run for the release, no FAIL), deployed and pushed. Boss specials for floors 10/20/30/40/60/100,
+- **2026-12-07.** v6.1 "The Bosses Fight Back" built here with Corey and his son (not from a zip, so no zip scan; one scan run for the release, no FAIL), deployed and pushed. Boss specials for floors 10/20/30/40/60/100,
   walls stop shots and slashes, chests open with E, Mutant Mimic, DESCEND keeps 25%, Cryo icicle shadows, 252 new sector-themed items, small early fixes (full vault, stuck keys, Armory DEPLOY, failed-save message),
   haul gold now charged on upgrades (gold never below zero), chunky new gear and swing sprites (45 PNGs in `src/assets/sprites`). New `src/config/`: our own small YAML reader (no package) loads names, lore, items, suits,
   messages and UI text once at startup over the built-in text (a typo falls back); numbers are not in config yet. Still open for him: new rarity tiers (needs names), locked boxes, floor 30/70 attacks, Sovereign damage tuning.
