@@ -1148,7 +1148,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             ← JB PLAYNET
           </button>
           <span className="text-xs font-extrabold tracking-widest text-[#6fe3c1]">
-            THE SIGNAL BELOW · v6.0
+            THE SIGNAL BELOW · v6.1
           </span>
         </div>
 
@@ -1462,7 +1462,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
 
             <div className="text-center my-auto">
               <div className="inline-block px-3 py-1 rounded-full bg-[#0c1a15]/90 border border-[#2f5749] text-[11px] tracking-[0.25em] text-[#6fe3c1] font-black mb-2">
-                VERSION 6.0 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
+                VERSION 6.1 · CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
               </div>
               <h1 className="text-4xl sm:text-6xl font-black tracking-widest text-[#f2fff9] drop-shadow-[0_4px_0_#133027]">
                 THE SIGNAL BELOW
@@ -1517,7 +1517,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
           <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 bg-gradient-to-t from-[#050908]/80 via-transparent to-[#050908]/65">
             <div className="text-center space-y-1">
               <div className="text-xs font-black tracking-[0.28em] text-[#6fe3c1]">
-                JB PLAYNET PRESENTS · VERSION 6.0
+                JB PLAYNET PRESENTS · VERSION 6.1
               </div>
               <div className="text-xs font-extrabold tracking-widest text-[#e6f5ee]">
                 CODE &amp; GAME DESIGN BY BRAYDEN · ART &amp; WORLD DESIGN BY MAX
