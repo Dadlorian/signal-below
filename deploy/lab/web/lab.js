@@ -13,7 +13,7 @@
   const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
 
   // ---------- feedback storage ----------
-  let fb = { verdict: {}, note: {}, result: {}, marks: [], sel: 0, wide: false, filter: "all" };
+  let fb = { verdict: {}, note: {}, result: {}, check: {}, marks: [], sel: 0, wide: false, filter: "all" };
   try { fb = Object.assign(fb, JSON.parse(localStorage.getItem(FB_KEY) || "{}")); } catch (e) { /* keep in memory */ }
   const saveFb = () => { try { localStorage.setItem(FB_KEY, JSON.stringify(fb)); } catch (e) { /* ignore */ } };
 
@@ -129,7 +129,9 @@
     }
     else if (name === "armory") await openArmory();
     else if (name === "tab") await clickFirst(new RegExp(arg, "i"));
-    else if (name === "god") setRun((p) => ({ ...p, player: { ...p.player, invulnerableMs: 3.6e6 } }));
+    // God mode keeps the hero's health full. It does NOT use the game's invulnerable state, which makes the hero blink.
+    else if (name === "god") { clearInterval(window.__labGod); window.__labGod = setInterval(() => { try { setRun((p) => (p.status === "playing" && p.player.health < p.player.maxHealth ? { ...p, player: { ...p.player, health: p.player.maxHealth } } : p)); } catch (e) { /* game not ready */ } }, 250); }
+    else if (name === "nogod") { clearInterval(window.__labGod); window.__labGod = 0; }
     else if (name === "gold") setRun((p) => ({ ...p, carriedGold: +arg }));
     else if (name === "clear") setRun((p) => ({ ...p, enemies: [] }));
     else if (name === "lift") setRun((p) => ({ ...p, player: { ...p.player, x: 960 } }));
@@ -137,6 +139,7 @@
     else if (name === "kind") setRun((p) => ({ ...p, enemies: p.enemies.map((e) => (e.kind === "boss" || e.kind === "dummy" ? e : { ...e, kind: arg, z: arg === "flyer" ? 36 : 0, health: e.maxHealth })) }));
     else if (name === "pin") { const b = BUGS.find((x) => x.id === arg); if (b && b.pin) pins.set(b.id, { get: b.pin.get, label: b.pin.label }); }
     else if (name === "wait") await sleep(+arg);
+    else if (name === "checks") await runChecks();
   }
   let toastMsg = "";
   const toast = (m) => { toastMsg = m; render(); setTimeout(() => { if (toastMsg === m) { toastMsg = ""; render(); } }, 7000); };
@@ -163,6 +166,53 @@
   const say = (id, text) => { const cur = fb.result[id]; const o = asObj(cur); o[BUILD] = text; fb.result[id] = o; saveFb(); render(); };
   const resultLines = (id) => { const r = asObj(fb.result[id]); return Object.keys(r).filter((k) => k !== "old").sort((a, b) => (a === "before" ? -1 : b === "before" ? 1 : 0)).map((k) => k.toUpperCase() + ": " + r[k]); };
 
+
+  // ---------- automatic fix checks ----------
+  // Each check runs by itself on the build you are looking at, and says pass or fail in plain words.
+  const CHECKS = [
+    { id: "tab", bug: "tab", name: "Holding I opens the Armory once (no flicker)", needsRun: false, run: async () => {
+        let flips = 0, last = armoryOpen(); key("keydown", "KeyI"); await sleep(60); if (armoryOpen() !== last) { flips++; last = armoryOpen(); }
+        for (let i = 0; i < 8; i++) { key("keydown", "KeyI", { repeat: true }); await sleep(70); if (armoryOpen() !== last) { flips++; last = armoryOpen(); } }
+        key("keyup", "KeyI"); if (armoryOpen()) { key("keydown", "KeyQ"); key("keyup", "KeyQ"); await sleep(150); }
+        return { pass: flips === 1, detail: "the Armory flipped " + flips + " time(s); it should flip once" }; } },
+    { id: "mouse", bug: "mouse", name: "Letting go of the mouse outside the game stops the attack", needsRun: true, run: async () => {
+        const canvas = document.querySelector("canvas"), r0 = getRun(); if (!canvas || !r0 || r0.status !== "playing") return { pass: false, detail: "needs a run in progress" };
+        const b = canvas.getBoundingClientRect(), opts = { button: 0, bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 };
+        canvas.dispatchEvent(new MouseEvent("mousedown", opts)); await sleep(500); const c1 = getRun().player.chargeHoldMs;
+        document.body.dispatchEvent(new MouseEvent("mouseup", { button: 0, bubbles: true }));   // let go OUTSIDE the game
+        await sleep(400); const c2 = getRun().player.chargeHoldMs;
+        canvas.dispatchEvent(new MouseEvent("mouseup", opts)); await sleep(200);               // clean up for the next check
+        return { pass: c1 > 100 && c2 < 50, detail: "charge was " + Math.round(c1) + " while held and " + Math.round(c2) + " after letting go outside (it should drop to 0)" }; } },
+    { id: "loop", bug: "loopdies", name: "The game keeps running after one failed frame", needsRun: true, run: async () => {
+        const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, detail: "needs a run in progress" };
+        const x0 = r0.player.x, proto = CanvasRenderingContext2D.prototype, names = ["fillRect", "drawImage", "clearRect", "fillText"], orig = {}; let thrown = false;
+        for (const n of names) { orig[n] = proto[n]; proto[n] = function (...a) { if (!thrown) { thrown = true; for (const m of names) proto[m] = orig[m]; throw new Error("Bug Lab: pretend drawing error"); } return orig[n].apply(this, a); }; }
+        key("keydown", "KeyD"); await sleep(1000); key("keyup", "KeyD"); for (const m of names) proto[m] = orig[m];
+        const moved = Math.round(getRun().player.x - x0); return { pass: moved > 40, detail: "after one forced drawing error the hero walked " + moved + " px (a working game walks about 150)" }; } },
+    { id: "dash", bug: "dash", name: "After a dash, standing still means zero speed (feet stop)", needsRun: true, run: async () => {
+        const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, detail: "needs a run in progress" };
+        key("keydown", "Space"); await sleep(80); key("keyup", "Space"); await sleep(900);
+        const r1 = getRun(), v = Math.hypot(r1.player.vx, r1.player.vy); return { pass: v < 10, detail: "one second after the dash, standing still, the stored speed is " + Math.round(v) + " (it should be 0)" }; } },
+  ];
+  const CHECK_OF_BUG = Object.fromEntries(CHECKS.map((c) => [c.bug, c.id]));
+  const verdict = (id) => {
+    const r = fb.check[id] || {}, b = r.before, f = r.fixed;
+    if (f && !f.pass) return ["STILL BROKEN", "#ff6b6b"];
+    if (f && f.pass && b && !b.pass) return ["FIXED  (it failed before, it passes now)", "#2fbf71"];
+    if (f && f.pass && b && b.pass) return ["PASSES ON BOTH (it was not broken in this test)", "#ffd866"];
+    if (f && f.pass) return ["PASSES NOW. Not proven yet: run it on the BEFORE build too", "#ffd866"];
+    if (b && !b.pass) return ["BROKEN BEFORE. Not tested on the fixed build yet", "#ffa94d"];
+    return ["NOT TESTED YET", "#9aa7bd"];
+  };
+  async function runChecks(only) {
+    const todo = CHECKS.filter((c) => !only || only.includes(c.id));
+    for (const c of todo) {
+      let res; try { res = await c.run(); } catch (e) { res = { pass: false, detail: "the check itself failed: " + e.message }; }
+      fb.check[c.id] = Object.assign(fb.check[c.id] || {}, { [BUILD]: { pass: !!res.pass, detail: res.detail } }); saveFb(); render();
+      await sleep(300);
+    }
+  }
+  const runAllChecks = () => { const r = getRun(); if (r && r.status === "playing") return runChecks(); return trip(["floor:1", "god", "wait:800", "checks"], true); };
   // ---------- the bug list ----------
   // status: open | test (fixed in the test copy) | partly | rework (waiting for his rework) | newfound
   const P = {
@@ -393,7 +443,7 @@
     ["Field Book: Enemies", () => trip(["armory", "tab:FIELD BOOK \\(", "tab:4\\. ENEMIES"], true, () => patchSave(unlockEnemies))],
     ["Field Book: Bosses", () => trip(["armory", "tab:FIELD BOOK \\(", "tab:5\\. BOSSES"], true, () => patchSave(unlockUpTo(110)))],
   ];
-  const INRUN = [["God mode", () => trip(["god"])], ["Heal", () => trip(["heal"])], ["Kill everything", () => trip(["clear"])], ["Go to the lift", () => trip(["lift"])], ["+500 haul gold", () => trip(["gold:500"])]];
+  const INRUN = [["God mode on (no blinking)", () => trip(["god"])], ["God mode off", () => trip(["nogod"])], ["Heal", () => trip(["heal"])], ["Kill everything", () => trip(["clear"])], ["Go to the lift", () => trip(["lift"])], ["+500 haul gold", () => trip(["gold:500"])]];
   const SAVE_TOOLS = [
     ["Fill the vault", () => { patchSave(fillVault); location.reload(); }],
     ["+5000 gold", () => { patchSave((p) => { p.gold = (p.gold || 0) + 5000; }); location.reload(); }],
@@ -449,6 +499,18 @@
     const b = $r("#body"); b.replaceChildren();
     if (toastMsg) b.append(el("div", { className: "r", textContent: toastMsg }));
     const bug = BUGS[Math.min(fb.sel, BUGS.length - 1)];
+    // fix scoreboard: the plain answer to "is it fixed?"
+    const sb = el("div", { className: "card" });
+    sb.append(el("h3", { textContent: "Are the fixes working?" }), el("div", { className: "m", textContent: "You are looking at the " + BUILD.toUpperCase() + " build. Run the checks here, switch the build, run them again, and each line says FIXED or STILL BROKEN." }));
+    sb.append(chip("Run all checks on this build", runAllChecks, "go"));
+    for (const c of CHECKS) {
+      const v = verdict(c.id), r = fb.check[c.id] || {};
+      const row = el("div", { style: "margin-top:10px;padding-top:8px;border-top:1px solid #2b3547" });
+      row.append(el("div", { textContent: c.name, style: "font-weight:700" }), el("div", { textContent: v[0], style: "color:" + v[1] + ";font-weight:800;font-size:16px" }));
+      for (const k of ["before", "fixed"]) if (r[k]) row.append(el("div", { className: "m", textContent: k.toUpperCase() + ": " + (r[k].pass ? "passed" : "failed") + " - " + r[k].detail }));
+      sb.append(row);
+    }
+    b.append(sb);
     // scorecard, sort, filters
     const sc0 = el("div", { className: "card" });
     sc0.append(el("div", { className: "m", textContent: "Scorecard: how many bugs in each priority (click to show only those)" }));
@@ -479,6 +541,8 @@
     d.append(nav);
     const [sl, sc] = STATUS[bug.status];
     d.append(el("div", {}, Object.assign(el("span", { className: "chip", textContent: sl }), { style: "color:" + sc }), el("span", { className: "chip", textContent: SEV[bug.sev] || bug.sev, style: "color:#a9b6cb" })));
+    const ck = CHECK_OF_BUG[bug.id];
+    if (ck) { const v = verdict(ck); d.append(el("div", { className: "r", style: "color:" + v[1] + ";font-weight:800", textContent: "Automatic check: " + v[0] })); }
     const tc = TIERS[bug.tier];
     d.append(el("div", {}, Object.assign(el("span", { className: "chip", textContent: tc[0] + " " + tc[1] + " · score " + bug.score }), { style: "color:" + tc[2] }), el("span", { className: "chip", textContent: TYPE[bug.type][0] + " " + TYPE[bug.type][1], style: "color:#cfe0f5" }), el("span", { className: "chip", textContent: SYS[bug.sys], style: "color:#a9b6cb" })));
     d.append(el("h3", { textContent: bug.title }), el("div", { className: "what", textContent: bug.what }));
