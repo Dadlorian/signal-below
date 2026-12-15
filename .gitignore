@@ -61,3 +61,4 @@ kaggle-coder/**/*.ipynb
 kaggle-coder/**/output/
 kaggle-coder/**/downloads/
 _tmp/
+_remove/
