@@ -289,8 +289,18 @@
     { id: "toasttimer", area: 1, sev: "annoying", status: "open", title: "Pop-up messages can vanish early", what: "A new message does not restart the timer of the one before it, so it can disappear too soon.",
       go: () => goFloor(1, ["god"]), pin: P.canvas("pick up two things quickly") },
     // ---- hidden machinery ----
-    { id: "loopdies", area: 1, sev: "breaks-run", status: "open", title: "One drawing error can freeze the whole game", what: "If a single frame fails to draw, the game loop stops and never restarts. Cannot be shown safely.",
-      go: () => trip([], true), pin: P.canvas("cannot show: it needs a crash") },
+    { id: "loopdies", area: 1, sev: "breaks-run", status: "test", title: "One drawing error can freeze the whole game", what: "If a single frame failed to draw, the game loop stopped and never restarted. Fixed in the test copy: the loop always continues and shows a short note. The button forces one failure so you can see it.",
+      go: () => goFloor(1, ["god"]), pin: P.canvas("the game screen: one frame will fail"),
+      actions: [{ label: "Make one frame fail, then walk", run: async () => {
+        const r0 = getRun(); if (!r0 || r0.status !== "playing") return say("loopdies", "Start a run first (press Take me there).");
+        const x0 = r0.player.x, proto = CanvasRenderingContext2D.prototype, names = ["fillRect", "drawImage", "clearRect", "fillText"], orig = {};
+        let thrown = false;
+        for (const n of names) { orig[n] = proto[n]; proto[n] = function (...a) { if (!thrown) { thrown = true; for (const m of names) proto[m] = orig[m]; throw new Error("Bug Lab: pretend drawing error"); } return orig[n].apply(this, a); }; }
+        key("keydown", "KeyD"); await sleep(1000); key("keyup", "KeyD");
+        for (const m of names) proto[m] = orig[m];
+        const x1 = getRun().player.x, moved = Math.round(x1 - x0), note = !!findByText(/THE GAME KEEPS RUNNING/);
+        say("loopdies", "a drawing error was forced once (it happened: " + (thrown ? "yes" : "no") + "). Afterwards the hero walked " + moved + " px (a working game walks about 150). Message shown: " + (note ? "yes" : "no") + ". " + (moved > 40 ? "THE GAME KEPT RUNNING." : "THE GAME FROZE."));
+      } }] },
     { id: "armorydraw", area: 1, sev: "annoying", status: "open", title: "The game keeps drawing behind the Armory", what: "While the Armory is open, the game screen keeps redrawing underneath it, wasting effort.",
       go: () => goFloor(1, ["god", "armory"]), pin: P.text(/GEAR & VAULT/, "the game keeps drawing under this") },
     { id: "music", area: 1, sev: "annoying", status: "open", title: "Music change can be dropped", what: "A music mode change that arrives during the short corrupted-sound window is thrown away.",

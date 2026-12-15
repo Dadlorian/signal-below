@@ -81,6 +81,7 @@ import { drawSprite, hasSprite, spriteSourceHeight, spriteSourceWidth } from "..
 type KeyMap = Record<string, boolean>;
 
 const SAVE_FAIL_TOAST_GAP_MS = 5000;
+const FRAME_ERROR_TOAST_GAP_MS = 5000; // at most one "a frame failed" note every 5 seconds
 // Only these screens may start a fresh run from the Armory (a live run would lose its haul).
 const ARMORY_DEPLOY_STATUSES: DeepSignalRun["status"][] = ["title", "floor-clear", "defeated", "escaped"];
 
@@ -1183,7 +1184,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     let lastTime = performance.now();
     let rafId = 0;
 
-    const frame = (now: number) => {
+    const runFrame = (now: number) => {
       const dt = Math.min(50, now - lastTime);
       lastTime = now;
 
@@ -1234,8 +1235,24 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
       if (canvas && ctx) {
         render25DScene(ctx, runStateRef.current, now, caveCutsceneProgress);
       }
+    };
 
-      rafId = window.requestAnimationFrame(frame);
+    // Safety net: one frame that fails must never stop the game for good. The next frame is always
+    // scheduled (finally), the error goes to the console, and the player sees a short note at most
+    // once every FRAME_ERROR_TOAST_GAP_MS.
+    let lastFrameErrorToastAt = -Infinity;
+    const frame = (now: number) => {
+      try {
+        runFrame(now);
+      } catch (error) {
+        console.error("[frame] one frame failed, the game keeps running", error);
+        if (now - lastFrameErrorToastAt > FRAME_ERROR_TOAST_GAP_MS) {
+          lastFrameErrorToastAt = now;
+          showToast("SOMETHING WENT WRONG. THE GAME KEEPS RUNNING.");
+        }
+      } finally {
+        rafId = window.requestAnimationFrame(frame);
+      }
     };
 
     rafId = window.requestAnimationFrame(frame);
