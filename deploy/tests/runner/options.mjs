@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
 export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
-export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest"];
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "help"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test                 rules checks (all 8 parts)
@@ -16,6 +16,7 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs open | reach | feel  known problems | does everything show up | game feel
   node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
   node gauntlet.mjs all                  test + reach + feel
+  node gauntlet.mjs help [part|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
 Flags: --part N  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
 
@@ -48,7 +49,7 @@ export function parseOptions(argv) {
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
     else if (o.part !== null && (o.part < 1 || o.part > 8)) o.error = "--part must be 1 to 8";
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
-    else if (o.positional.length && o.cmd !== "compare") o.error = `extra words: ${o.positional.join(" ")}`;
+    else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";
   }
   o.alwaysContained = local.alwaysContained === true;

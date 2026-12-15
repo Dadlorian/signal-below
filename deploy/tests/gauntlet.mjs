@@ -8,9 +8,11 @@ import { resolveSource, specFromWord } from "./runner/game-src.mjs";
 import { runVitest, hasTests } from "./runner/launch.mjs";
 import { printReport, printCompare, readResults, exitCodeFor } from "./runner/print.mjs";
 import fs from "node:fs";
+import { printHelp } from "./runner/help.mjs";
 
 const o = parseOptions(process.argv.slice(2));
 if (o.help) { console.log(HELP); process.exit(0); }
+if (o.cmd === "help") { printHelp(null, o.positional); process.exit(0); }
 if (o.error) { console.error(`Gauntlet: ${o.error}\n\n${HELP}`); process.exit(2); }
 
 const outDir = path.join(TESTS_DIR, "out");

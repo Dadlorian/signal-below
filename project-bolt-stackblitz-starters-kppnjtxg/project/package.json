@@ -6,6 +6,7 @@
   "scripts": {
   "dev": "vite --host",
   "build": "vite build",
+  "help": "node ../../deploy/tests/gauntlet.mjs help",
   "gauntlet:setup": "npm --prefix ../../deploy/tests ci",
   "gauntlet": "node ../../deploy/tests/gauntlet.mjs all",
   "test": "node ../../deploy/tests/gauntlet.mjs test",
