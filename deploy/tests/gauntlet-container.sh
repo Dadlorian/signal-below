@@ -18,4 +18,4 @@ docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-
   -u "$(id -u):$(id -g)" --tmpfs /tmp --memory 2g --pids-limit 512 -e HOME=/tmp -e CI=1 \
   -e GAME_SRC=/w/game/$GAME/src -e FORCE_COLOR=0 \
   -v "$S:/w:ro" -v "$NM:/w/tests/node_modules:ro" -w /w/tests node:22-bookworm-slim \
-  node node_modules/vitest/vitest.mjs run --root /w/tests "$@"
+  node node_modules/vitest/vitest.mjs run --root /w/tests --configLoader native "$@"
