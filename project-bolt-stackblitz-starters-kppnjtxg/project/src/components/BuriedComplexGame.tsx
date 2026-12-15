@@ -1004,6 +1004,22 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     return Math.max(1, ...profile.unlockedSignalLinks);
   });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // The two "sell many" buttons need two taps: the first tap arms the button for 3 seconds (it changes
+  // to "TAP AGAIN TO SELL"), a second tap inside that time sells. SELL 1 stays a single tap.
+  const [sellArmed, setSellArmed] = useState<string | null>(null);
+  const sellArmTimerRef = useRef<number | null>(null);
+  const needsSecondTap = (which: string): boolean => {
+    if (sellArmTimerRef.current !== null) window.clearTimeout(sellArmTimerRef.current);
+    if (sellArmed === which) {
+      sellArmTimerRef.current = null;
+      setSellArmed(null);
+      return false;
+    }
+    setSellArmed(which);
+    sellArmTimerRef.current = window.setTimeout(() => setSellArmed(null), 3000);
+    return true;
+  };
   const [touchMode, setTouchMode] = useState<boolean>(() =>
     typeof window !== "undefined" && ("ontouchstart" in window || navigator.maxTouchPoints > 0),
   );
@@ -2220,6 +2236,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                     <button
                       type="button"
                       onClick={() => {
+                        if (needsSecondTap(`filter:${vaultSellRarity}`)) return;
                         const nextRun = sellFilteredBankItems(
                           runState,
                           vaultSellRarity === "all" ? "ALL" : vaultSellRarity,
@@ -2234,7 +2251,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                       }}
                     className="px-2 py-0.5 rounded bg-[#361614] hover:bg-[#4a1e1b] border border-[#9c362f] text-[#ff9b94] text-[9px] font-black"
                   >
-                    SELL {vaultSellRarity === "all" ? "ALL" : vaultSellRarity.toUpperCase()}
+                    {sellArmed === `filter:${vaultSellRarity}` ? "TAP AGAIN TO SELL" : `SELL ${vaultSellRarity === "all" ? "ALL" : vaultSellRarity.toUpperCase()}`}
                   </button>
                 </div>
 
@@ -2377,6 +2394,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                         <button
                           type="button"
                           onClick={() => {
+                            if (needsSecondTap(`stack:${selectedVaultItem.id}`)) return;
                             const nextRun = sellBankItemStack(runState, selectedVaultItem.id, selectedVaultItem.count);
                             const goldEarned = nextRun.profile.gold - runState.profile.gold;
                             if (goldEarned > 0) {
@@ -2387,7 +2405,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           }}
                           className="px-2 py-1 rounded bg-[#361614] border border-[#9c362f] text-[#ff9b94] text-[9px] font-extrabold"
                         >
-                          SELL ALL
+                          {sellArmed === `stack:${selectedVaultItem.id}` ? "TAP AGAIN TO SELL" : "SELL ALL"}
                         </button>
                       )}
                     </div>

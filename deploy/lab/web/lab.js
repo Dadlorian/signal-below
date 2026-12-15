@@ -140,6 +140,21 @@
     else if (name === "pin") { const b = BUGS.find((x) => x.id === arg); if (b && b.pin) pins.set(b.id, { get: b.pin.get, label: b.pin.label }); }
     else if (name === "wait") await sleep(+arg);
     else if (name === "checks") await runChecks();
+    else if (name === "sellcheck") {
+      const stacks = () => { const e = findByText(/VAULT STACKS: \d+/); const m = e && /VAULT STACKS: (\d+)/.exec(norm(e.textContent)); return m ? +m[1] : -1; };
+      const sellBtn = () => findByText(/^(SELL ALL|TAP AGAIN TO SELL)$/);
+      await waitFor(() => stacks() > 0, 4000);
+      const n0 = stacks(); let b = sellBtn(); if (!b) throw new Error("could not find the SELL ALL button");
+      (b.closest("button") || b).click(); await sleep(500);
+      const n1 = stacks(); const label = norm((sellBtn() || {}).textContent || "(button gone)");
+      b = sellBtn(); if (b) { (b.closest("button") || b).click(); await sleep(600); }
+      const n2 = stacks();
+      const asked = n1 === n0 && /TAP AGAIN/.test(label), sold = n2 < n1;
+      fb.check.sell = Object.assign(fb.check.sell || {}, { [BUILD]: { pass: asked && sold, detail: "first tap: " + n0 + " stacks -> " + n1 + " (should stay the same); the button then said \"" + label + "\". Second tap: " + n1 + " -> " + n2 + " (should sell)" } }); saveFb();
+      announce((asked && sold ? "PASSED: " : "FAILED: ") + "SELL check. First tap " + n0 + " -> " + n1 + " stacks; button said \"" + label + "\". Second tap -> " + n2 + ". Your test save is put back in 4 seconds (the page reloads).", 6000);
+      try { const orig = localStorage.getItem("lab-save-backup"); if (orig) localStorage.setItem(SAVE_KEY, orig); } catch (e) { /* ignore */ }
+      await sleep(4000); location.reload();
+    }
     else if (name === "corruptverify") {
       const BROKEN_RAW = '{"version":5,"level":';
       const note = !!(await waitFor(() => findByText(/COULD NOT BE READ/), 3000));
@@ -216,6 +231,12 @@
         announce("Breaking the TEST save on purpose. The page reloads in 2 seconds. Then I check that a copy of the broken save was kept and that a warning appears.", 5000);
         try { sessionStorage.setItem("lab-corrupt-orig", localStorage.getItem(SAVE_KEY) || ""); localStorage.removeItem(SAVE_KEY + "-broken-backup"); localStorage.setItem(SAVE_KEY, BROKEN_RAW); } catch (e) { return toast("Could not touch the test save: " + e.message); }
         await sleep(2000); later(["title", "corruptverify"]);
+      } },
+    { id: "sell", bug: "sell", name: "SELL ALL asks for a second tap before selling", needsRun: false, manual: true,
+      start: async () => {
+        announce("Filling the TEST vault with 256 items. The page reloads in 2 seconds. Then I tap SELL ALL once and check nothing was sold, tap again and check it sold.", 5000);
+        try { patchSave(fillVault); } catch (e) { return toast("Could not prepare the test save: " + e.message); }
+        await sleep(2000); later(["title", "armory", "sellcheck"]);
       } },
     { id: "dash", bug: "dash", name: "After a dash, standing still means zero speed (feet stop)", needsRun: true, run: async () => {
         const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, inconclusive: true, detail: "needs a run in progress" };
