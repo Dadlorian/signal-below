@@ -158,7 +158,10 @@
     render();
   }
   const goFloor = (n, extra, prep) => trip(["floor:" + n].concat(extra || []), true, () => { patchSave(unlockUpTo(n)); if (prep) prep(); });
-  const say = (id, text) => { fb.result[id] = BUILD + ": " + text; saveFb(); render(); };
+  // An older single result ("fixed: ...") becomes { fixed: "..." } so before and after can sit side by side.
+  const asObj = (cur) => { if (!cur) return {}; if (typeof cur === "object") return cur; const m = /^(before|fixed): ([\s\S]*)$/.exec(cur); return m ? { [m[1]]: m[2] } : { old: cur }; };
+  const say = (id, text) => { const cur = fb.result[id]; const o = asObj(cur); o[BUILD] = text; fb.result[id] = o; saveFb(); render(); };
+  const resultLines = (id) => { const r = asObj(fb.result[id]); return Object.keys(r).filter((k) => k !== "old").sort((a, b) => (a === "before" ? -1 : b === "before" ? 1 : 0)).map((k) => k.toUpperCase() + ": " + r[k]); };
 
   // ---------- the bug list ----------
   // status: open | test (fixed in the test copy) | partly | rework (waiting for his rework) | newfound
@@ -487,7 +490,7 @@
     const pinned = pins.has(bug.id);
     d.append(chip("Take me there", () => { pins.clear(); return bug.go(); }, "go"), chip(pinned ? "Hide red box" : "Show red box", () => { pinned ? pins.delete(bug.id) : pins.set(bug.id, { get: bug.pin.get, label: bug.pin.label }); draw(); render(); }));
     for (const a of bug.actions || []) d.append(chip(a.label, async () => { try { await a.run(); } catch (e) { say(bug.id, "problem: " + e.message); } }));
-    if (fb.result[bug.id]) d.append(el("div", { className: "r", textContent: fb.result[bug.id] }));
+    for (const line of resultLines(bug.id)) d.append(el("div", { className: "r", textContent: line }));
     const row = el("div", { className: "m", textContent: "Your answer:" });
     const opts = bug.status === "test" ? [["ok", "Fix looks right", "ok"], ["no", "Fix is not right", "no"], ["later", "Not sure", "later"]] : [["ok", "Yes, fix this", "ok"], ["no", "Not a bug, leave it", "no"], ["later", "Later", "later"]];
     const brow = el("div"); for (const [v, l, c] of opts) brow.append(el("button", { className: c + (fb.verdict[bug.id] === v ? " on" : ""), textContent: l, onclick: () => { fb.verdict[bug.id] = v; saveFb(); render(); } }));
@@ -539,7 +542,7 @@
     const t = $r("#ex"); if (!t) return;
     const W = { ok: "YES, FIX THIS", no: "NOT A BUG", later: "LATER" }, W2 = { ok: "FIX LOOKS RIGHT", no: "FIX NOT RIGHT", later: "NOT SURE" };
     const L = ["Bug Lab v" + VERSION + " feedback (build: " + BUILD + ")"];
-    for (const b of BUGS) { const v = fb.verdict[b.id]; if (!v && !fb.note[b.id]) continue; L.push("- " + b.title + ": " + ((b.status === "test" ? W2 : W)[v] || "(no answer)") + (fb.note[b.id] ? " | " + fb.note[b.id] : "")); }
+    for (const b of BUGS) { const v = fb.verdict[b.id]; if (!v && !fb.note[b.id]) continue; L.push("- " + b.title + ": " + ((b.status === "test" ? W2 : W)[v] || "(no answer)") + (fb.note[b.id] ? " | " + fb.note[b.id] : "")); for (const line of resultLines(b.id)) L.push("    " + line); }
     fb.marks.forEach((m, i) => L.push("- Mark #" + (i + 1) + " [" + m.build + "] at x" + Math.round(m.x) + " y" + Math.round(m.y) + ": " + m.note));
     L.push("", "Answered " + BUGS.filter((b) => fb.verdict[b.id]).length + " of " + BUGS.length);
     t.value = L.join("\n");
