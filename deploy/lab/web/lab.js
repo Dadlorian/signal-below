@@ -155,6 +155,26 @@
       try { const orig = localStorage.getItem("lab-save-backup"); if (orig) localStorage.setItem(SAVE_KEY, orig); } catch (e) { /* ignore */ }
       await sleep(4000); location.reload();
     }
+    else if (name === "continue") { const c = findByText(/CONTINUE TO EXTRACTION LIFT/); if (c) { (c.closest("button") || c).click(); await sleep(400); setRun((p) => ({ ...p, player: { ...p.player, x: 960 } })); } }
+    else if (name === "xpgive") setRun((p) => ({ ...p, player: { ...p.player, xp: Math.max(1, Math.min(77, p.player.xpToNext - 1)) } }));
+    else if (name === "victorycheck" || name === "xpcheck" || name === "deploycheck") {
+      const saved = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"); } catch (e) { return {}; } };
+      let id, pass, detail;
+      if (name === "victorycheck") {
+        const g0 = saved().gold || 0; await clickFirst(/DEPLOY AGAIN/); await sleep(2500); const g1 = saved().gold || 0;
+        id = "victory"; pass = g1 - g0 === 800; detail = "saved gold before DEPLOY AGAIN: " + g0 + ", after: " + g1 + " (it should go up by 800)";
+      } else if (name === "xpcheck") {
+        const r = getRun(), want = r ? r.player.xp : -1, x0 = saved().xp; await clickFirst(/EXTRACT & OPEN ARMORY/); await sleep(800); const x1 = saved().xp;
+        id = "xp"; pass = x1 === want && want > 0; detail = "the hero had " + want + " XP in the run; saved XP before extracting: " + x0 + ", after: " + x1 + " (it should equal " + want + ")";
+      } else {
+        const onMap = !!findByText(/S1: OUTER BUNKER|SECTOR 0/i);
+        const btn = findByText(/^▶ DEPLOY F\d+$/), msgOn = !!findByText(/Finish or extract the run first/);
+        id = "deploymid"; pass = onMap && !btn && msgOn;
+        detail = !onMap ? "could not reach the Field Book map page, so this could not be tested" : "with 500 gold in the pack, on the map page the DEPLOY button is " + (btn ? "SHOWING (pressing it would lose the 500)" : "hidden") + ", and the extract-first message is " + (msgOn ? "shown" : "not shown");
+      }
+      fb.check[id] = Object.assign(fb.check[id] || {}, { [BUILD]: { pass: !!pass, detail } }); saveFb();
+      announce((pass ? "PASSED: " : "FAILED: ") + detail, 8000);
+    }
     else if (name === "corruptverify") {
       const BROKEN_RAW = '{"version":5,"level":';
       const note = !!(await waitFor(() => findByText(/COULD NOT BE READ/), 3000));
@@ -238,6 +258,12 @@
         try { patchSave(fillVault); } catch (e) { return toast("Could not prepare the test save: " + e.message); }
         await sleep(2000); later(["title", "armory", "sellcheck"]);
       } },
+    { id: "victory", bug: "victory", name: "After winning, DEPLOY AGAIN banks your haul (800 gold)", needsRun: false, manual: true,
+      start: async () => { announce("Going to floor 100 with 800 haul gold, winning, then pressing DEPLOY AGAIN. I compare your SAVED gold before and after. The page reloads in 2 seconds.", 6000); await sleep(2000); try { patchSave(unlockUpTo(100)); } catch (e) { return toast(e.message); } later(["title", "floor:100", "god", "gold:800", "clear", "lift", "wait:2500", "continue", "wait:1500", "victorycheck"]); } },
+    { id: "xp", bug: "xp", name: "Extracting saves the XP you earned (no level-up needed)", needsRun: false, manual: true,
+      start: async () => { announce("Starting floor 1, giving the hero some XP (no level-up), then pressing EXTRACT. I compare the XP in your SAVE. The page reloads in 2 seconds.", 6000); await sleep(2000); try { patchSave(unlockUpTo(1)); } catch (e) { return toast(e.message); } later(["title", "floor:1", "god", "xpgive", "clear", "lift", "wait:2000", "xpcheck"]); } },
+    { id: "deploymid", bug: "deploymid", name: "Armory DEPLOY is off while a floor-clear haul is unbanked", needsRun: false, manual: true,
+      start: async () => { announce("Starting floor 1 with 500 haul gold, clearing the floor, then opening the Armory. I look for the DEPLOY button. The page reloads in 2 seconds.", 6000); await sleep(2000); try { patchSave(unlockUpTo(1)); } catch (e) { return toast(e.message); } later(["title", "floor:1", "god", "gold:500", "clear", "lift", "wait:2000", "armory", "tab:FIELD BOOK \\(", "tab:1\\. MAP", "wait:600", "deploycheck"]); } },
     { id: "dash", bug: "dash", name: "After a dash, standing still means zero speed (feet stop)", needsRun: true, run: async () => {
         const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, inconclusive: true, detail: "needs a run in progress" };
         // The dash must really start, or the result means nothing: try up to 3 times (it has a short cooldown).

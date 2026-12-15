@@ -2367,6 +2367,10 @@ export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
     decodedTapes,
     deepestFloor: Math.max(state.profile.deepestFloor, floor),
     totalExtractions: state.profile.totalExtractions + 1,
+    // XP from kills used to reach the saved profile only on a level-up, so extracting lost it.
+    level: state.player.level,
+    xp: state.player.xp,
+    xpToNext: state.player.xpToNext,
   };
   return {
     ...state,
@@ -2380,6 +2384,14 @@ export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
       ? msg("descend.left_behind", "Extraction complete, but the vault is full: " + leftBehind.length + " item stack(s) stayed in your pack. Sell or fuse something first.", { n: leftBehind.length })
       : msg("extract.complete", "Extraction complete! All loot & currencies banked."),
   };
+}
+
+/**
+ * Winning the final boss used to bank nothing: DEPLOY AGAIN then started a new run from the saved profile and the
+ * haul was lost. This banks a victory the same way EXTRACT does (same function, same rules). Any other status is unchanged.
+ */
+export function bankVictory(state: DeepSignalRun): DeepSignalRun {
+  return state.status === "victory-ending" ? extractFromCave(state) : state;
 }
 
 export function allocateSurveyorStat(state: DeepSignalRun, stat: "healthPoints" | "damagePoints" | "agilityPoints"): DeepSignalRun {

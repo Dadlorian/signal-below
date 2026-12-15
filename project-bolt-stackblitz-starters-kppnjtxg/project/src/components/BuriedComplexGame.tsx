@@ -34,6 +34,7 @@ import {
   buyDiamondShopOffer,
   computePlayerMaxStats,
   continueOverdriveAfterEnding,
+  bankVictory,
   createDeepSignalRun,
   descendToNextFloor,
   equipBestGearFromBank,
@@ -85,6 +86,10 @@ const SAVE_FAIL_TOAST_GAP_MS = 5000;
 const FRAME_ERROR_TOAST_GAP_MS = 5000; // at most one "a frame failed" note every 5 seconds
 // Only these screens may start a fresh run from the Armory (a live run would lose its haul).
 const ARMORY_DEPLOY_STATUSES: DeepSignalRun["status"][] = ["title", "floor-clear", "defeated", "escaped"];
+// Starting a fresh run from the Armory drops whatever the current run is carrying. After a floor clear the haul is
+// still in the pack, so DEPLOY stays off until the player extracts or goes down (nothing is lost by accident).
+const carriesHaul = (run: DeepSignalRun) => run.carriedGold > 0 || run.carriedDiamonds > 0 || run.carriedGear.length > 0 || run.carriedTapes.length > 0;
+const armoryDeployBlocked = (run: DeepSignalRun) => !ARMORY_DEPLOY_STATUSES.includes(run.status) || (run.status === "floor-clear" && carriesHaul(run));
 
 // Telegraph sizes for normal enemies (bosses use their own).
 const PHASER_WARN_BASE_RADIUS = 16;
@@ -1981,7 +1986,9 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                       ? selectedStartFloor
                       : highestLink;
                     setSelectedStartFloor(deployFl);
-                    setRunState((prev) => startDeepSignalRun(prev, deployFl));
+                    const banked = bankVictory(runState); // a win is banked like EXTRACT first (other endings are unchanged)
+                    saveProfileOrWarn(banked.profile); // and saved right away, like the EXTRACT button does
+                    setRunState(startDeepSignalRun(banked, deployFl));
                   }}
                   className="px-7 py-3 rounded-xl bg-[#6fe3c1] text-[#06120e] text-sm font-black"
                 >
@@ -2695,10 +2702,10 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          {!ARMORY_DEPLOY_STATUSES.includes(runState.status) && (
+                          {armoryDeployBlocked(runState) && (
                             <div className="text-[10px] font-bold text-[#ffcf56]">Finish or extract the run first.</div>
                           )}
-                          {ARMORY_DEPLOY_STATUSES.includes(runState.status) && bossUnlocked && (
+                          {!armoryDeployBlocked(runState) && bossUnlocked && (
                             <button
                               type="button"
                               onClick={() => {
@@ -2712,7 +2719,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                               ⚔ BOSS F{sectorBossFloor}
                             </button>
                           )}
-                          {ARMORY_DEPLOY_STATUSES.includes(runState.status) && (
+                          {!armoryDeployBlocked(runState) && (
                           <button
                             type="button"
                             onClick={() => {
