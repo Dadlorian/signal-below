@@ -73,6 +73,7 @@ import {
   loadSurveyorProfile,
   resetSurveyorProfile,
   saveSurveyorProfile,
+  takeSaveWarning,
   VAULT_FULL_MESSAGE,
   type SurveyorProfile,
 } from "../lib/deep-signal-store";
@@ -1023,10 +1024,17 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   const runStateRef = useRef<DeepSignalRun>(runState);
   runStateRef.current = runState;
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, ms = 2400) => {
     setToastMsg(msg);
-    window.setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), 2400);
+    window.setTimeout(() => setToastMsg((prev) => (prev === msg ? null : prev)), ms);
   };
+
+  // If the saved game could not be read when the page loaded, say so once (a copy of it was kept).
+  useEffect(() => {
+    const warning = takeSaveWarning();
+    if (warning) showToast(warning, 9000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Collection feed (bottom of the game screen) ----
   // Small notes like "+98 GOLD" that fade away, and a haul line that dims when nothing changes. They float over the

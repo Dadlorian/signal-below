@@ -432,6 +432,30 @@ function sanitizeEnemyRecords(input: unknown): Record<string, EnemyCombatRecord>
   return out;
 }
 
+// A save that cannot be read is no longer thrown away in silence: a copy is kept under this name,
+// and the screen shows the warning once (see takeSaveWarning).
+export const BROKEN_SAVE_BACKUP_KEY = `${PROFILE_V5_KEY}-broken-backup`;
+let pendingSaveWarning: string | null = null;
+
+/** The one-time warning about a save that could not be read. Returns it once, then forgets it. */
+export function takeSaveWarning(): string | null {
+  const warning = pendingSaveWarning;
+  pendingSaveWarning = null;
+  return warning;
+}
+
+function keepBrokenSave(): void {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_V5_KEY);
+    if (raw && window.localStorage.getItem(BROKEN_SAVE_BACKUP_KEY) !== raw) {
+      window.localStorage.setItem(BROKEN_SAVE_BACKUP_KEY, raw);
+    }
+    pendingSaveWarning = "YOUR SAVE COULD NOT BE READ. A COPY WAS KEPT AND A NEW SAVE STARTED.";
+  } catch {
+    // The browser would not let us store the copy: nothing more we can do here.
+  }
+}
+
 export function loadSurveyorProfile(): SurveyorProfile {
   if (typeof window === "undefined") return createDefaultSurveyorProfile();
 
@@ -560,6 +584,7 @@ export function loadSurveyorProfile(): SurveyorProfile {
       return finalProfile;
     }
   } catch {
+    keepBrokenSave();
     return createDefaultSurveyorProfile();
   }
 

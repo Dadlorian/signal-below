@@ -140,14 +140,24 @@
     else if (name === "pin") { const b = BUGS.find((x) => x.id === arg); if (b && b.pin) pins.set(b.id, { get: b.pin.get, label: b.pin.label }); }
     else if (name === "wait") await sleep(+arg);
     else if (name === "checks") await runChecks();
+    else if (name === "corruptverify") {
+      const BROKEN_RAW = '{"version":5,"level":';
+      const note = !!(await waitFor(() => findByText(/COULD NOT BE READ/), 3000));
+      let kept = false; try { kept = localStorage.getItem(SAVE_KEY + "-broken-backup") === BROKEN_RAW; } catch (e) { /* ignore */ }
+      fb.check.corrupt = Object.assign(fb.check.corrupt || {}, { [BUILD]: { pass: kept && note, detail: "a copy of the broken save was kept: " + (kept ? "yes" : "no") + ". A warning is on screen: " + (note ? "yes" : "no") } }); saveFb();
+      announce((kept && note ? "PASSED: " : "FAILED: ") + "broken-save check. Copy kept: " + (kept ? "yes" : "no") + ". Warning shown: " + (note ? "yes" : "no") + ". Putting your test save back; the page reloads in 3 seconds.", 5000);
+      try { const orig = sessionStorage.getItem("lab-corrupt-orig"); if (orig) localStorage.setItem(SAVE_KEY, orig); localStorage.removeItem(SAVE_KEY + "-broken-backup"); } catch (e) { /* ignore */ }
+      await sleep(3000); location.reload();
+    }
   }
+  let tripLabel = "the next stop";
   let toastMsg = "";
   const toast = (m) => { toastMsg = m; render(); setTimeout(() => { if (toastMsg === m) { toastMsg = ""; render(); } }, 7000); };
   async function trip(steps, reloadFirst, prep) {
     try {
       pins.clear();
       if (prep) prep();
-      if (reloadFirst) return later(["title"].concat(steps));
+      if (reloadFirst) { announce("Going to: " + tripLabel + ". The page reloads in 2 seconds so the trip starts clean.", 4000); await sleep(2000); return later(["title"].concat(steps)); }
       for (const s of steps) await runStep(s);
     } catch (e) { toast("Could not do that: " + e.message); }
     render();
@@ -156,6 +166,7 @@
     let steps = null;
     try { steps = JSON.parse(sessionStorage.getItem(PEND) || "null"); sessionStorage.removeItem(PEND); } catch (e) { /* ignore */ }
     if (!steps) return;
+    announce("Page reloaded. Continuing the trip...", 3000);
     await sleep(600);
     try { for (const s of steps) await runStep(s); } catch (e) { toast("Could not finish the trip: " + e.message); }
     render();
@@ -167,6 +178,22 @@
   const resultLines = (id) => { const r = asObj(fb.result[id]); return Object.keys(r).filter((k) => k !== "old").sort((a, b) => (a === "before" ? -1 : b === "before" ? 1 : 0)).map((k) => k.toUpperCase() + ": " + r[k]); };
 
 
+
+  // ---------- the announcer: the lab says what it is doing, on the screen, before it does it ----------
+  const LIVE_KEY = "signal-below-lab-live";
+  let live = { now: "", log: [] };
+  try { live = Object.assign(live, JSON.parse(sessionStorage.getItem(LIVE_KEY) || "{}")); } catch (e) { /* keep in memory */ }
+  const banner = document.createElement("div");
+  banner.setAttribute("style", "position:fixed;top:12px;left:12px;max-width:min(640px,calc(100vw - 560px));z-index:2147483500;background:#111b;color:#ffd866;border:3px solid #ffd866;border-radius:12px;padding:12px 18px;font:700 19px/1.35 system-ui,sans-serif;pointer-events:none;display:none;box-shadow:0 6px 24px #000a");
+  document.body.appendChild(banner);
+  let bannerTimer = 0;
+  function announce(text, ms = 7000) {
+    live.now = text; live.log.push(new Date().toLocaleTimeString() + "  " + text); live.log = live.log.slice(-30);
+    try { sessionStorage.setItem(LIVE_KEY, JSON.stringify(live)); } catch (e) { /* ignore */ }
+    banner.textContent = "LAB: " + text; banner.style.display = "block"; clearTimeout(bannerTimer); bannerTimer = setTimeout(() => { banner.style.display = "none"; }, ms);
+    if (typeof render === "function" && root) render();
+  }
+  window.__labAnnounce = announce;
   // ---------- automatic fix checks ----------
   // Each check runs by itself on the build you are looking at, and says pass or fail in plain words.
   const CHECKS = [
@@ -183,21 +210,39 @@
         await sleep(400); const c2 = getRun().player.chargeHoldMs;
         canvas.dispatchEvent(new MouseEvent("mouseup", opts)); await sleep(200);               // clean up for the next check
         return { pass: c1 > 100 && c2 < 50, detail: "charge was " + Math.round(c1) + " while held and " + Math.round(c2) + " after letting go outside (it should drop to 0)" }; } },
+    { id: "corrupt", bug: "corrupt", name: "A broken save is kept as a copy and the player is told", needsRun: false, manual: true,
+      start: async () => {
+        const BROKEN_RAW = '{"version":5,"level":';
+        announce("Breaking the TEST save on purpose. The page reloads in 2 seconds. Then I check that a copy of the broken save was kept and that a warning appears.", 5000);
+        try { sessionStorage.setItem("lab-corrupt-orig", localStorage.getItem(SAVE_KEY) || ""); localStorage.removeItem(SAVE_KEY + "-broken-backup"); localStorage.setItem(SAVE_KEY, BROKEN_RAW); } catch (e) { return toast("Could not touch the test save: " + e.message); }
+        await sleep(2000); later(["title", "corruptverify"]);
+      } },
+    { id: "dash", bug: "dash", name: "After a dash, standing still means zero speed (feet stop)", needsRun: true, run: async () => {
+        const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, inconclusive: true, detail: "needs a run in progress" };
+        // The dash must really start, or the result means nothing: try up to 3 times (it has a short cooldown).
+        let started = false, peak = 0;
+        for (let i = 0; i < 3 && !started; i++) {
+          key("keydown", "Space"); await sleep(70); const q = getRun(); peak = Math.hypot(q.player.vx, q.player.vy); key("keyup", "Space");
+          if (peak > 100) started = true; else await sleep(1000);
+        }
+        if (!started) return { pass: false, inconclusive: true, detail: "the dash did not start (speed right after pressing Space was only " + Math.round(peak) + "), so this test could not run" };
+        await sleep(900);
+        const r1 = getRun(), v = Math.hypot(r1.player.vx, r1.player.vy);
+        return { pass: v < 10, detail: "the dash started (speed " + Math.round(peak) + "). One second later, standing still, the stored speed is " + Math.round(v) + " (it should be 0)" }; } },
+    // NOTE: this check is last on purpose: on the BEFORE build it freezes the game, so nothing can run after it.
     { id: "loop", bug: "loopdies", name: "The game keeps running after one failed frame", needsRun: true, run: async () => {
         const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, detail: "needs a run in progress" };
         const x0 = r0.player.x, proto = CanvasRenderingContext2D.prototype, names = ["fillRect", "drawImage", "clearRect", "fillText"], orig = {}; let thrown = false;
         for (const n of names) { orig[n] = proto[n]; proto[n] = function (...a) { if (!thrown) { thrown = true; for (const m of names) proto[m] = orig[m]; throw new Error("Bug Lab: pretend drawing error"); } return orig[n].apply(this, a); }; }
         key("keydown", "KeyD"); await sleep(1000); key("keyup", "KeyD"); for (const m of names) proto[m] = orig[m];
         const moved = Math.round(getRun().player.x - x0); return { pass: moved > 40, detail: "after one forced drawing error the hero walked " + moved + " px (a working game walks about 150)" }; } },
-    { id: "dash", bug: "dash", name: "After a dash, standing still means zero speed (feet stop)", needsRun: true, run: async () => {
-        const r0 = getRun(); if (!r0 || r0.status !== "playing") return { pass: false, detail: "needs a run in progress" };
-        key("keydown", "Space"); await sleep(80); key("keyup", "Space"); await sleep(900);
-        const r1 = getRun(), v = Math.hypot(r1.player.vx, r1.player.vy); return { pass: v < 10, detail: "one second after the dash, standing still, the stored speed is " + Math.round(v) + " (it should be 0)" }; } },
   ];
   const CHECK_OF_BUG = Object.fromEntries(CHECKS.map((c) => [c.bug, c.id]));
   const verdict = (id) => {
-    const r = fb.check[id] || {}, b = r.before, f = r.fixed;
+    const r = fb.check[id] || {}; let b = r.before; const f = r.fixed;
+    if (f && f.inconclusive) return ["COULD NOT TEST on the fixed build. Run it again", "#9aa7bd"];
     if (f && !f.pass) return ["STILL BROKEN", "#ff6b6b"];
+    if (b && b.inconclusive) b = null;
     if (f && f.pass && b && !b.pass) return ["FIXED  (it failed before, it passes now)", "#2fbf71"];
     if (f && f.pass && b && b.pass) return ["PASSES ON BOTH (it was not broken in this test)", "#ffd866"];
     if (f && f.pass) return ["PASSES NOW. Not proven yet: run it on the BEFORE build too", "#ffd866"];
@@ -205,11 +250,13 @@
     return ["NOT TESTED YET", "#9aa7bd"];
   };
   async function runChecks(only) {
-    const todo = CHECKS.filter((c) => !only || only.includes(c.id));
-    for (const c of todo) {
+    const todo = CHECKS.filter((c) => !c.manual && (!only || only.includes(c.id)));
+    for (const [i, c] of todo.entries()) {
+      announce("Check " + (i + 1) + " of " + todo.length + ": " + c.name, 5000); await sleep(900);
       let res; try { res = await c.run(); } catch (e) { res = { pass: false, detail: "the check itself failed: " + e.message }; }
-      fb.check[c.id] = Object.assign(fb.check[c.id] || {}, { [BUILD]: { pass: !!res.pass, detail: res.detail } }); saveFb(); render();
-      await sleep(300);
+      fb.check[c.id] = Object.assign(fb.check[c.id] || {}, { [BUILD]: { pass: !!res.pass, detail: res.detail, inconclusive: !!res.inconclusive } }); saveFb();
+      announce((res.inconclusive ? "COULD NOT TEST: " : res.pass ? "PASSED: " : "FAILED: ") + c.name + ". " + res.detail, 6000);
+      await sleep(1200);
     }
   }
   const runAllChecks = () => { const r = getRun(); if (r && r.status === "playing") return runChecks(); return trip(["floor:1", "god", "wait:800", "checks"], true); };
@@ -483,7 +530,7 @@
   applyWidth();
 
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); for (const k of kids) e.append(k); return e; };
-  const chip = (label, fn, cls) => el("button", { className: cls || "", textContent: label, onclick: async () => { try { await fn(); } catch (e) { toast("Could not do that: " + e.message); } } });
+  const chip = (label, fn, cls) => el("button", { className: cls || "", textContent: label, onclick: async () => { tripLabel = label; try { await fn(); } catch (e) { toast("Could not do that: " + e.message); } } });
   const TYPE_ORDER = Object.keys(TYPE);
   const visibleBugs = () => {
     let v = BUGS.map((b, i) => [b, i]).filter(([b]) =>
@@ -499,6 +546,10 @@
     const b = $r("#body"); b.replaceChildren();
     if (toastMsg) b.append(el("div", { className: "r", textContent: toastMsg }));
     const bug = BUGS[Math.min(fb.sel, BUGS.length - 1)];
+    // what the lab is doing right now
+    const wl = el("div", { className: "card", style: "border-color:#ffd866" });
+    wl.append(el("div", { className: "m", textContent: "WHAT THE LAB IS DOING" }), el("div", { className: "what", style: "color:#ffd866", textContent: live.now || "Nothing yet. When the lab or Claude runs a test, it says so here first." }));
+    const lg = el("details"); lg.append(el("summary", { textContent: "Recent activity (" + live.log.length + ")" })); for (const l of live.log.slice(-10).reverse()) lg.append(el("div", { className: "m", textContent: l })); wl.append(lg); b.append(wl);
     // fix scoreboard: the plain answer to "is it fixed?"
     const sb = el("div", { className: "card" });
     sb.append(el("h3", { textContent: "Are the fixes working?" }), el("div", { className: "m", textContent: "You are looking at the " + BUILD.toUpperCase() + " build. Run the checks here, switch the build, run them again, and each line says FIXED or STILL BROKEN." }));
@@ -507,7 +558,8 @@
       const v = verdict(c.id), r = fb.check[c.id] || {};
       const row = el("div", { style: "margin-top:10px;padding-top:8px;border-top:1px solid #2b3547" });
       row.append(el("div", { textContent: c.name, style: "font-weight:700" }), el("div", { textContent: v[0], style: "color:" + v[1] + ";font-weight:800;font-size:16px" }));
-      for (const k of ["before", "fixed"]) if (r[k]) row.append(el("div", { className: "m", textContent: k.toUpperCase() + ": " + (r[k].pass ? "passed" : "failed") + " - " + r[k].detail }));
+      for (const k of ["before", "fixed"]) if (r[k]) row.append(el("div", { className: "m", textContent: k.toUpperCase() + ": " + (r[k].inconclusive ? "could not test" : r[k].pass ? "passed" : "failed") + " - " + r[k].detail }));
+      if (c.manual) row.append(chip("Run this check (the page reloads)", () => c.start()));
       sb.append(row);
     }
     b.append(sb);
@@ -552,7 +604,7 @@
     rc.append(chip("Open this system", () => { fb.sort = "pat"; saveFb(); render(); }));
     d.append(rc);
     const pinned = pins.has(bug.id);
-    d.append(chip("Take me there", () => { pins.clear(); return bug.go(); }, "go"), chip(pinned ? "Hide red box" : "Show red box", () => { pinned ? pins.delete(bug.id) : pins.set(bug.id, { get: bug.pin.get, label: bug.pin.label }); draw(); render(); }));
+    d.append(chip("Take me there", () => { tripLabel = bug.title; pins.clear(); return bug.go(); }, "go"), chip(pinned ? "Hide red box" : "Show red box", () => { pinned ? pins.delete(bug.id) : pins.set(bug.id, { get: bug.pin.get, label: bug.pin.label }); draw(); render(); }));
     for (const a of bug.actions || []) d.append(chip(a.label, async () => { try { await a.run(); } catch (e) { say(bug.id, "problem: " + e.message); } }));
     for (const line of resultLines(bug.id)) d.append(el("div", { className: "r", textContent: line }));
     const row = el("div", { className: "m", textContent: "Your answer:" });
