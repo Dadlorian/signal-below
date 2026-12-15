@@ -1134,6 +1134,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
       const code = e.code;
       if (code === "Tab" || code === "KeyI") {
         e.preventDefault();
+        if (e.repeat) return; // holding the key must not flip the Armory open and shut again and again
         setShowArmory((prev) => !prev);
         return;
       }
@@ -1145,6 +1146,11 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     };
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false;
+    };
+    // Letting go of the mouse OUTSIDE the game canvas must still end the attack / guard.
+    const onWindowMouseUp = (e: MouseEvent) => {
+      if (e.button === 0) keysRef.current["MouseLeft"] = false;
+      if (e.button === 2) keysRef.current["MouseRight"] = false;
     };
 
     // Alt-tab swallows the key-up / mouse-up events, so let go of everything when the page loses focus.
@@ -1159,12 +1165,14 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("mouseup", onWindowMouseUp);
     window.addEventListener("blur", releaseAllInputs);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("fullscreenchange", onFsChange);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("mouseup", onWindowMouseUp);
       window.removeEventListener("blur", releaseAllInputs);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("fullscreenchange", onFsChange);
@@ -2012,8 +2020,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
                           type="button"
                           onClick={() => {
                             const nextRun = equipBestGearFromBank(runState);
-                            updateProfile(nextRun.profile);
-                            updateProfile(nextRun.profile);
+                            updateProfile(nextRun.profile); // once: it was called twice, which saved the profile twice
                             deepSignalAudio.playUiChime("upgrade");
                             showToast("EQUIPPED BEST GEAR");
                           }}
