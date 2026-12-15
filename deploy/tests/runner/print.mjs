@@ -97,7 +97,16 @@ export function printReport({ data, outDir, srcDir, quiet, title, cmd }) {
     out.push(`REACHABILITY ${s.reach.length - bad.length}/${s.reach.length} ok`);
     for (const r of bad) out.push(...lines2(r));
   }
-  if (!quiet) for (const r of s.feel) out.push("GAME FEEL  (numbers, not pass/fail)", ...feelLines(r.feel).map((l) => "  " + l));
+  if (s.feel.length && !quiet) {
+    if (cmd === "feel") for (const r of s.feel) out.push("GAME FEEL  (numbers, not pass/fail)", ...feelLines(r.feel).map((l) => "  " + l));
+    else {
+      out.push("GAME FEEL  (numbers, not pass/fail; full tables: npm run feel, or out/report.txt)");
+      for (const r of s.feel.filter((x) => /how far it gets$/.test(x.feel.title))) {
+        const get = (k) => (r.feel.rows.find((row) => row[0].startsWith(k)) ?? [])[1] ?? "?";
+        out.push(`  ${r.feel.title.replace(": how far it gets", "")}: median floor ${get("furthest floor (median)")}, died ${get("died")}, extracted ${get("extracted")}, stuck ${get("stood still")}`);
+      }
+    }
+  }
   out.push(`STILL OPEN ${s.open.length} (known problems, not failures)${s.nowPasses.length ? `   NOW PASSING ${s.nowPasses.length}` : ""}`);
   if (!quiet) for (const r of s.open) out.push(`  OPEN [${r.part}] ${r.name}`);
   for (const r of s.nowPasses) out.push(`  NOW-PASSES [${r.part}] ${r.name}  (looks fixed - take its 'open' mark off)`);
