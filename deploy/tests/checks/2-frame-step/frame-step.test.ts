@@ -53,19 +53,6 @@ check({
 });
 
 check({
-  name: "A broken frame time (not a number) does not wreck the hero",
-  part: 2,
-  ifBroken: "One bad clock reading could turn your hero's numbers into NaN and freeze the game.",
-  open: "stepDeepSignalRun clamps dt with Math.min(50, Math.max(0, dt)); NaN passes straight through (E:1622). The screen only sends real numbers, so low risk.",
-  run: ({ E, drive, problems }) => {
-    let run = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
-    run = E.stepDeepSignalRun(run, IDLE, NaN);
-    run = E.stepDeepSignalRun(run, IDLE, 16);
-    expect(problems(run)).toEqual([]);
-  },
-});
-
-check({
   name: "Standing still on an empty floor costs no health",
   part: 2,
   ifBroken: "The hero would lose health for nothing, even with no enemy around.",

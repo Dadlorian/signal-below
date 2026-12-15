@@ -1,7 +1,7 @@
 // OPEN: known problems. Each check says what SHOULD be true. While the game is wrong it fails its own expect() and the report
 // shows OPEN. When the game is fixed it passes and the report says NOW-PASSES (take the 'open' mark off). Setup mistakes throw a
 // plain Error on purpose, so they show as BROKEN and can never pass for a known problem.
-// (The NaN frame time problem is already in checks/2-frame-step. The Bug Lab keeps its own list of screen-only problems.)
+// (The Bug Lab keeps its own list of screen-only problems.)
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
@@ -111,5 +111,19 @@ check({
     const lost = 10000 - after.player.health;
     must(lost > 0, "the boss swing did not land in the test");
     expect(Math.floor(250 / lost), `hits survived with 250 health (one hit takes ${lost})`).toBeGreaterThanOrEqual(3);
+  },
+});
+
+check({
+  name: "A broken frame time (not a number) does not wreck the hero",
+  part: 2,
+  group: "open",
+  ifBroken: "One bad clock reading could turn your hero's numbers into NaN and freeze the game.",
+  open: "stepDeepSignalRun clamps dt with Math.min(50, Math.max(0, dt)); NaN passes straight through (E:1622). The screen only sends real numbers, so low risk.",
+  run: ({ E, drive, problems }) => {
+    let run = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
+    run = E.stepDeepSignalRun(run, IDLE, NaN);
+    run = E.stepDeepSignalRun(run, IDLE, 16);
+    expect(problems(run)).toEqual([]);
   },
 });

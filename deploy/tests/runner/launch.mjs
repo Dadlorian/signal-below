@@ -8,7 +8,7 @@ import { TESTS_DIR } from "./options.mjs";
 
 // node:22-bookworm-slim, pinned by digest
 const IMAGE = "node@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee";
-const TOOLS_HELP = "The test tools are not installed. Run `npm ci` in deploy/tests once.";
+const TOOLS_HELP = "The test tools are not installed yet. Run this once:  npm run gauntlet:setup   (from the game project folder), or `npm ci` inside deploy/tests.";
 
 /** Is there at least one *.test.ts under dir (relative to deploy/tests)? */
 export function hasTests(relDir) {
