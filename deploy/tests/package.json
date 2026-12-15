@@ -9,7 +9,20 @@
     "vitest": "4.1.12"
   },
   "scripts": {
-    "gauntlet": "node gauntlet.mjs",
-    "gauntlet:server": "node gauntlet.mjs --contained"
+    "gauntlet": "node gauntlet.mjs all",
+    "test": "node gauntlet.mjs test",
+    "test:make-run": "node gauntlet.mjs test --part 1",
+    "test:frame-step": "node gauntlet.mjs test --part 2",
+    "test:fight": "node gauntlet.mjs test --part 3",
+    "test:gold-xp": "node gauntlet.mjs test --part 4",
+    "test:extract-bank": "node gauntlet.mjs test --part 5",
+    "test:save-load": "node gauntlet.mjs test --part 6",
+    "test:gear-vault": "node gauntlet.mjs test --part 7",
+    "test:floors": "node gauntlet.mjs test --part 8",
+    "feel": "node gauntlet.mjs feel",
+    "reach": "node gauntlet.mjs reach",
+    "compare": "node gauntlet.mjs compare",
+    "open": "node gauntlet.mjs open",
+    "selftest": "node gauntlet.mjs selftest"
   }
 }

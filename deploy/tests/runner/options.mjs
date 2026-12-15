@@ -1,0 +1,58 @@
+// Reads the command line and the optional gauntlet.local.json. No shell, no OS-specific syntax.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
+export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest"];
+
+export const HELP = `The Gauntlet: checks for the game rules.
+  node gauntlet.mjs test                 rules checks (all 8 parts)
+  node gauntlet.mjs test --part 5        just one part (1..8)
+  node gauntlet.mjs test --ref 6c0cc18   on a saved version (any git commit, tag or branch)
+  node gauntlet.mjs test --src <folder>  on any copy of the game's src folder (what-if lab)
+  node gauntlet.mjs open | reach | feel  known problems | does everything show up | game feel
+  node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
+  node gauntlet.mjs all                  test + reach + feel
+  node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
+Flags: --part N  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
+
+function readLocal() {
+  try { return JSON.parse(fs.readFileSync(path.join(TESTS_DIR, "gauntlet.local.json"), "utf8")); } catch { return {}; }
+}
+
+export function parseOptions(argv) {
+  const o = { cmd: null, positional: [], part: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null };
+  const local = readLocal();
+  const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) { o.error = `${flag} needs a whole number (got "${v}")`; return null; } return n; };
+  const val = (i, flag) => { if (i + 1 >= argv.length) { o.error = `${flag} needs a value`; return ""; } return argv[i + 1]; };
+  for (let i = 0; i < argv.length && !o.error; i++) {
+    const a = argv[i];
+    if (a === "--help" || a === "-h") o.help = true;
+    else if (a === "--contained") o.contained = true;
+    else if (a === "--quiet") o.quiet = true;
+    else if (a === "--part") o.part = num(a, val(i++, a));
+    else if (a === "--runs") o.runs = num(a, val(i++, a));
+    else if (a === "--floors") o.floors = num(a, val(i++, a));
+    else if (a === "--seed") o.seed = num(a, val(i++, a));
+    else if (a === "--ref") o.ref = val(i++, a);
+    else if (a === "--src") o.src = val(i++, a);
+    else if (a.startsWith("--")) o.error = `I don't know the flag ${a}`;
+    else if (!o.cmd) o.cmd = a;
+    else o.positional.push(a);
+  }
+  if (!o.error && !o.help) {
+    if (!o.cmd) o.cmd = "test";
+    if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
+    else if (o.part !== null && (o.part < 1 || o.part > 8)) o.error = "--part must be 1 to 8";
+    else if (o.ref && o.src) o.error = "use --ref or --src, not both";
+    else if (o.positional.length && o.cmd !== "compare") o.error = `extra words: ${o.positional.join(" ")}`;
+    else if (o.positional.length > 2) o.error = "compare takes at most two things";
+  }
+  o.alwaysContained = local.alwaysContained === true;
+  if (o.alwaysContained) o.contained = true;
+  o.toolsDir = typeof local.toolsDir === "string" ? local.toolsDir : null;
+  return o;
+}

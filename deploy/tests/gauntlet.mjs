@@ -1,74 +1,83 @@
-// THE GAUNTLET runner. Plain Node: works the same on Windows 11 and Linux. No shell scripts.
-//   npm run gauntlet                    run every check on the game files you have right now
-//   npm run gauntlet -- --ref 891e961   run them on any saved version (a git commit, tag or branch)
-//   npm run gauntlet -- --contained     (Linux server) run inside a locked-down Docker container, no network
-// Anything after the flags goes to Vitest, e.g.  npm run gauntlet -- foundation
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
+// THE GAUNTLET: the only entry point. Plain Node (works on Windows 11 and Linux). No shell scripts.
+//   node gauntlet.mjs test [--part N] [--ref X | --src DIR] [--contained] [--quiet]
+//   node gauntlet.mjs help
+// Under npm, put the options after `--`:  npm run test -- --ref 6c0cc18
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { TESTS_DIR, HELP, parseOptions } from "./runner/options.mjs";
+import { resolveSource, specFromWord } from "./runner/game-src.mjs";
+import { runVitest, hasTests } from "./runner/launch.mjs";
+import { printReport, printCompare, readResults, exitCodeFor } from "./runner/print.mjs";
+import fs from "node:fs";
 
-const TESTS = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(TESTS, "..", "..");
-const GAME = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
+const o = parseOptions(process.argv.slice(2));
+if (o.help) { console.log(HELP); process.exit(0); }
+if (o.error) { console.error(`Gauntlet: ${o.error}\n\n${HELP}`); process.exit(2); }
 
-const args = process.argv.slice(2);
-let ref = null, contained = false;
-const pass = [];
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === "--ref") ref = args[++i];
-  else if (args[i] === "--contained") contained = true;
-  else pass.push(args[i]);
+const outDir = path.join(TESTS_DIR, "out");
+const INCLUDE = {
+  test: o.part ? [`checks/${o.part}-*/**/*.test.ts`] : ["checks/**/*.test.ts"],
+  open: ["checks/open/**/*.test.ts"],
+  reach: ["reach/**/*.test.ts"],
+  feel: ["bots/**/*.test.ts"],
+  selftest: ["selftest/**/*.test.ts"],
+};
+INCLUDE.all = [...INCLUDE.test, ...INCLUDE.reach, ...INCLUDE.feel];
+// Does this include glob match at least one test file? (looks only at the folder part before "/**")
+function globHasTests(g) {
+  const parts = g.split("/**")[0].split("/");
+  const last = parts.pop();
+  if (!last.includes("*")) return hasTests([...parts, last].join("/"));
+  const prefix = last.replace("*", "");
+  let ents = [];
+  try { ents = fs.readdirSync(path.join(TESTS_DIR, ...parts), { withFileTypes: true }); } catch { /* none */ }
+  return ents.some((d) => d.isDirectory() && d.name.startsWith(prefix) && hasTests([...parts, d.name].join("/")));
+}
+const existing = (globs) => globs.filter(globHasTests);
+
+function job(source, only, label) {
+  return { src: source.src, only, outDir, label, runs: o.runs, floors: o.floors, seed: o.seed, contained: o.contained, toolsDir: o.toolsDir };
+}
+function execute(source, only, label) {
+  const stale = path.join(outDir, `results-${label}.json`);
+  fs.rmSync(stale, { force: true });
+  const r = runVitest(job(source, only, label));
+  if (r.error) { console.error(`Gauntlet: ${r.error}`); return { fatal: 2 }; }
+  const data = readResults(outDir, label);
+  if (!data) { console.error("Gauntlet: the test run produced no results (Vitest could not start). Run with the details above."); return { fatal: 2 }; }
+  return { data };
+}
+function notBuilt(what) { console.log(`The Gauntlet: ${what} is not built yet.`); process.exit(0); }
+
+// compare
+if (o.cmd === "compare") {
+  const [wa = "HEAD", wb = "here"] = o.positional;
+  const A = resolveSource(specFromWord(wa)); if (A.error) { console.error(`Gauntlet: ${A.error}`); process.exit(2); }
+  const B = resolveSource(specFromWord(wb)); if (B.error) { console.error(`Gauntlet: ${B.error}`); process.exit(2); }
+  const only = existing([...INCLUDE.test, ...INCLUDE.feel]);
+  if (!only.length) notBuilt("compare (no checks yet)");
+  const ra = execute(A, only, `A-${A.label}`); if (ra.fatal) process.exit(ra.fatal);
+  const rb = execute(B, only, `B-${B.label}`); if (rb.fatal) process.exit(rb.fatal);
+  process.exit(printCompare(ra.data, rb.data, wa, wb));
 }
 
-const run = (cmd, a, opts = {}) => spawnSync(cmd, a, { stdio: "inherit", ...opts });
-const git = (a, opts = {}) => spawnSync("git", ["-C", ROOT, ...a], { encoding: "utf8", ...opts });
-
-let tmp = null, worktree = null;
-function cleanup() {
-  if (worktree) { git(["worktree", "remove", "--force", worktree]); git(["worktree", "prune"]); }
-  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+const only = existing(INCLUDE[o.cmd]);
+if (!only.length) {
+  if (o.cmd === "test" || o.cmd === "all") notBuilt(o.part ? `part ${o.part}` : "the rules checks");
+  notBuilt(o.cmd);
 }
-process.on("exit", cleanup);
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(130));
+const source = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
+if (source.error) { console.error(`Gauntlet: ${source.error}`); process.exit(2); }
+const label = source.label;
+const r = execute(source, o.cmd === "all" ? only : only, label);
+if (r.fatal) process.exit(r.fatal);
+const code = printReport({ data: r.data, outDir, srcDir: source.src, quiet: o.quiet, title: `${o.cmd} on ${source.pretty}`, cmd: o.cmd });
+if (o.cmd === "selftest") process.exit(selfCheck(r.data) ? code : 3);
+process.exit(code);
 
-let gameRoot = ROOT, label = "your files right now";
-if (ref) {
-  const ok = git(["rev-parse", "--verify", "--quiet", ref + "^{commit}"]);
-  if (ok.status !== 0) { console.error(`Gauntlet: I can't find "${ref}" in git.`); process.exit(2); }
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gauntlet-"));
-  worktree = path.join(tmp, "game");
-  const add = git(["worktree", "add", "--detach", worktree, ref]);
-  if (add.status !== 0) { console.error(add.stderr); process.exit(2); }
-  gameRoot = worktree;
-  label = `${ref} (${git(["rev-parse", "--short", ref]).stdout.trim()})`;
+// selftest: each fake check carries its expected label in its name ("... => OPEN"); make sure the report agrees.
+function selfCheck(data) {
+  const want = { ok: "ok", fail: "fail", open: "open", broken: "broken", "now-passes": "now-passes", "not-in-version": "not-in-version" };
+  const bad = data.rows.filter((x) => { const m = /=> (\S+)$/.exec(x.name); return !m || want[m[1].toLowerCase()] !== x.result; });
+  console.log(bad.length ? `Selftest: ${bad.length} fake check(s) showed the WRONG label: ${bad.map((b) => b.name).join("; ")}` : `Selftest: all ${data.rows.length} fake checks showed the label they should. (Exit 1 is expected: the fakes include a FAIL and a BROKEN.)`);
+  return bad.length === 0;
 }
-const gameSrc = path.join(gameRoot, GAME, "src");
-console.log(`Gauntlet: game code = ${label}`);
-
-if (!contained) {
-  const vitest = path.join(TESTS, "node_modules", "vitest", "vitest.mjs");
-  if (!fs.existsSync(vitest)) { console.error("Gauntlet: the test tools are not installed. In this folder run:  npm install"); process.exit(2); }
-  const r = run(process.execPath, [vitest, "run", "--root", TESTS, ...pass], { env: { ...process.env, GAME_SRC: gameSrc } });
-  process.exit(r.status ?? 1);
-}
-
-// --contained: copy only what is needed into a scratch folder, mount it read-only, no network.
-const nm = process.env.GAUNTLET_NM || path.join(os.homedir(), ".cache", "gauntlet", "node_modules");
-if (!fs.existsSync(path.join(nm, "vitest"))) { console.error(`Gauntlet: no scanned tools at ${nm}. Install them with scan/contained-install.sh --project deploy/tests --keep first.`); process.exit(2); }
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "gauntlet-run-"));
-const prevCleanup = cleanup;
-process.on("exit", () => fs.rmSync(scratch, { recursive: true, force: true }));
-fs.cpSync(gameSrc, path.join(scratch, "game", "src"), { recursive: true });
-fs.cpSync(TESTS, path.join(scratch, "tests"), { recursive: true, filter: (p) => !p.includes(`${path.sep}node_modules`) });
-fs.mkdirSync(path.join(scratch, "tests", "node_modules"), { recursive: true });
-const uid = typeof process.getuid === "function" ? [`${process.getuid()}:${process.getgid()}`] : [];
-const r = run("docker", [
-  "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-  ...(uid.length ? ["-u", uid[0]] : []), "--tmpfs", "/tmp", "--memory", "2g", "--pids-limit", "512",
-  "-e", "HOME=/tmp", "-e", "CI=1", "-e", "FORCE_COLOR=0", "-e", "GAME_SRC=/w/game/src",
-  "-v", `${scratch}:/w:ro`, "-v", `${nm}:/w/tests/node_modules:ro`, "-w", "/w/tests",
-  "node:22-bookworm-slim", "node", "node_modules/vitest/vitest.mjs", "run", "--root", "/w/tests", "--configLoader", "native", ...pass,
-]);
-process.exit(r.status ?? 1);
