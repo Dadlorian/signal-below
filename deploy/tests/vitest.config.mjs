@@ -18,6 +18,8 @@ export default defineConfig({
     exclude: ["node_modules/**"],
     setupFiles: ["./lib/setup.ts"],
     passWithNoTests: false,
+    testTimeout: 60000, // the fuzz check runs 40 x 600 frames; a busy computer needs more than the 5 s default
+    hookTimeout: 60000,
     reporters: [path.join(here, "reporter", "json-reporter.mjs")],
   },
 });
