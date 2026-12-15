@@ -14,19 +14,19 @@ tape-20:
 
 tape-30:
   title: "TAPE 03 // CPU TOWER NEST (F30)"
-  transcript: "An overgrown Mutant Flyer that made its nest in the CPU towers. Kill it to keep the coolant flowing. It gets hot near the core."
+  transcript: "An overgrown Mutant Flyer that made its nest in the CPU towers. It feeds off the electrical impulses given off by the CPU and infests the Complex with Mutant Flyers."
 
 tape-40:
   title: "TAPE 04 // ARCHIVIST NULL (F40)"
-  transcript: "Once a regular scientist for BTC, after the signal went out he became Archivist Null, the keeper of the archives."
+  transcript: "In the Archives, everything is perfectly organized. All the holograms, files, tapes…and survivors…are filed away in a structured decimal system. A place for everything and everything in its place. Archivist Null keeps it that way."
 
 tape-50:
   title: "TAPE 05 // CRYO SENTINEL (F50)"
-  transcript: "Once head engineer for the BTC, she was in charge of the coolant flow throughout the complex. Equipped with a cold-resistant riot suit, she can withstand freezing temperatures. Even so, she couldn't resist the Signal."
+  transcript: "Once Head Engineer for the BTC, she was in charge of the Coolant flow throughout the Complex. Equipped with a cold-resistant Riot Suit, she can withstand freezing temperatures. Kill her to keep the coolant flowing; it gets hot near the Core."
 
 tape-60:
   title: "TAPE 06 // THERMAL TITAN (F60)"
-  transcript: "He once worked as a stoker and was strong enough to toss large chunks of coal for hours at a time, until he met the Signal, which turned him into a bloodthirsty monster."
+  transcript: "The Complex is powered by a thermal-energy lava core. The Thermal Titan shovels coal into the Core while guarding it against intruders, lest the Complex go dark."
 
 tape-70:
   title: "TAPE 07 // DUMMY'S REVENGE (F70)"
@@ -34,12 +34,12 @@ tape-70:
 
 tape-80:
   title: "TAPE 08 // BURROWER LEVIATHAN (F80)"
-  transcript: "A massive mutant created by the Signal—a fusion of 3 Mutant Burrowers in the Aegis Refinery shafts. You’ll need more than an iron pickaxe to take this guy down."
+  transcript: "It seems that homonculi inevitably need a queen. This is the result of three Mutant Burrowers fusing together."
 
 tape-90:
   title: "TAPE 09 // AEGIS PRIME (F90)"
-  transcript: "The ultimate security system, Aegis Prime is a prototype Warden unit made with Aegis. Equipped with Protocol M1-N0-74UR, it rams into enemies with blinding speed."
+  transcript: "Another, newer Warden unit, Aegis Prime is made completely of its namesake. Equipped with Protocol M1-N0-74UR, it rams into enemies with blinding speed."
 
 tape-100:
   title: "TAPE 10 // THE SIGNAL SOVEREIGN (F100)"
-  transcript: "He is the owner of the Bright Tomorrows Company, which made the facility—until he found something deep in the cave. It made him go mad. Now he’s just a being of pure energy."
+  transcript: "This is it. The final battle. The president of the Bright Tomorrows Company was the one sending out the signal. Consumed by greed and nuclear radiation, he’s gone mad with power. Kill him and end this madness once and for all!"

@@ -520,7 +520,7 @@ export const ENEMY_LORE_CODEX: Record<EnemyClassId, EnemyLoreEntry> = applyEnemy
     weapon: "Plasma Cleaver",
     abilityName: "Laser-Aimed Dimension Blink",
     lore: "Scientists who worked in the Quantum Testing Area, they were mutated by an anomalous machine and given the ability to teleport over short distances.",
-    combatIntel: "Projects a magenta phase-beam and blinks directly behind your position before unleashing a quick plasma-sword slash.",
+    combatIntel: "Projects a magenta phase-beam and blinks to a spot right next to you (it can land on any side) before unleashing a quick plasma-sword slash.",
   },
   flyer: {
     id: "flyer",

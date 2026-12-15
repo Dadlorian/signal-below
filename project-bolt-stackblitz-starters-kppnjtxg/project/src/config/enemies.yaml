@@ -8,48 +8,48 @@ dummy:
   title: "Training Dummy"
   role: "Courtyard Gatekeeper"
   abilityName: "3-Rep Combat Trial"
-  lore: "A couple of sewn-together burlap sacks filled with cotton standing outside the sealed lab doors. Skeptical of every Surveyor who approaches."
+  lore: "A couple of sewn-together burlap sacks filled with cotton. Practice your moves on it!"
 
 stalker:
   title: "Husk Stalker"
   role: "Melee Enemy"
   abilityName: "Relentless Slash"
-  lore: "The most common enemy in the Complex. They wield swords and attack with great ferocity. You must be careful, because just a couple hits can be lethal."
+  lore: "Once guards for the complex, they mutated and fused to their suits when the first pulse went out."
   combatIntel: "Chases aggressively on foot and swings a crimson sword in a wide close-range arc. Guard or dash right as the blade raises."
 
 brute:
   title: "Husk Brute"
   role: "Armored Sword & Shield Enemy"
   abilityName: "Shield Advance & Stab"
-  lore: "These heavily armored husks were once the workers and guards of the Complex. Once the Signal took effect, their uniforms fused to their bodies as armor, making them much harder to eliminate."
+  lore: "These were guards experimented upon and turned into mindless super-soldiers. The Signal only made them angrier."
   combatIntel: "Advances behind a pink energy shield that reduces frontal damage, then thrusts its magenta blade forward to stab."
 
 archer:
   title: "Husk Archer"
   role: "Ranged Enemy"
   abilityName: "Evasive Arrow Volley"
-  lore: "These agile husks use bows and arrows to strike targets from afar. They aren’t much for melee combat, so they will often try to flee if approached."
+  lore: "Mutant bowmen that can’t use melee attacks. They run away when you get close."
   combatIntel: "Draws its bow to fire high-speed green arrows from afar and sprints away whenever you close the distance."
 
 phaser:
   title: "Husk Phaser"
   role: "Teleporting Melee Enemy"
   abilityName: "Laser-Aimed Dimension Blink"
-  lore: "Scientists who worked in the Quantum Testing Area, they were mutated by an anomalous machine and given the ability to teleport over short distances."
-  combatIntel: "Projects a magenta phase-beam and blinks directly behind your position before unleashing a quick plasma-sword slash."
+  lore: "Imbued by the Signal with dimension-warping abilities, these former scientists can now teleport. They project a laser before they do."
+  combatIntel: "Projects a magenta phase-beam and blinks to a spot right next to you (it can land on any side) before unleashing a quick plasma-sword slash."
 
 flyer:
   title: "Mutant Flyer"
   role: "Flying Melee Enemy"
   abilityName: "Coolant Perch & Dive-Bomb"
-  lore: "These hideous mutants are mutated bats that lived near the Complex when the Signal went off. They prefer to roost in high places and swoop down at enemies."
+  lore: "Science experiments gone wrong, they escaped the lab when the Husks broke them out. They dive-bomb their prey."
   combatIntel: "Perches atop blue coolant towers until you walk near, then dive-bombs and stays stunned on the ground for 1.0s before taking off again."
 
 bandit:
   title: "Husk Bandit"
   role: "Non-Lethal Stealing Enemy"
   abilityName: "Timed Loot Snatch"
-  lore: "The Signal corrupted these workers’ minds so much that they feel a compulsion to hoard whatever shiny objects they see, which happens to be your coins and gems. They’re weak, however, and unable to attack."
+  lore: "Once intruders to the complex, they became strange goblin-like beings after being mutated by the Signal. They steal anything shiny they can get their claws on."
   combatIntel: "Deals zero damage—rushes in to snatch your gold and Sapphire Gems, then flees. Slay it before it escapes to reclaim everything!"
 
 burrower:
