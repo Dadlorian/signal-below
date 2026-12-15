@@ -1,0 +1,148 @@
+// PART 6: Save and load, using a pretend browser save box (FakeStorage).
+import { expect } from "vitest";
+import { check } from "../../lib/check";
+import { storage } from "../../lib/setup";
+
+const NEEDS = ["saveSurveyorProfile", "loadSurveyorProfile", "takeSaveWarning", "BROKEN_SAVE_BACKUP_KEY"];
+const saveKey = (S: any) => S.BROKEN_SAVE_BACKUP_KEY.replace(/-broken-backup$/, "");
+const readSave = (S: any) => {
+  const text = storage.getItem(saveKey(S));
+  expect(text, "nothing was saved").not.toBeNull();
+  return JSON.parse(text as string);
+};
+const everything = () => JSON.stringify([...storage.data.entries()]);
+
+check({
+  name: "Saving really writes to the save box",
+  part: 6,
+  ifBroken: "Your progress would not be saved: close the tab and it is gone.",
+  needs: NEEDS,
+  run: ({ S }) => {
+    const p = S.createDefaultSurveyorProfile();
+    const before = everything();
+    expect(S.saveSurveyorProfile({ ...p, gold: 4321 })).toBe(true);
+    const after = everything();
+    expect(after).not.toBe(before);
+    expect(storage.getItem(saveKey(S))).toContain("4321");
+    const again = { ...p, gold: 4322 };
+    S.saveSurveyorProfile(again);
+    expect(everything()).not.toBe(after);
+  },
+});
+
+check({
+  name: "Your gold, vault and levels come back after a reload",
+  part: 6,
+  ifBroken: "After closing the game you could lose gold, vault items or upgrade levels.",
+  needs: NEEDS,
+  run: ({ S, E }) => {
+    const p = S.createDefaultSurveyorProfile();
+    const slot = Object.keys(p.slotUpgradeLevels)[0];
+    const gear = [E.makeGear(5, "weapon", "Rare"), E.makeGear(5, "weapon", "Rare"), E.makeGear(9, "helmet", "Common")];
+    const mine = {
+      ...p, gold: 1234, diamonds: 7, level: 5, xp: 40, xpToNext: 300,
+      slotUpgradeLevels: { ...p.slotUpgradeLevels, [slot]: 12 },
+      bankedGear: S.stackGearList(gear),
+    };
+    const total = (l: any[]) => l.reduce((n, g) => n + g.count, 0);
+    expect(S.saveSurveyorProfile(mine)).toBe(true);
+    const got = S.loadSurveyorProfile();
+    expect(got.gold).toBe(1234);
+    expect(got.diamonds).toBe(7);
+    expect(got.level).toBe(5);
+    expect(got.xp).toBe(40);
+    expect(got.slotUpgradeLevels[slot]).toBe(12);
+    expect(total(got.bankedGear)).toBe(3);
+    expect(got.bankedGear.map((g: any) => g.baseKey).sort()).toEqual(mine.bankedGear.map((g: any) => g.baseKey).sort());
+  },
+});
+
+check({
+  name: "An empty save box starts a fresh hero",
+  part: 6,
+  ifBroken: "A brand new player would get an error or a hero with wrong numbers.",
+  needs: NEEDS,
+  run: ({ S }) => {
+    S.takeSaveWarning();
+    const got = S.loadSurveyorProfile();
+    const fresh = S.createDefaultSurveyorProfile();
+    expect(got.gold).toBe(fresh.gold);
+    expect(got.level).toBe(1);
+    expect(got.introWatched).toBe(false);
+    expect(S.takeSaveWarning()).toBeNull();
+  },
+});
+
+check({
+  name: "A broken save is kept as a copy and you are told",
+  part: 6,
+  ifBroken: "A damaged save would be thrown away silently, with no way to get it back.",
+  needs: NEEDS,
+  run: ({ S }) => {
+    S.takeSaveWarning();
+    const junk = "{this is not a save!!";
+    storage.setItem(saveKey(S), junk);
+    const got = S.loadSurveyorProfile();
+    const fresh = S.createDefaultSurveyorProfile();
+    expect(got.gold).toBe(fresh.gold);
+    expect(got.level).toBe(1);
+    expect(storage.getItem(S.BROKEN_SAVE_BACKUP_KEY)).toBe(junk);
+    const warning = S.takeSaveWarning();
+    expect(typeof warning).toBe("string");
+    expect((warning as string).length).toBeGreaterThan(0);
+    expect(S.takeSaveWarning()).toBeNull();
+  },
+});
+
+check({
+  name: "A bad item in the vault is dropped and the rest is kept",
+  part: 6,
+  ifBroken: "One damaged item in a save could crash the game or wipe the whole vault.",
+  needs: NEEDS,
+  run: ({ S, E }) => {
+    S.takeSaveWarning();
+    const good = E.makeGear(3, "weapon", "Rare");
+    S.saveSurveyorProfile({ ...S.createDefaultSurveyorProfile(), bankedGear: [good] });
+    const raw = readSave(S);
+    raw.bankedGear = [...raw.bankedGear, null, "junk", 42, { id: 1, name: "x" }, { ...good, id: "bad-rarity", rarity: "Mythic9" }, { ...good, id: "bad-slot", slot: "toaster" }];
+    storage.setItem(saveKey(S), JSON.stringify(raw));
+    const got = S.loadSurveyorProfile();
+    expect(got.bankedGear.length).toBe(1);
+    expect(got.bankedGear[0].baseKey).toBe(good.baseKey);
+  },
+});
+
+check({
+  name: "Your gold is never below zero after loading",
+  part: 6,
+  ifBroken: "A damaged or edited save could give you negative gold or silly levels.",
+  needs: NEEDS,
+  run: ({ S, problems }) => {
+    S.saveSurveyorProfile(S.createDefaultSurveyorProfile());
+    const raw = readSave(S);
+    Object.assign(raw, { gold: -500, diamonds: -3, level: -4, xp: -1 });
+    storage.setItem(saveKey(S), JSON.stringify(raw));
+    const got = S.loadSurveyorProfile();
+    expect(got.gold).toBeGreaterThanOrEqual(0);
+    expect(got.diamonds).toBeGreaterThanOrEqual(0);
+    expect(got.level).toBeGreaterThanOrEqual(1);
+    expect(problems({ profile: got })).toEqual([]);
+  },
+});
+
+check({
+  name: "Saving and loading twice does not change the vault",
+  part: 6,
+  ifBroken: "Every save and load could slowly eat or duplicate vault items.",
+  needs: NEEDS,
+  run: ({ S, E }) => {
+    const bank = S.stackGearList([E.makeGear(2, "weapon", "Common"), E.makeGear(2, "weapon", "Common"), E.makeGear(6, "shoes", "Rare")]);
+    S.saveSurveyorProfile({ ...S.createDefaultSurveyorProfile(), bankedGear: bank });
+    const once = S.loadSurveyorProfile();
+    S.saveSurveyorProfile(once);
+    const twice = S.loadSurveyorProfile();
+    const shape = (l: any[]) => l.map((g) => `${g.baseKey}x${g.count}`).sort();
+    expect(shape(twice.bankedGear)).toEqual(shape(once.bankedGear));
+    expect(shape(once.bankedGear)).toEqual(shape(bank));
+  },
+});
