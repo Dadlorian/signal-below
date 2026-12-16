@@ -429,6 +429,8 @@
       go: () => goFloor(100, []), pin: P.canvas("the boss's swing") },
     { id: "hpscale", area: 4, sev: "breaks-run", status: "open", title: "Deep enemies have far more health than your damage grows", what: "Enemy health is about 17 times higher by floor 100 but your damage does not scale with depth.",
       go: () => goFloor(60, ["god"]), pin: P.canvas("how long a normal enemy takes to die") },
+    { id: "f70boss", area: 4, sev: "breaks-run", status: "open", title: "Floor 70 boss (Dummy's Revenge) is close to impossible", what: "It never moves or attacks itself. It sends 3 Demo-Drone bombs every 2 seconds with no limit (9 alive at once), each blast is about 207 (62 if you guard), and it teleports away every time you hit it, so you keep running back through new bombs.",
+      go: () => goFloor(70, ["god"]), pin: P.canvas("the boss on the right keeps sending bombs, and jumps away when hit") },
     { id: "guard100", area: 4, sev: "unfair", status: "open", title: "Sovereign's barrage ignores an empty guard", what: "When your stamina bar is empty, the Sovereign's shots do full damage through your guard.",
       go: () => goFloor(100, ["god"]), pin: P.canvas("guard with an empty stamina bar") },
     { id: "defeattext", area: 1, sev: "unfair", status: "open", title: "Defeat message says gear \"dropped\", but it is deleted", what: "When you die, the screen says some gear was dropped in the shaft. The gear is simply gone and cannot be picked up.",
@@ -479,7 +481,7 @@
     flyerhover: ["looks", "art", "annoying", "often", "guess", "own reading"], overdrive: ["feature", "fight", "annoying", "rare", "code", "own reading"], lore: ["text", "text", "polish", "often", "code", "checked in Chrome"],
     shotsfreeze: ["bug", "fight", "annoying", "some", "code", "MM3-0036"], bossdying: ["bug", "engine", "annoying", "some", "code", "MM3-0048 (weak)"], drones: ["bug", "fight", "unfair", "some", "code", "MM3-0038"],
     charge: ["bug", "fight", "annoying", "some", "code", "MM3-0046"], icicles: ["bug", "fight", "annoying", "some", "code", "own reading"], tp70: ["bug", "fight", "annoying", "some", "code", "MM3-0025"],
-    scale: ["balance", "numbers", "unfair", "often", "code", "own reading"], f100hit: ["balance", "numbers", "loss", "some", "guess", "own reading, needs a numbers check"], hpscale: ["balance", "numbers", "blocker", "some", "guess", "own reading, needs a numbers check"],
+    scale: ["balance", "numbers", "unfair", "often", "code", "own reading"], f70boss: ["balance", "numbers", "blocker", "rare", "code", "Gauntlet probe 2026-12-16 + own reading"], f100hit: ["balance", "numbers", "loss", "some", "guess", "own reading, needs a numbers check"], hpscale: ["balance", "numbers", "blocker", "some", "guess", "own reading, needs a numbers check"],
     guard100: ["balance", "numbers", "unfair", "some", "guess", "MM3-0026 (mixed)"], loopdies: ["bug", "engine", "blocker", "some", "code", "MM3-0050"], armorydraw: ["bug", "engine", "polish", "often", "code", "MM3-0029"],
     music: ["bug", "art", "polish", "some", "code", "own reading"], toasttimer: ["bug", "ui", "polish", "some", "code", "MM3-0029"],
   };
@@ -525,7 +527,7 @@
     tab: "D", mouse: "D", quick: "D", mouseaim: "D", swingsound: "D",
     phaserring: "E", archivist: "E", mimicart: "E", f70art: "E", bossshrink: "E", deadboss: "E", flyerhover: "E", forge: "E", overdrive: "E", lore: "E", equipscore: "E", dash: "E",
     crates: "F", wedged: "F", drones: "F", charge: "F", icicles: "F", tp70: "F",
-    scale: "G", f100hit: "G", hpscale: "G", guard100: "G", gems: "X" };
+    scale: "G", f70boss: "G", f100hit: "G", hpscale: "G", guard100: "G", gems: "X" };
   for (const b of BUGS) b.pat = PATOF[b.id] || "X";
   const patBugs = (k) => BUGS.filter((b) => b.pat === k);
   const patLeverage = (k) => patBugs(k).filter((b) => b.status !== "test").reduce((s, b) => s + b.score, 0);
