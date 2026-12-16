@@ -7,7 +7,7 @@ const FOCUS_DRAWS = 1500; // for items not seen in the wide pass: draws per floo
 
 check({
   name: "Every item in the catalogue can drop (natural drops, floors 1-100)",
-  part: 7,
+  area: "gear",
   group: "reach",
   ifBroken: "Some items exist in the game but players can never find them.",
   needs: ["FULL_ITEM_CATALOG", "makeGear"],

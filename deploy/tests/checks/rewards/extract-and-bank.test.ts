@@ -1,4 +1,4 @@
-// PART 5: EXTRACT AND BANK. Items are counted, never snapshotted.
+// AREA rewards: extract and bank. Items are counted, never snapshotted.
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
@@ -16,7 +16,7 @@ const newRun = (E: any, S: any, over: any = {}, profileOver: any = {}): any => {
 
 check({
   name: "Extract keeps every item: pack plus vault before equals vault after",
-  part: 5,
+  area: "rewards",
   ifBroken: "Loot you carried out of the cave could vanish.",
   needs: ["extractFromCave"],
   run: ({ E, S, problems }) => {
@@ -34,7 +34,7 @@ check({
 
 check({
   name: "Extract banks gold and gems, empties your pockets and counts the trip",
-  part: 5,
+  area: "rewards",
   ifBroken: "Gold or gems carried out would not reach your account, or would be kept twice.",
   needs: ["extractFromCave"],
   run: ({ E, S }) => {
@@ -55,7 +55,7 @@ check({
 
 check({
   name: "Extract saves your level and XP, even without a level-up",
-  part: 5,
+  area: "rewards",
   ifBroken: "XP from kills would be lost when you extract; you would come back at your old level.",
   needs: ["extractFromCave"],
   run: ({ E, S }) => {
@@ -70,7 +70,7 @@ check({
 
 check({
   name: "Extract with a full vault keeps the new items in your pack",
-  part: 5,
+  area: "rewards",
   ifBroken: "With a full vault, loot would be deleted instead of staying in your pack.",
   needs: ["extractFromCave"],
   run: ({ E, S }) => {
@@ -87,7 +87,7 @@ check({
 
 check({
   name: "Extract with a full vault still adds copies to a stack you already own",
-  part: 5,
+  area: "rewards",
   ifBroken: "A full vault would refuse items that fit into an existing stack.",
   needs: ["extractFromCave"],
   run: ({ E, S }) => {
@@ -102,7 +102,7 @@ check({
 
 check({
   name: "Descend keeps a quarter of the gold and gems still on the floor",
-  part: 5,
+  area: "rewards",
   ifBroken: "Going DOWN would keep too much loot (or none), changing how risky it is to dive.",
   needs: ["descendToNextFloor"],
   run: ({ E, S }) => {
@@ -122,7 +122,7 @@ check({
 
 check({
   name: "Descend never loses what you already carry",
-  part: 5,
+  area: "rewards",
   ifBroken: "Going down a floor could drop gold, gems or gear that were already in your pack.",
   needs: ["descendToNextFloor"],
   run: ({ E, S, useSeed, problems }) => {
@@ -140,7 +140,7 @@ check({
 
 check({
   name: "A tiny pile still keeps at least 1 when you descend",
-  part: 5,
+  area: "rewards",
   ifBroken: "A single gem or a few gold lying on the floor would be lost entirely when you go down.",
   needs: ["descendToNextFloor"],
   run: ({ E, S }) => {
@@ -153,7 +153,7 @@ check({
 
 check({
   name: "Winning the last boss banks gold, items and level like extracting",
-  part: 5,
+  area: "rewards",
   ifBroken: "A victory would lose the whole haul.",
   needs: ["bankVictory"],
   run: ({ E, S }) => {
@@ -168,7 +168,7 @@ check({
 
 check({
   name: "bankVictory does nothing unless the game is really won",
-  part: 5,
+  area: "rewards",
   ifBroken: "Banking could be triggered in the middle of a run, paying out gold early.",
   needs: ["bankVictory"],
   run: ({ E, S }) => {

@@ -1,4 +1,4 @@
-// PART 3: FIGHTING AND DAMAGE. Rules with hand-worked numbers, not snapshots.
+// AREA combat: fighting and damage. Rules with hand-worked numbers, not snapshots.
 // The swing fires on the button RELEASE (attack true for a few frames, then false) and only when the cooldown is 0.
 import { expect } from "vitest";
 import { check } from "../../lib/check";
@@ -28,7 +28,7 @@ const reseat = (run: any): any => ({ ...run, enemies: run.enemies.map((e: any, i
 
 check({
   name: "A swing at a stalker next to you hurts it, and it dies within a few swings",
-  part: 3,
+  area: "combat",
   ifBroken: "Your sword would pass through enemies, or a normal enemy could never be killed.",
   run: ({ E, drive, problems }) => {
     let run = fightRun(E, drive, 1);
@@ -49,7 +49,7 @@ check({
 
 check({
   name: "Kills go up by exactly one for each enemy that dies",
-  part: 3,
+  area: "combat",
   ifBroken: "Your kill count, score and XP would be wrong (a kill counted twice, or not at all).",
   run: ({ E, drive }) => {
     let run = fightRun(E, drive, 2);
@@ -69,7 +69,7 @@ check({
 
 check({
   name: "A hero at 0 health is defeated: pack emptied, 40 percent of carried gold goes to the account",
-  part: 3,
+  area: "combat",
   ifBroken: "Dying could keep your loot, lose all your gold, or pay out the wrong share.",
   run: ({ E, drive }) => {
     let run = fightRun(E, drive, 1);
@@ -90,7 +90,7 @@ check({
 
 check({
   name: "Guarding never costs more health than the same fight without guarding",
-  part: 3,
+  area: "combat",
   ifBroken: "The guard button would not protect you, or would make hits hurt more.",
   run: ({ E, drive, useSeed }) => {
     const lost = (seed: number, guard: boolean): number => {
@@ -113,7 +113,7 @@ check({
 
 check({
   name: "A boss spawns with the boss health for its floor",
-  part: 3,
+  area: "combat",
   ifBroken: "Bosses would be too weak or too strong for their floor.",
   needs: ["getBossMaxHpForFloor"],
   run: ({ E, drive }) => {
@@ -129,7 +129,7 @@ check({
 
 check({
   name: "Better gear never lowers your health, stamina, attack or speed",
-  part: 3,
+  area: "combat",
   ifBroken: "Equipping or upgrading gear could make the hero weaker.",
   run: ({ E, drive }) => {
     const base: any = drive.profileWithFloors(1);
@@ -159,7 +159,7 @@ check({
 
 check({
   name: "Enemy hits are never negative or not-a-number, on any floor from 1 to 100",
-  part: 3,
+  area: "combat",
   ifBroken: "A hit could heal the hero or turn their health into NaN, which freezes the game.",
   run: ({ E, drive, useSeed }) => {
     let landed = 0;

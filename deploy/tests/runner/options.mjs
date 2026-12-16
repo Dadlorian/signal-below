@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { AREA_IDS } from "../map/areas.mjs";
 
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
@@ -9,23 +10,23 @@ export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "
 export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "help"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
-  node gauntlet.mjs test                 rules checks (all 8 parts)
-  node gauntlet.mjs test --part 5        just one part (1..8)
+  node gauntlet.mjs test                 rules checks (all 6 areas)
+  node gauntlet.mjs test --area gear     just one area (world, controls, combat, rewards, gear, profile)
   node gauntlet.mjs test --ref 6c0cc18   on a saved version (any git commit, tag or branch)
   node gauntlet.mjs test --src <folder>  on any copy of the game's src folder (what-if lab)
   node gauntlet.mjs open | reach | feel  known problems | does everything show up | game feel
   node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
   node gauntlet.mjs all                  test + reach + feel
-  node gauntlet.mjs help [part|feel|reach|open|add]   what everything does, in plain words
+  node gauntlet.mjs help [area|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
-Flags: --no-color  --part N  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
+Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
 
 function readLocal() {
   try { return JSON.parse(fs.readFileSync(path.join(TESTS_DIR, "gauntlet.local.json"), "utf8")); } catch { return {}; }
 }
 
 export function parseOptions(argv) {
-  const o = { cmd: null, positional: [], part: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null };
+  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null };
   const local = readLocal();
   const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) { o.error = `${flag} needs a whole number (got "${v}")`; return null; } return n; };
   const val = (i, flag) => { if (i + 1 >= argv.length) { o.error = `${flag} needs a value`; return ""; } return argv[i + 1]; };
@@ -35,7 +36,7 @@ export function parseOptions(argv) {
     else if (a === "--contained") o.contained = true;
     else if (a === "--quiet") o.quiet = true;
     else if (a === "--no-color") o.noColor = true;
-    else if (a === "--part") o.part = num(a, val(i++, a));
+    else if (a === "--area") o.area = val(i++, a);
     else if (a === "--runs") o.runs = num(a, val(i++, a));
     else if (a === "--floors") o.floors = num(a, val(i++, a));
     else if (a === "--seed") o.seed = num(a, val(i++, a));
@@ -48,7 +49,7 @@ export function parseOptions(argv) {
   if (!o.error && !o.help) {
     if (!o.cmd) o.cmd = "test";
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
-    else if (o.part !== null && (o.part < 1 || o.part > 8)) o.error = "--part must be 1 to 8";
+    else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
     else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";

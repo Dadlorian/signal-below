@@ -1,10 +1,10 @@
-// PART 1: Making a run. Rules for how a floor starts (create / start / skip tutorial).
+// AREA world: making a run. Rules for how a floor starts (create / start / skip tutorial).
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
 check({
   name: "A floor you unlocked starts on that floor",
-  part: 1,
+  area: "world",
   ifBroken: "Pressing PLAY on a floor you unlocked would drop you on the wrong floor.",
   run: ({ E, drive }) => {
     const run = E.createDeepSignalRun(drive.profileWithFloors(5), 3, "playing");
@@ -18,7 +18,7 @@ check({
 
 check({
   name: "A floor you have not unlocked sends you to floor 1",
-  part: 1,
+  area: "world",
   ifBroken: "You could jump to a deep floor without earning it.",
   run: ({ E, drive }) => {
     const profile = drive.profileWithFloors(3);
@@ -32,7 +32,7 @@ check({
 
 check({
   name: "The run starts in the mode you asked for",
-  part: 1,
+  area: "world",
   ifBroken: "The game would open on the wrong screen (title, play, cutscene).",
   run: ({ E, drive }) => {
     for (const status of ["title", "playing", "boss-intro"] as const) {
@@ -43,7 +43,7 @@ check({
 
 check({
   name: "Every tenth floor opens with the boss cutscene",
-  part: 1,
+  area: "world",
   ifBroken: "A boss floor would start with no warning, or a normal floor would show a boss intro.",
   run: ({ E, drive }) => {
     const base = E.createDeepSignalRun(drive.profileWithFloors(100), 1, "title");
@@ -60,7 +60,7 @@ check({
 
 check({
   name: "A fresh floor has nothing broken in it",
-  part: 1,
+  area: "world",
   ifBroken: "A new floor starts with a bad number (health, gold, enemies) and may glitch right away.",
   run: ({ E, drive, problems, useSeed }) => {
     const profile = drive.profileWithFloors(100);
@@ -76,7 +76,7 @@ check({
 
 check({
   name: "Your first ever start shows the cave walk-in and a training dummy",
-  part: 1,
+  area: "world",
   ifBroken: "A new player would skip the tutorial or start with no dummy to practise on.",
   run: ({ E, S }) => {
     const profile = S.createDefaultSurveyorProfile();
@@ -89,7 +89,7 @@ check({
 
 check({
   name: "Skipping the tutorial puts you on floor 1 and remembers it",
-  part: 1,
+  area: "world",
   ifBroken: "The tutorial would come back every time, or skipping would leave you stuck.",
   needs: ["skipTrainingTutorial"],
   run: ({ E, S, problems }) => {
@@ -104,7 +104,7 @@ check({
 
 check({
   name: "Starting a floor remembers it as your last floor",
-  part: 1,
+  area: "world",
   ifBroken: "The game would forget which floor you were playing.",
   run: ({ E, drive }) => {
     const base = E.createDeepSignalRun(drive.profileWithFloors(6), 1, "title");

@@ -2,13 +2,15 @@
 import { test } from "vitest";
 import { game, type Game } from "./game";
 
-export type Part = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+// The six areas of the game rules. Names and taglines live only in map/areas.mjs (a wrong id here is a TypeScript error).
+export const AREA_IDS = ["world", "controls", "combat", "rewards", "gear", "profile"] as const;
+export type Area = (typeof AREA_IDS)[number];
 export type Result = "ok" | "fail" | "open" | "now-passes" | "broken" | "not-in-version";
 export type { Game };
 
 export interface Check {
   name: string;
-  part: Part;
+  area: Area;
   ifBroken: string;                       // one plain line: what goes wrong for a player if this rule breaks
   group?: "rules" | "reach" | "open" | "shelf"; // default "rules"
   open?: string;                          // known problem: must fail its own expect() -> "open"; if it passes -> "now-passes"
@@ -19,7 +21,7 @@ export interface Check {
 export function check(c: Check): void {
   test(c.name, async (ctx) => {
     const m = ctx.task.meta as any;
-    Object.assign(m, { part: c.part, group: c.group ?? "rules", ifBroken: c.ifBroken, openNote: c.open });
+    Object.assign(m, { area: c.area, group: c.group ?? "rules", ifBroken: c.ifBroken, openNote: c.open });
     const miss = (c.needs ?? []).filter((n) => !game.has(n));
     if (miss.length) { m.result = "not-in-version"; m.missing = miss; return; }
     try {
@@ -36,9 +38,9 @@ export function check(c: Check): void {
 }
 
 /** Game-feel numbers (not pass/fail). Call at the top of a file. `rows` is the table (or a function that computes it when the test runs). Read by print and compare. */
-export function feel(title: string, rows: string[][] | (() => { rows: string[][]; notes?: string[] }), notes?: string[]): void {
+export function feel(title: string, rows: string[][] | (() => { rows: string[][]; notes?: string[] }), notes?: string[], area?: Area): void {
   test(`feel: ${title}`, async (ctx) => {
     const got = typeof rows === "function" ? rows() : { rows, notes };
-    Object.assign(ctx.task.meta as any, { group: "feel", feel: { title, rows: got.rows, notes: got.notes ?? notes ?? [] }, result: "ok" });
+    Object.assign(ctx.task.meta as any, { group: "feel", area, feel: { title, rows: got.rows, notes: got.notes ?? notes ?? [] }, result: "ok" });
   });
 }

@@ -30,7 +30,7 @@ for (const f of FLOORS) {
   upRows.push([`floor ${f} ${gear.rarity} weapon`, `+10 levels costs ${plan.totalCost} gold, adds ${a11 - a1} attack (${a1} to ${a11})`]);
 }
 const note = ["Hero here = level 1, no gear. Hits-to-kill = enemy health / hero attack (median normal enemy). Hits-to-die = hero health / enemy hit, ignoring guard and dodge."];
-feel("power: hits to kill a normal enemy", killRows, note);
-feel("power: hits to die", dieRows, note);
-if (bossRows.length) feel("power: boss floors", bossRows, note);
-feel("power: what +10 weapon levels buys", upRows, ["Slot upgrade gold cost is the same on every floor; the attack gained depends on the gear piece (its power rises with the floor)."]);
+feel("power: hits to kill a normal enemy", killRows, note, "combat");
+feel("power: hits to die", dieRows, note, "combat");
+if (bossRows.length) feel("power: boss floors", bossRows, note, "combat");
+feel("power: what +10 weapon levels buys", upRows, ["Slot upgrade gold cost is the same on every floor; the attack gained depends on the gear piece (its power rises with the floor)."], "gear");

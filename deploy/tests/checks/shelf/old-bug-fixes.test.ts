@@ -10,7 +10,7 @@ const newRun = (E: any, S: any, over: any = {}, profileOver: any = {}): any => {
 
 check({
   name: "Shelf: XP earned by kills is saved when you extract (fixed in 891e961)",
-  part: 4,
+  area: "rewards",
   group: "shelf",
   ifBroken: "You kill things, extract, and come back at the old XP: the kills were wasted.",
   needs: ["extractFromCave"],
@@ -25,7 +25,7 @@ check({
 
 check({
   name: "Shelf: winning the last boss banks your haul (fixed in 891e961)",
-  part: 5,
+  area: "rewards",
   group: "shelf",
   ifBroken: "After beating the final boss, DEPLOY AGAIN would start from the old save and the haul was lost.",
   needs: ["bankVictory"],
@@ -39,7 +39,7 @@ check({
 
 check({
   name: "Shelf: a save the game cannot read is kept as a copy and the player is warned (fixed in 0e0df40)",
-  part: 6,
+  area: "profile",
   group: "shelf",
   ifBroken: "A damaged save would be wiped silently and the player would never know why the progress was gone.",
   run: ({ S }) => {

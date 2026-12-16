@@ -1,4 +1,4 @@
-// PART 4: GOLD AND XP. Hand-worked numbers from the game's rules, no copies of its formulas.
+// AREA rewards: gold and XP. Hand-worked numbers from the game's rules, no copies of its formulas.
 // Hand-worked: upgrading a slot from level 1 costs 79 gold, from level 2 costs 117 gold.
 // Hand-worked: a normal enemy on floor 1 gives 28 XP; a new hero needs 180 XP for level 2, then 245 for level 3.
 import { expect } from "vitest";
@@ -20,7 +20,7 @@ function killOne(E: any, drive: any, run: any): any {
 
 check({
   name: "Upgrade prices go up, level 1 costs 79 and level 2 costs 117",
-  part: 4,
+  area: "rewards",
   ifBroken: "Upgrades cost the wrong amount of gold, or get cheaper the higher you go.",
   needs: ["getSlotUpgradeCost"],
   run: ({ E }) => {
@@ -32,7 +32,7 @@ check({
 
 check({
   name: "The upgrade plan never costs more gold than you have",
-  part: 4,
+  area: "rewards",
   ifBroken: "The game would let you buy upgrades you cannot afford.",
   needs: ["getMultiSlotUpgradePlan"],
   run: ({ E }) => {
@@ -52,7 +52,7 @@ check({
 
 check({
   name: "An upgrade takes exactly what the plan said: bank gold first, then carried gold",
-  part: 4,
+  area: "rewards",
   ifBroken: "Upgrades would charge too much, too little, or take from the wrong pile of gold.",
   needs: ["upgradeEquippedSlotBulkWithGold"],
   run: ({ E, S, problems }) => {
@@ -75,7 +75,7 @@ check({
 
 check({
   name: "With too little gold an upgrade changes nothing",
-  part: 4,
+  area: "rewards",
   ifBroken: "A broke player could still get free upgrades, or lose gold for nothing.",
   needs: ["upgradeEquippedSlotBulkWithGold"],
   run: ({ E, S }) => {
@@ -89,7 +89,7 @@ check({
 
 check({
   name: "Gold never goes below zero, whatever you spend",
-  part: 4,
+  area: "rewards",
   ifBroken: "Your gold could turn negative after buying upgrades.",
   needs: ["upgradeEquippedSlotBulkWithGold"],
   run: ({ E, S, problems }) => {
@@ -109,7 +109,7 @@ check({
 
 check({
   name: "A slot can never be upgraded past level 250",
-  part: 4,
+  area: "rewards",
   ifBroken: "Gear levels could climb past the limit, or you would pay gold for levels you do not get.",
   needs: ["upgradeEquippedSlotBulkWithGold"],
   run: ({ E, S }) => {
@@ -126,7 +126,7 @@ check({
 
 check({
   name: "Killing an enemy on floor 1 gives 28 XP and counts one kill",
-  part: 4,
+  area: "rewards",
   ifBroken: "Kills would give no XP (or the wrong amount), so the hero never levels up.",
   run: ({ E, S, drive }) => {
     const out = killOne(E, drive, newRun(E, S));
@@ -138,7 +138,7 @@ check({
 
 check({
   name: "A level-up keeps the leftover XP and gives a stat point",
-  part: 4,
+  area: "rewards",
   ifBroken: "Levelling up would throw away the extra XP, or give no stat point, or the next level would not get harder.",
   run: ({ E, S, drive, problems }) => {
     const run = newRun(E, S);
@@ -155,7 +155,7 @@ check({
 
 check({
   name: "Spending a stat point adds exactly 1 to that stat and nothing else",
-  part: 4,
+  area: "rewards",
   ifBroken: "Stat points would go to the wrong stat, or give more than one point.",
   needs: ["allocateSurveyorStat"],
   run: ({ E, S, problems }) => {

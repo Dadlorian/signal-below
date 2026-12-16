@@ -1,5 +1,5 @@
 // THE GAUNTLET: the only entry point. Plain Node (works on Windows 11 and Linux). No shell scripts.
-//   node gauntlet.mjs test [--part N] [--ref X | --src DIR] [--contained] [--quiet]
+//   node gauntlet.mjs test [--area ID] [--ref X | --src DIR] [--contained] [--quiet]
 //   node gauntlet.mjs help
 // Under npm, put the options after `--`:  npm run test -- --ref 6c0cc18
 import path from "node:path";
@@ -9,6 +9,7 @@ import { runVitest, hasTests } from "./runner/launch.mjs";
 import { printReport, printCompare, readResults, exitCodeFor } from "./runner/print.mjs";
 import fs from "node:fs";
 import { printHelp } from "./runner/help.mjs";
+import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
 
 const o = parseOptions(process.argv.slice(2));
@@ -19,7 +20,7 @@ if (o.error) { console.error(`Gauntlet: ${o.error}\n\n${HELP}`); process.exit(2)
 
 const outDir = path.join(TESTS_DIR, "out");
 const INCLUDE = {
-  test: o.part ? [`checks/${o.part}-*/**/*.test.ts`] : ["checks/**/*.test.ts"],
+  test: o.area ? [`checks/${o.area}/**/*.test.ts`] : ["checks/**/*.test.ts"],
   open: ["checks/open/**/*.test.ts"],
   reach: ["reach/**/*.test.ts"],
   feel: ["bots/**/*.test.ts"],
@@ -66,7 +67,7 @@ if (o.cmd === "compare") {
 
 const only = existing(INCLUDE[o.cmd]);
 if (!only.length) {
-  if (o.cmd === "test" || o.cmd === "all") notBuilt(o.part ? `part ${o.part}` : "the rules checks");
+  if (o.cmd === "test" || o.cmd === "all") notBuilt(o.area ? `area ${o.area}` : "the rules checks");
   notBuilt(o.cmd);
 }
 const source = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
@@ -75,6 +76,10 @@ const label = source.label;
 const r = execute(source, o.cmd === "all" ? only : only, label);
 if (r.fatal) process.exit(r.fatal);
 const code = printReport({ data: r.data, outDir, srcDir: source.src, quiet: o.quiet, title: `${o.cmd} on ${source.pretty}`, cmd: o.cmd });
+if (o.area && (o.cmd === "test")) {
+  const others = AREA_IDS.filter((a) => a !== o.area).join(", ");
+  console.log(`Only the checks/${o.area}/ folder ran. NOT run: the other areas (${others}), the shelf (old bug fixes, checks/shelf) and the open list (known problems, checks/open), even if some of those belong to ${o.area}.`);
+}
 if (o.cmd === "selftest") process.exit(selfCheck(r.data) ? code : 3);
 process.exit(code);
 

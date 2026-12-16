@@ -10,7 +10,7 @@ const must = (cond: unknown, why: string) => { if (!cond) throw new Error(`setup
 
 check({
   name: "A quick second swing during the cooldown still counts",
-  part: 2,
+  area: "controls",
   group: "open",
   ifBroken: "Fast clicking feels broken: the second click is thrown away.",
   open: "You click, then click again very fast while the first swing is still cooling down: the second swing never happens (E:1717 only swings on the release frame).",
@@ -37,7 +37,7 @@ check({
 
 check({
   name: "After a dash ends and the hero stands still, the feet stop moving",
-  part: 2,
+  area: "controls",
   group: "open",
   ifBroken: "The walking animation keeps playing while the hero stands still after a dash.",
   open: "After a dash the hero's stored speed stays at 435, so the walk animation (it reads speed above 10) keeps stepping in place (E:1672-1676, BuriedComplexGame.tsx:778).",
@@ -53,7 +53,7 @@ check({
 
 check({
   name: "Gear left in the pack because the vault was full is still there after DEPLOY",
-  part: 5,
+  area: "rewards",
   group: "open",
   ifBroken: "Loot that did not fit in a full vault is silently lost when you start the next run.",
   open: "Extracting with a full vault leaves items in the pack (the game says so), but starting the next run begins with an empty pack, so they are gone (E:1438 builds a fresh run, carriedGear is []).",
@@ -72,7 +72,7 @@ check({
 
 check({
   name: "A normal enemy on a deep floor takes a level-1 hero no more than 25 hits",
-  part: 3,
+  area: "combat",
   group: "open",
   ifBroken: "Deep floors would be unbeatable without a lot of grinding: enemies have far more health than the hero can scratch.",
   open: "Enemy health grows 16% of the floor-1 value per floor (about 10x by floor 59, 17x by floor 100) while a level-1 hero hits for about 26 all game, so a brute needs 30+ hits (E:1145).",
@@ -96,7 +96,7 @@ check({
 
 check({
   name: "A floor-100 boss hit can be survived at least 3 times at 250 health",
-  part: 3,
+  area: "combat",
   group: "open",
   ifBroken: "The last boss could kill the hero in one or two hits, whatever the player does.",
   open: "The final boss hits for about 550 on floor 100 (E:1243), so 250 health lasts half a hit.",
@@ -116,7 +116,7 @@ check({
 
 check({
   name: "A broken frame time (not a number) does not wreck the hero",
-  part: 2,
+  area: "controls",
   group: "open",
   ifBroken: "One bad clock reading could turn your hero's numbers into NaN and freeze the game.",
   open: "stepDeepSignalRun clamps dt with Math.min(50, Math.max(0, dt)); NaN passes straight through (E:1622). The screen only sends real numbers, so low risk.",

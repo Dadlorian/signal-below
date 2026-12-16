@@ -1,4 +1,4 @@
-// PART 6: Save and load, using a pretend browser save box (FakeStorage).
+// AREA profile: save and load, using a pretend browser save box (FakeStorage).
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 import { storage } from "../../lib/setup";
@@ -14,7 +14,7 @@ const everything = () => JSON.stringify([...storage.data.entries()]);
 
 check({
   name: "Saving really writes to the save box",
-  part: 6,
+  area: "profile",
   ifBroken: "Your progress would not be saved: close the tab and it is gone.",
   needs: NEEDS,
   run: ({ S }) => {
@@ -32,7 +32,7 @@ check({
 
 check({
   name: "Your gold, vault and levels come back after a reload",
-  part: 6,
+  area: "profile",
   ifBroken: "After closing the game you could lose gold, vault items or upgrade levels.",
   needs: NEEDS,
   run: ({ S, E }) => {
@@ -59,7 +59,7 @@ check({
 
 check({
   name: "An empty save box starts a fresh hero",
-  part: 6,
+  area: "profile",
   ifBroken: "A brand new player would get an error or a hero with wrong numbers.",
   needs: NEEDS,
   run: ({ S }) => {
@@ -75,7 +75,7 @@ check({
 
 check({
   name: "A broken save is kept as a copy and you are told",
-  part: 6,
+  area: "profile",
   ifBroken: "A damaged save would be thrown away silently, with no way to get it back.",
   needs: NEEDS,
   run: ({ S }) => {
@@ -96,7 +96,7 @@ check({
 
 check({
   name: "A bad item in the vault is dropped and the rest is kept",
-  part: 6,
+  area: "profile",
   ifBroken: "One damaged item in a save could crash the game or wipe the whole vault.",
   needs: NEEDS,
   run: ({ S, E }) => {
@@ -114,7 +114,7 @@ check({
 
 check({
   name: "Your gold is never below zero after loading",
-  part: 6,
+  area: "profile",
   ifBroken: "A damaged or edited save could give you negative gold or silly levels.",
   needs: NEEDS,
   run: ({ S, problems }) => {
@@ -132,7 +132,7 @@ check({
 
 check({
   name: "Saving and loading twice does not change the vault",
-  part: 6,
+  area: "profile",
   ifBroken: "Every save and load could slowly eat or duplicate vault items.",
   needs: NEEDS,
   run: ({ S, E }) => {

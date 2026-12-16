@@ -7,7 +7,7 @@ const SEEDS = 12;
 
 check({
   name: "Every enemy kind in the codex shows up in real floors",
-  part: 8,
+  area: "world",
   group: "reach",
   ifBroken: "Some enemies are in the game's book but players never meet them.",
   needs: ["ENEMY_LORE_CODEX", "createDeepSignalRun", "startDeepSignalRun"],
@@ -41,7 +41,7 @@ check({
 
 check({
   name: "Every guardian in the roster appears on a boss floor",
-  part: 8,
+  area: "world",
   group: "reach",
   ifBroken: "A guardian written for the game is never fought.",
   needs: ["BOSS_ROSTER", "getBossSpecForFloor"],
@@ -62,7 +62,7 @@ check({
 
 check({
   name: "Going down from floor 1 to 100 passes through every sector",
-  part: 8,
+  area: "world",
   group: "reach",
   ifBroken: "A sector (and its look and text) exists but players never get there.",
   needs: ["BIOMES", "descendToNextFloor", "startDeepSignalRun"],
@@ -88,7 +88,7 @@ check({
 
 check({
   name: "Every signal tape is found on a boss floor",
-  part: 8,
+  area: "world",
   group: "reach",
   ifBroken: "A story tape is placed on a floor where no guardian drops it.",
   needs: ["SIGNAL_TAPES_DB", "createDeepSignalRun"],

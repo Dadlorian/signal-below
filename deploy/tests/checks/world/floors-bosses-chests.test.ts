@@ -1,4 +1,4 @@
-// PART 8: Floors, bosses and chests. Rules only: no snapshots, no copied formulas.
+// AREA world: floors, bosses and chests. Rules only: no snapshots, no copied formulas.
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
@@ -7,7 +7,7 @@ const rankOf = (r: string) => ["Common", "Uncommon", "Rare", "Epic", "Legendary"
 
 check({
   name: "Going down adds exactly one floor",
-  part: 8,
+  area: "world",
   ifBroken: "DESCEND could skip a floor or repeat one, so floors (and boss floors) would come at the wrong time.",
   needs: ["descendToNextFloor"],
   run: ({ E, drive, useSeed, problems }) => {
@@ -25,7 +25,7 @@ check({
 
 check({
   name: "Every 10th floor is a boss floor, and floor 100 is the final one",
-  part: 8,
+  area: "world",
   ifBroken: "A guardian could be missing on its floor, or appear on a normal floor, or the ending would not trigger.",
   needs: ["createDeepSignalRun", "startDeepSignalRun"],
   run: ({ E, drive, useSeed }) => {
@@ -50,7 +50,7 @@ check({
 
 check({
   name: "Bosses get tougher the deeper they are",
-  part: 8,
+  area: "world",
   ifBroken: "A deeper guardian could be easier than an earlier one, or have no health at all.",
   needs: ["getBossMaxHpForFloor"],
   run: ({ E, drive, useSeed }) => {
@@ -73,7 +73,7 @@ check({
 
 check({
   name: "A chest opens only when you are close and E was just pressed, and gives Rare or better",
-  part: 8,
+  area: "world",
   ifBroken: "Chests could open from across the room or by holding E, or hand out Common junk.",
   needs: ["tryOpenChest", "makeGear"],
   run: ({ E, chest }) => {
@@ -112,7 +112,7 @@ check({
 
 check({
   name: "Chests the game builds are Rare or better, and open in real play only on a fresh E press",
-  part: 8,
+  area: "world",
   ifBroken: "Floors could spawn weak chests, or a chest could open while you hold E from the last room.",
   needs: ["createDeepSignalRun", "stepDeepSignalRun"],
   run: ({ E, drive, useSeed }) => {
@@ -148,7 +148,7 @@ check({
 
 check({
   name: "Buying a diamond-shop offer without enough diamonds changes nothing (and with enough, costs exactly the price)",
-  part: 8,
+  area: "world",
   ifBroken: "Players could get shop items for free or lose diamonds without getting the item.",
   needs: ["openDiamondMerchant", "buyDiamondShopOffer"],
   run: ({ E, drive, useSeed, problems }) => {
@@ -183,7 +183,7 @@ check({
 
 check({
   name: "DESCEND keeps a quarter of the loot left on the floor",
-  part: 8,
+  area: "world",
   ifBroken: "Players would keep all of the floor's loot (or none of it) when they go deeper.",
   needs: ["descendToNextFloor", "keepSomeLoot"],
   run: ({ E, drive, useSeed }) => {

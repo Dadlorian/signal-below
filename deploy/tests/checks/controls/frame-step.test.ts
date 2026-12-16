@@ -1,4 +1,4 @@
-// PART 2: The frame step. One call = one screen frame.
+// AREA controls: the frame step. One call = one screen frame.
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
@@ -6,7 +6,7 @@ const IDLE = { moveX: 0, moveY: 0, lookX: 1, lookY: 0, attack: false, guard: fal
 
 check({
   name: "Menus and cutscenes do not move when the game steps",
-  part: 2,
+  area: "controls",
   ifBroken: "The game would run fights while you are on a menu or result screen.",
   run: ({ E, drive }) => {
     for (const status of ["title", "floor-clear", "defeated", "boss-lore", "victory-ending"] as const) {
@@ -18,7 +18,7 @@ check({
 
 check({
   name: "Time played goes up by the frame time",
-  part: 2,
+  area: "controls",
   ifBroken: "Your play-time counter would stand still or run too fast.",
   run: ({ E, drive }) => {
     let run = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
@@ -30,7 +30,7 @@ check({
 
 check({
   name: "A huge lag spike counts as a short frame",
-  part: 2,
+  area: "controls",
   ifBroken: "After the computer freezes for a second, enemies could jump across the room or teleport through you.",
   run: ({ E, drive, problems }) => {
     const run = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
@@ -42,7 +42,7 @@ check({
 
 check({
   name: "A negative frame time never rewinds the game",
-  part: 2,
+  area: "controls",
   ifBroken: "A clock hiccup could run the game backwards and break timers.",
   run: ({ E, drive, problems }) => {
     const run = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
@@ -54,7 +54,7 @@ check({
 
 check({
   name: "Standing still on an empty floor costs no health",
-  part: 2,
+  area: "controls",
   ifBroken: "The hero would lose health for nothing, even with no enemy around.",
   run: ({ E, drive }) => {
     let run: any = E.createDeepSignalRun(drive.profileWithFloors(1), 1, "playing");
@@ -67,7 +67,7 @@ check({
 
 check({
   name: "Random button mashing never breaks the game (40 runs x 600 frames)",
-  part: 2,
+  area: "controls",
   ifBroken: "Some mix of buttons breaks the game: bad numbers, gold below zero, health out of range.",
   run: ({ E, drive, problems, useSeed }) => {
     const profile = drive.profileWithFloors(100);

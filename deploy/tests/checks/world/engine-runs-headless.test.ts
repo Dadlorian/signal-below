@@ -1,5 +1,5 @@
 // FOUNDATION PROOF: can the game engine run with no screen, and do repeated runs match?
-// (plus one tiny rule from part 5 so the "prove it can fail" test has something to catch; part 5's own folder will hold the full set)
+// (plus two tiny rewards rules so the "prove it can fail" test has something to catch; the full set lives in checks/rewards)
 import { expect } from "vitest";
 import { check } from "../../lib/check";
 
@@ -7,7 +7,7 @@ const IDLE = { moveX: 0, moveY: 0, lookX: 1, lookY: 0, attack: false, guard: fal
 
 check({
   name: "A new run on floor 1 has a hero and enemies",
-  part: 1,
+  area: "world",
   ifBroken: "The game could not start a floor: empty or broken level.",
   run: ({ E, S }) => {
     const run = E.createDeepSignalRun(S.createDefaultSurveyorProfile(), 1, "playing");
@@ -18,7 +18,7 @@ check({
 
 check({
   name: "Idle frames keep every number a real number",
-  part: 1,
+  area: "world",
   ifBroken: "A number turns into NaN or Infinity and the hero or enemies can vanish or freeze.",
   run: ({ E, S, useSeed, problems }) => {
     useSeed(777);
@@ -30,7 +30,7 @@ check({
 
 check({
   name: "The same seed plays the same game twice",
-  part: 1,
+  area: "world",
   ifBroken: "Runs are no longer repeatable, so a test (or a bug report) cannot be replayed.",
   run: ({ E, S, useSeed }) => {
     const play = () => {
@@ -45,35 +45,10 @@ check({
 
 check({
   name: "Asking for a locked floor starts floor 1",
-  part: 1,
+  area: "world",
   ifBroken: "A player could start on a floor they have not unlocked.",
   run: ({ E, S }) => {
     const run = E.createDeepSignalRun(S.createDefaultSurveyorProfile(), 50, "playing");
     expect(run.roomIndex).toBe(0);
-  },
-});
-
-check({
-  name: "Extract banks the gold you carried (small foundation rule for part 5)",
-  part: 5,
-  ifBroken: "Gold you carried out of the cave would not reach your account.",
-  needs: ["extractFromCave"],
-  run: ({ E, S }) => {
-    const run = { ...E.createDeepSignalRun(S.createDefaultSurveyorProfile(), 1, "playing"), carriedGold: 37 };
-    const out = E.extractFromCave(run);
-    expect(out.profile.gold).toBe(run.profile.gold + 37);
-    expect(out.carriedGold).toBe(0);
-  },
-});
-
-check({
-  name: "Winning the final boss banks the haul (shows n/a on versions before the fix)",
-  part: 5,
-  ifBroken: "A victory would lose the gold you carried.",
-  needs: ["bankVictory"],
-  run: ({ E, S }) => {
-    const run = { ...E.createDeepSignalRun(S.createDefaultSurveyorProfile(), 1, "playing"), status: "victory-ending" as const, carriedGold: 20 };
-    const out = E.bankVictory(run);
-    expect(out.profile.gold).toBe(run.profile.gold + 20);
   },
 });

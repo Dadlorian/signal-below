@@ -1,4 +1,4 @@
-// PART 7: GEAR AND VAULT. Hand-worked: a Common item with power 10 sells for 38 gold; the same at Rare sells for 114;
+// AREA gear: gear and vault. Hand-worked: a Common item with power 10 sells for 38 gold; the same at Rare sells for 114;
 // a Common power-10 item fused once (rank 1) sells for 91.
 import { expect } from "vitest";
 import { check } from "../../lib/check";
@@ -18,7 +18,7 @@ const newRun = (E: any, S: any, bank: any[] = [], over: any = {}): any => {
 
 check({
   name: "Equipping from the vault swaps: the old piece goes back, nothing is lost or copied",
-  part: 7,
+  area: "gear",
   ifBroken: "Swapping gear would delete your old piece or copy the new one.",
   needs: ["equipBankItem"],
   run: ({ E, S }) => {
@@ -37,7 +37,7 @@ check({
 
 check({
   name: "Equipping with a full vault and no room for the old piece changes no gear",
-  part: 7,
+  area: "gear",
   ifBroken: "Swapping gear in a full vault would delete the piece you were wearing.",
   needs: ["equipBankItem"],
   run: ({ E, S }) => {
@@ -51,7 +51,7 @@ check({
 
 check({
   name: "An unknown item id changes nothing (equip, fuse, sell)",
-  part: 7,
+  area: "gear",
   ifBroken: "A wrong or stale item id could equip, fuse or sell the wrong thing.",
   needs: ["equipBankItem", "fuseGearStackInVault", "sellBankItemStack"],
   run: ({ E, S }) => {
@@ -65,7 +65,7 @@ check({
 
 check({
   name: "Taking everything off puts every piece in the vault",
-  part: 7,
+  area: "gear",
   ifBroken: "Unequipping all gear could lose pieces or copy them.",
   needs: ["unequipAllSlotsToBank"],
   run: ({ E, S }) => {
@@ -79,7 +79,7 @@ check({
 
 check({
   name: "Taking everything off with a full vault keeps it all on your body",
-  part: 7,
+  area: "gear",
   ifBroken: "With a full vault, unequipping would delete the gear you were wearing.",
   needs: ["unequipAllSlotsToBank"],
   run: ({ E, S }) => {
@@ -92,7 +92,7 @@ check({
 
 check({
   name: "Fusing 3 of rank 0 makes 1 of rank 1 and uses exactly 3",
-  part: 7,
+  area: "gear",
   ifBroken: "Fusing would use the wrong number of copies, or give the wrong rank.",
   needs: ["fuseGearStackInVault"],
   run: ({ E, S, problems }) => {
@@ -113,7 +113,7 @@ check({
 
 check({
   name: "Fusing a stack of rank 2 gives rank 3, and 2 copies are not enough",
-  part: 7,
+  area: "gear",
   ifBroken: "Higher ranks would not fuse properly, or 2 copies would fuse for free.",
   needs: ["fuseGearStackInVault"],
   run: ({ E, S }) => {
@@ -126,7 +126,7 @@ check({
 
 check({
   name: "Selling pays value times copies and removes exactly those copies",
-  part: 7,
+  area: "gear",
   ifBroken: "Selling would pay the wrong gold or remove the wrong number of items.",
   needs: ["sellBankItemStack"],
   run: ({ E, S, problems }) => {
@@ -145,7 +145,7 @@ check({
 
 check({
   name: "Gear sells for more when it is rarer or fused",
-  part: 7,
+  area: "gear",
   ifBroken: "Rare or fused gear would sell for the same as plain gear.",
   needs: ["getGearSellValue"],
   run: ({ E }) => {
@@ -157,7 +157,7 @@ check({
 
 check({
   name: "Sell-all by rarity sells only that rarity and keeps the rest",
-  part: 7,
+  area: "gear",
   ifBroken: "The sell-many button could sell gear you wanted to keep, or pay the wrong amount.",
   needs: ["sellFilteredBankItems"],
   run: ({ E, S }) => {
@@ -178,7 +178,7 @@ check({
 
 check({
   name: "A full vault says no room for a new item but yes for a copy of one it has",
-  part: 7,
+  area: "gear",
   ifBroken: "The game would think a full vault has room (items vanish) or refuse copies that fit.",
   needs: ["vaultHasRoomFor"],
   run: ({ E, S }) => {
@@ -192,7 +192,7 @@ check({
 
 check({
   name: "Stacking never goes over 256 stacks or 9999 per stack, and never loses a copy that fits",
-  part: 7,
+  area: "gear",
   ifBroken: "Stacks could overflow or copies could vanish while stacking.",
   needs: ["stackGearList"],
   run: ({ E, S }) => {
@@ -208,7 +208,7 @@ check({
 
 check({
   name: "Gear the game makes has the slot and rarity you asked for",
-  part: 7,
+  area: "gear",
   ifBroken: "Chests and shops could hand out the wrong slot or rarity.",
   needs: ["makeGear"],
   run: ({ E }) => {
