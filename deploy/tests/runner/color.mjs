@@ -1,0 +1,34 @@
+// Color for the report. Same on Windows 11 and Linux: standard color codes through Node's built-in util.styleText.
+// Off automatically when the output is a file or pipe, when NO_COLOR is set, or with --no-color. FORCE_COLOR=1 turns it on.
+import { styleText } from "node:util";
+
+let forcedOff = false;
+export function setNoColor(v) { forcedOff = !!v; }
+export function colorOn() {
+  if (forcedOff || process.env.NO_COLOR) return false;
+  if (process.env.FORCE_COLOR && process.env.FORCE_COLOR !== "0") return true;
+  return Boolean(process.stdout.isTTY);
+}
+const paint = (fmt, s) => (colorOn() ? styleText(fmt, s, { validateStream: false }) : s);
+
+/** Colors one report line by what it starts with. Plain text stays readable without color. */
+export function colorLine(line) {
+  if (!colorOn()) return line;
+  const t = line.trimStart();
+  const lead = line.slice(0, line.length - t.length);
+  if (t.startsWith(">> FAIL")) return lead + paint(["bold", "white", "bgRed"], t.split("\n")[0]);
+  if (t.startsWith(">> BROKEN")) return lead + paint(["bold", "white", "bgMagenta"], t);
+  if (/^If this breaks:|^\(/.test(t) && lead.length >= 6) return lead + paint("dim", t);
+  if (t.startsWith("NOW-PASSES")) return lead + paint(["bold", "green"], t);
+  if (t.startsWith("OPEN")) return lead + paint("yellow", t);
+  if (/^\[\d\]|^\[[a-z]+\]/.test(t)) return lead + t.replace(/(\d+ ok)/, (m) => paint("green", m)).replace(/(\d+ FAIL)/, (m) => paint(["bold", "red"], m)).replace(/(\d+ n\/a)/, (m) => paint("dim", m));
+  if (t.startsWith("RULES")) return paint("bold", line).replace(/(\d+ ok)/, "$1").replace(/ 0 FAIL/, " 0 FAIL");
+  if (t.startsWith("STILL OPEN")) return paint(["bold", "yellow"], line);
+  if (t.startsWith("BROKEN CHECKS")) return /BROKEN CHECKS 0/.test(t) ? paint("bold", line) : paint(["bold", "magenta"], line);
+  if (t.startsWith("REACHABILITY") || t.startsWith("GAME FEEL")) return paint("bold", line);
+  if (t.startsWith("Verdict:")) return paint(/pass\.$|pass /.test(t) && !/except|BROKEN/.test(t) ? ["bold", "green"] : ["bold", "red"], line);
+  if (t.startsWith("NOT covered:")) return paint("dim", line);
+  if (t.startsWith("The Gauntlet")) return paint(["bold", "cyan"], line);
+  return line;
+}
+export const colorize = (text) => (colorOn() ? text.split("\n").map(colorLine).join("\n") : text);

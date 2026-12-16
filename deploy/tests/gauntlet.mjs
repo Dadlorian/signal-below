@@ -9,8 +9,10 @@ import { runVitest, hasTests } from "./runner/launch.mjs";
 import { printReport, printCompare, readResults, exitCodeFor } from "./runner/print.mjs";
 import fs from "node:fs";
 import { printHelp } from "./runner/help.mjs";
+import { setNoColor } from "./runner/color.mjs";
 
 const o = parseOptions(process.argv.slice(2));
+setNoColor(o.noColor);
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.cmd === "help") { printHelp(null, o.positional); process.exit(0); }
 if (o.error) { console.error(`Gauntlet: ${o.error}\n\n${HELP}`); process.exit(2); }

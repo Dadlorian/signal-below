@@ -18,7 +18,7 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs all                  test + reach + feel
   node gauntlet.mjs help [part|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
-Flags: --part N  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
+Flags: --no-color  --part N  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
 
 function readLocal() {
   try { return JSON.parse(fs.readFileSync(path.join(TESTS_DIR, "gauntlet.local.json"), "utf8")); } catch { return {}; }
@@ -34,6 +34,7 @@ export function parseOptions(argv) {
     if (a === "--help" || a === "-h") o.help = true;
     else if (a === "--contained") o.contained = true;
     else if (a === "--quiet") o.quiet = true;
+    else if (a === "--no-color") o.noColor = true;
     else if (a === "--part") o.part = num(a, val(i++, a));
     else if (a === "--runs") o.runs = num(a, val(i++, a));
     else if (a === "--floors") o.floors = num(a, val(i++, a));

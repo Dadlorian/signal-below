@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PARTS, partByN } from "../map/parts.mjs";
 import { TESTS_DIR } from "./options.mjs";
+import { colorize } from "./color.mjs";
 
 const JOB = {
   1: "Sets up a new run: your hero, the first room and its enemies.",
@@ -119,7 +120,7 @@ const TOPICS = {
 export function printHelp(topic, extra = []) {
   const checks = readChecks();
   const t = (topic ?? extra[0] ?? "").toString();
-  if (!t) return console.log(OVERVIEW(checks));
+  if (!t) return console.log(colorize(OVERVIEW(checks)));
   if (/^[1-8]$/.test(t)) return console.log(PART_PAGE(Number(t), checks));
   const named = PARTS.find((p) => p.dir.replace(/^\d+-/, "") === t);
   if (named) return console.log(PART_PAGE(named.n, checks));

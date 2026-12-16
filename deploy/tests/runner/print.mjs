@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PARTS } from "../map/parts.mjs";
+import { colorize } from "./color.mjs";
 
 const NOT_COVERED = "NOT covered: screen wiring (buttons, menus, saving from the screen) - the Bug Lab checks that; sound, art, real-computer speed.";
 const WORD = { ok: "ok", fail: "FAIL", open: "OPEN", "now-passes": "NOW-PASSES", broken: "BROKEN", "not-in-version": "n/a", skipped: "skipped" };
@@ -12,7 +13,7 @@ export function readResults(outDir, label) {
 
 const partName = (n) => PARTS.find((p) => p.n === n)?.name ?? (n ? `part ${n}` : "other");
 const isRules = (r) => r.group === "rules" || r.group === "shelf";
-const lines2 = (r) => [`  ${WORD[r.result]} [${r.part}] ${r.name}`, ...(r.ifBroken ? [`       If this breaks: ${r.ifBroken}`] : []), ...(r.error && r.result !== "ok" ? [`       (${r.error})`] : [])];
+const lines2 = (r) => [`${r.result === "fail" || r.result === "broken" ? ">> " : "  "}${WORD[r.result]} [${r.part}] ${r.name}`, ...(r.ifBroken ? [`       If this breaks: ${r.ifBroken}`] : []), ...(r.error && r.result !== "ok" ? [`       (${r.error})`] : [])];
 
 export function summarize(rows) {
   const rules = rows.filter((r) => isRules(r) && r.group !== "feel");
@@ -116,7 +117,7 @@ export function printReport({ data, outDir, srcDir, quiet, title, cmd }) {
   out.push(br ? `Verdict: ${br} check(s) are BROKEN (the check itself crashed, so those rules were not looked at).${bad ? ` Also ${bad} rule check(s) FAIL.` : ""} Send Dad out/report.txt.`
     : bad ? `Verdict: rules checks pass except ${bad}.` : "Verdict: rules checks pass.");
   out.push(NOT_COVERED);
-  console.log(out.join("\n"));
+  console.log(colorize(out.join("\n")));
   fs.mkdirSync(outDir, { recursive: true });
   writeReportFile(outDir, data, headline);
   if (srcDir && cmd !== "selftest") writeEngineMap(outDir, srcDir, data.rows);
