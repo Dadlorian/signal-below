@@ -68,6 +68,7 @@ check({
 check({
   name: "Random button mashing never breaks the game (40 runs x 600 frames)",
   area: "controls",
+  law: 1,
   ifBroken: "Some mix of buttons breaks the game: bad numbers, gold below zero, health out of range.",
   run: ({ E, drive, problems, useSeed }) => {
     const profile = drive.profileWithFloors(100);

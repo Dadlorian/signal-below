@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AREAS, areaById } from "../map/areas.mjs";
+import { LAWS } from "../map/laws.mjs";
 import { TESTS_DIR } from "./options.mjs";
 import { colorize } from "./color.mjs";
 
@@ -28,7 +29,8 @@ export function readChecks() {
     for (const block of blocks) {
       const name = str(block, "name"); if (!name) continue;
       const areaM = block.match(/\barea:\s*"(\w+)"/);
-      found.push({ name, area: areaM ? areaM[1] : null, ifBroken: str(block, "ifBroken") ?? "", group: str(block, "group") ?? "rules", open: str(block, "open") });
+      const lawM = block.match(/\blaw:\s*([1-5])\b/);
+      found.push({ name, area: areaM ? areaM[1] : null, law: lawM ? Number(lawM[1]) : null, ifBroken: str(block, "ifBroken") ?? "", group: str(block, "group") ?? "rules", open: str(block, "open") });
     }
   }
   return found;
@@ -46,6 +48,7 @@ const OVERVIEW = (checks) => {
     "  npm run test:<area>      one area only: world, controls, combat, rewards, gear, profile",
     "  npm run feel             bots play your game and report how it feels",
     "  npm run reach            can a player ever meet every item, enemy and boss?",
+    "  npm run laws             the five engine laws, area by area (also shown by npm run gauntlet)",
     "  npm run open             problems we already know about",
     "  npm run compare          the old version next to your changes",
     "",
@@ -59,6 +62,7 @@ const OVERVIEW = (checks) => {
     "",
     "MORE HELP",
     "  npm run help -- gear     every check in one area (world, controls, combat, rewards, gear, profile)\n                           and what happens if it breaks",
+    "  npm run help -- laws     the five engine laws in plain words",
     "  npm run help -- feel     what the bots do        npm run help -- reach   what reach looks for",
     "  npm run help -- open     the known problems      npm run help -- add     how to write your own check",
     "Bots and checks can't tell if the game is FUN. They catch broken rules; you and your friends judge fun.",
@@ -71,10 +75,27 @@ const AREA_PAGE = (p, checks) => {
   const fns = [...p.fns, ...(p.extra ?? []).flatMap((x) => x.fns)];
   return [
     `AREA ${p.id}: ${p.name} - ${p.tagline}`, `  ${p.job}`, `  Game code it covers: ${fns.join(", ")}`, "",
-    ...mine.flatMap((c) => [`  - ${c.name}`, c.ifBroken ? `      If this breaks: ${c.ifBroken}` : ""].filter(Boolean)),
+    ...mine.flatMap((c) => [`  - ${c.name}${c.law ? `  (law ${c.law})` : ""}`, c.ifBroken ? `      If this breaks: ${c.ifBroken}` : ""].filter(Boolean)),
     "", `Run just this area:  npm run test:${p.id}`,
   ].join("\n");
 };
+
+const wrap = (text, width = 92, indent = "      ") => {
+  const lines = []; let cur = "";
+  for (const w of text.split(" ")) { if ((cur + " " + w).length > width && cur) { lines.push(indent + cur); cur = w; } else cur = cur ? cur + " " + w : w; }
+  return [...lines, indent + cur];
+};
+const LAWS_PAGE = (checks) => [
+  "THE FIVE ENGINE LAWS  (npm run laws shows which area keeps which law)",
+  "  The engine is the part of the game that decides everything. These are five promises it should always keep.",
+  "",
+  ...LAWS.flatMap((l) => {
+    const n = checks.filter((c) => c.law === l.id).length;
+    return [`  ${l.id}. ${l.name}`, ...wrap(l.plain), `      ${l.kind === "run" ? `Measured by ${n} checks that really run the game.` : "Measured by a scan that reads the code (hints, not proof): look at the ~n numbers."}`, ""];
+  }),
+  "  Grid symbols: ok = every check passes, FAIL = broken promise, open = a known problem, ? = nothing measures it yet,",
+  "  ~n = the scan saw n things worth a look (they might be fine).",
+].join("\n");
 
 const TOPICS = {
   feel: [
@@ -115,6 +136,7 @@ export function printHelp(topic, extra = []) {
     return console.log(["KNOWN PROBLEMS  (npm run open) - not failures; each is OPEN until the game is fixed, then says NOW-PASSES", "",
       ...o.flatMap((c) => [`  - ${c.name}`, `      ${c.open ?? ""}`.trimEnd()]), "", "These are for you and Dad to decide on, one at a time."].join("\n"));
   }
+  if (t === "laws") return console.log(LAWS_PAGE(checks));
   if (TOPICS[t]) return console.log(TOPICS[t].join("\n"));
-  console.log(`I don't know the help topic "${t}". Try: npm run help   or   npm run help -- gear   (world, controls, combat, rewards, gear, profile, feel, reach, open, add)`);
+  console.log(`I don't know the help topic "${t}". Try: npm run help   or   npm run help -- gear   (world, controls, combat, rewards, gear, profile, laws, feel, reach, open, add)`);
 }

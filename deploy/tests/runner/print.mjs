@@ -2,7 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { AREAS, areaName } from "../map/areas.mjs";
-import { colorize } from "./color.mjs";
+import { LAWS } from "../map/laws.mjs";
+import { colorize, colorCell } from "./color.mjs";
 
 const NOT_COVERED = "NOT covered: screen wiring (buttons, menus, saving from the screen) - the Bug Lab checks that; sound, art, real-computer speed.";
 const WORD = { ok: "ok", fail: "FAIL", open: "OPEN", "now-passes": "NOW-PASSES", broken: "BROKEN", "not-in-version": "n/a", skipped: "skipped" };
@@ -76,6 +77,45 @@ function feelLines(f) {
   return [f.title, ...f.rows.map((row) => "  " + row.join("   ")), ...(f.notes ?? []).map((n) => "  " + n)];
 }
 
+
+// ---- ENGINE LAWS grid: rows = areas, columns = laws 1..5. Laws 1-3 come from checks (law: N); laws 4-5 from out/shape.json (the static scan; hints, not proof).
+function readShape(outDir) {
+  try { return JSON.parse(fs.readFileSync(path.join(outDir, "shape.json"), "utf8")); } catch { return null; }
+}
+function lawCell(rows, shape, areaId, law) {
+  if (law.kind === "scan") {
+    const sig = shape?.areas?.[areaId]?.[`law${law.id}`]?.signals;
+    if (typeof sig !== "number" || !Number.isFinite(sig)) return "?";
+    return sig > 0 ? `~${sig}` : "ok";
+  }
+  const mine = rows.filter((r) => r.area === areaId && Number(r.law) === law.id && r.group !== "feel");
+  if (!mine.length) return "?";
+  if (mine.some((r) => r.result === "broken")) return "BROKEN";
+  if (mine.some((r) => r.result === "fail")) return "FAIL";
+  if (mine.some((r) => r.result === "open")) return "open";
+  if (mine.every((r) => r.result === "not-in-version")) return "n/a";
+  return "ok";
+}
+export function lawsGrid(rows, outDir, withNotes) {
+  const shape = readShape(outDir);
+  const W = 12;
+  const out = ["ENGINE LAWS  (five promises the engine keeps; npm run help -- laws explains them)"];
+  out.push("  " + "".padEnd(10) + LAWS.map((l) => `${l.id}:${l.short}`.padEnd(W)).join(""));
+  for (const p of AREAS) {
+    out.push("  " + p.name.padEnd(10) + LAWS.map((l) => { const c = lawCell(rows, shape, p.id, l); return colorCell(c, c.padEnd(W)); }).join("").trimEnd());
+  }
+  out.push(`  ok = every check passes   FAIL = a check fails   open = known problem   ? = no check or no data   ~n = n hints from the scan, not proof${shape ? "" : "   (laws 4-5: no out/shape.json yet)"}`);
+  if (withNotes && shape) {
+    for (const p of AREAS) for (const l of LAWS.filter((x) => x.kind === "scan")) {
+      const d = shape?.areas?.[p.id]?.[`law${l.id}`];
+      if (d?.signals > 0) out.push(`  ~ ${p.name} law ${l.id}: ${(d.notes ?? []).slice(0, 3).join("; ")}`);
+    }
+    const g = shape.global;
+    if (g && typeof g === "object") out.push(`  whole game: Math.random calls ${g.mathRandomCalls ?? "?"}, Date.now calls ${g.dateNowCalls ?? "?"}, top-level let ${g.topLevelLet ?? "?"}`);
+  }
+  return out;
+}
+
 /** Print the four-group report. Returns the exit code. */
 export function printReport({ data, outDir, srcDir, quiet, title, cmd }) {
   const s = summarize(data.rows);
@@ -92,6 +132,7 @@ export function printReport({ data, outDir, srcDir, quiet, title, cmd }) {
     }
   }
   for (const r of s.rulesFail) out.push(...lines2(r));
+  if (cmd === "all" || cmd === "laws") out.push(...lawsGrid(data.rows, outDir, cmd === "laws"));
   if (s.reach.length) {
     const bad = s.reach.filter((r) => r.result !== "ok");
     out.push(`REACHABILITY ${s.reach.length - bad.length}/${s.reach.length} ok`);

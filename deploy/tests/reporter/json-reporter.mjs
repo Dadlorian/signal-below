@@ -23,7 +23,7 @@ export default class GauntletReporter {
         // a test that failed in Vitest can never count as ok
         if (state === "failed" && (result === "ok" || result === "now-passes")) result = "broken";
         if (state === "failed" && !meta.error) meta.error = firstLine(t.result().errors?.[0]);
-        rows.push({ name: t.name, file, area: meta.area ?? null, group: meta.group ?? "rules", result, ifBroken: meta.ifBroken ?? "", error: meta.error, openNote: meta.openNote, missing: meta.missing, feel: meta.feel, ms: Math.round(t.diagnostic?.()?.duration ?? 0) });
+        rows.push({ name: t.name, file, area: meta.area ?? null, group: meta.group ?? "rules", law: meta.law ?? null, result, ifBroken: meta.ifBroken ?? "", error: meta.error, openNote: meta.openNote, missing: meta.missing, feel: meta.feel, ms: Math.round(t.diagnostic?.()?.duration ?? 0) });
       }
     }
     for (const e of unhandledErrors ?? []) rows.push({ name: "(error outside any check)", file: "", area: null, group: "rules", result: "broken", ifBroken: "Something crashed while the checks ran.", error: firstLine(e) });

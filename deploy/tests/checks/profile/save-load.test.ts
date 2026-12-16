@@ -115,6 +115,7 @@ check({
 check({
   name: "Your gold is never below zero after loading",
   area: "profile",
+  law: 1,
   ifBroken: "A damaged or edited save could give you negative gold or silly levels.",
   needs: NEEDS,
   run: ({ S, problems }) => {

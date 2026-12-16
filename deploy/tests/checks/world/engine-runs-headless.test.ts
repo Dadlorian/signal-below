@@ -19,6 +19,7 @@ check({
 check({
   name: "Idle frames keep every number a real number",
   area: "world",
+  law: 1,
   ifBroken: "A number turns into NaN or Infinity and the hero or enemies can vanish or freeze.",
   run: ({ E, S, useSeed, problems }) => {
     useSeed(777);

@@ -11,6 +11,16 @@ export function colorOn() {
 }
 const paint = (fmt, s) => (colorOn() ? styleText(fmt, s, { validateStream: false }) : s);
 
+/** Colors one cell of the engine-laws grid (already padded). */
+export function colorCell(sym, padded) {
+  if (!colorOn()) return padded;
+  if (sym === "ok") return paint("green", padded);
+  if (sym === "FAIL") return paint(["bold", "red"], padded);
+  if (sym === "BROKEN") return paint(["bold", "magenta"], padded);
+  if (sym === "open" || sym.startsWith("~")) return paint("yellow", padded);
+  return paint("dim", padded);
+}
+
 /** Colors one report line by what it starts with. Plain text stays readable without color. */
 export function colorLine(line) {
   if (!colorOn()) return line;
@@ -23,6 +33,7 @@ export function colorLine(line) {
   if (t.startsWith("OPEN")) return lead + paint("yellow", t);
   if (/^\[\d\]|^\[[a-z]+\]/.test(t)) return lead + t.replace(/(\d+ ok)/, (m) => paint("green", m)).replace(/(\d+ FAIL)/, (m) => paint(["bold", "red"], m)).replace(/(\d+ n\/a)/, (m) => paint("dim", m));
   if (t.startsWith("RULES")) return paint("bold", line).replace(/(\d+ ok)/, "$1").replace(/ 0 FAIL/, " 0 FAIL");
+  if (t.startsWith("ENGINE LAWS")) return paint("bold", line);
   if (t.startsWith("STILL OPEN")) return paint(["bold", "yellow"], line);
   if (t.startsWith("BROKEN CHECKS")) return /BROKEN CHECKS 0/.test(t) ? paint("bold", line) : paint(["bold", "magenta"], line);
   if (t.startsWith("REACHABILITY") || t.startsWith("GAME FEEL")) return paint("bold", line);

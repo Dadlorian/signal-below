@@ -6,6 +6,7 @@ import { game, type Game } from "./game";
 export const AREA_IDS = ["world", "controls", "combat", "rewards", "gear", "profile"] as const;
 export type Area = (typeof AREA_IDS)[number];
 export type Result = "ok" | "fail" | "open" | "now-passes" | "broken" | "not-in-version";
+export type Law = 1 | 2 | 3 | 4 | 5;       // the five engine laws (names live only in map/laws.mjs)
 export type { Game };
 
 export interface Check {
@@ -14,6 +15,7 @@ export interface Check {
   ifBroken: string;                       // one plain line: what goes wrong for a player if this rule breaks
   group?: "rules" | "reach" | "open" | "shelf"; // default "rules"
   open?: string;                          // known problem: must fail its own expect() -> "open"; if it passes -> "now-passes"
+  law?: Law;                              // which engine law this check measures (1 state valid, 2 no editing inputs, 3 repeatable)
   needs?: string[];                       // exports the game version must have; missing -> "not-in-version", not a crash
   run: (g: Game) => void | Promise<void>;
 }
@@ -21,7 +23,7 @@ export interface Check {
 export function check(c: Check): void {
   test(c.name, async (ctx) => {
     const m = ctx.task.meta as any;
-    Object.assign(m, { area: c.area, group: c.group ?? "rules", ifBroken: c.ifBroken, openNote: c.open });
+    Object.assign(m, { area: c.area, group: c.group ?? "rules", ifBroken: c.ifBroken, openNote: c.open, law: c.law });
     const miss = (c.needs ?? []).filter((n) => !game.has(n));
     if (miss.length) { m.result = "not-in-version"; m.missing = miss; return; }
     try {

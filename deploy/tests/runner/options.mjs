@@ -7,7 +7,7 @@ import { AREA_IDS } from "../map/areas.mjs";
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
 export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
-export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "help"];
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "help"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test                 rules checks (all 6 areas)
@@ -16,8 +16,9 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test --src <folder>  on any copy of the game's src folder (what-if lab)
   node gauntlet.mjs open | reach | feel  known problems | does everything show up | game feel
   node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
-  node gauntlet.mjs all                  test + reach + feel
-  node gauntlet.mjs help [area|feel|reach|open|add]   what everything does, in plain words
+  node gauntlet.mjs laws                 the five engine laws: which areas keep them (grid)
+  node gauntlet.mjs all                  test + reach + feel (+ the laws grid)
+  node gauntlet.mjs help [area|laws|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
 Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
 

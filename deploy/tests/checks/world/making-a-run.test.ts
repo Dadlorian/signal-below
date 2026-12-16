@@ -61,6 +61,7 @@ check({
 check({
   name: "A fresh floor has nothing broken in it",
   area: "world",
+  law: 1,
   ifBroken: "A new floor starts with a bad number (health, gold, enemies) and may glitch right away.",
   run: ({ E, drive, problems, useSeed }) => {
     const profile = drive.profileWithFloors(100);

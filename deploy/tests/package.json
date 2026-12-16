@@ -22,6 +22,7 @@
     "compare": "node gauntlet.mjs compare",
     "open": "node gauntlet.mjs open",
     "help": "node gauntlet.mjs help",
+    "laws": "node gauntlet.mjs laws",
     "selftest": "node gauntlet.mjs selftest"
   }
 }

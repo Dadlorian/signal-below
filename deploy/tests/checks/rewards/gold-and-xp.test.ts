@@ -90,6 +90,7 @@ check({
 check({
   name: "Gold never goes below zero, whatever you spend",
   area: "rewards",
+  law: 1,
   ifBroken: "Your gold could turn negative after buying upgrades.",
   needs: ["upgradeEquippedSlotBulkWithGold"],
   run: ({ E, S, problems }) => {

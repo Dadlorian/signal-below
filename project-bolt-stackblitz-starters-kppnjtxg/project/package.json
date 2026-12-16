@@ -16,6 +16,7 @@
   "test:rewards": "node ../../deploy/tests/gauntlet.mjs test --area rewards",
   "test:gear": "node ../../deploy/tests/gauntlet.mjs test --area gear",
   "test:profile": "node ../../deploy/tests/gauntlet.mjs test --area profile",
+  "laws": "node ../../deploy/tests/gauntlet.mjs laws",
   "feel": "node ../../deploy/tests/gauntlet.mjs feel",
   "reach": "node ../../deploy/tests/gauntlet.mjs reach",
   "compare": "node ../../deploy/tests/gauntlet.mjs compare",

@@ -11,6 +11,7 @@ import fs from "node:fs";
 import { printHelp } from "./runner/help.mjs";
 import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
+import { scanShape } from "./shape/scan.mjs";
 
 const o = parseOptions(process.argv.slice(2));
 setNoColor(o.noColor);
@@ -26,6 +27,7 @@ const INCLUDE = {
   feel: ["bots/**/*.test.ts"],
   selftest: ["selftest/**/*.test.ts"],
 };
+INCLUDE.laws = INCLUDE.test; // the laws are checks inside every area (law: N), so all rules run and the report shows the laws grid
 INCLUDE.all = [...INCLUDE.test, ...INCLUDE.reach, ...INCLUDE.feel];
 // Does this include glob match at least one test file? (looks only at the folder part before "/**")
 function globHasTests(g) {
@@ -75,6 +77,8 @@ if (source.error) { console.error(`Gauntlet: ${source.error}`); process.exit(2);
 const label = source.label;
 const r = execute(source, o.cmd === "all" ? only : only, label);
 if (r.fatal) process.exit(r.fatal);
+// Laws 4 and 5 come from a plain-text scan of the game source (it reads the files, it never runs them).
+try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, "shape.json"), JSON.stringify(scanShape(source.src))); } catch { /* no scan: the grid shows ? */ }
 const code = printReport({ data: r.data, outDir, srcDir: source.src, quiet: o.quiet, title: `${o.cmd} on ${source.pretty}`, cmd: o.cmd });
 if (o.area && (o.cmd === "test")) {
   const others = AREA_IDS.filter((a) => a !== o.area).join(", ");
