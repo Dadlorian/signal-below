@@ -134,16 +134,20 @@ check({
   group: "open",
   ifBroken: "The swarm keeps growing, so the fight turns into dodging bombs instead of fighting the boss.",
   open: "Dummy's Revenge (vanguard-70) sends 3 Demo-Drones every 2 s with no limit: up to 9 alive at once. The floor-30 boss caps its flyers at 4 and the floor-80 boss caps burrowers at 6, but this one has no cap (E:1962-1969). Each blast is about 207 (62 guarding).",
-  run: ({ E, drive }) => {
-    let run: any = E.createDeepSignalRun({ ...drive.profileWithFloors(100), level: 70, stats: { healthPoints: 999, damagePoints: 0, agilityPoints: 0 } }, 70, "playing");
-    for (let i = 0; i < 400 && run.status !== "playing"; i++) run = drive.frame(run, {}, 16);
-    must(run.status === "playing", "the floor-70 fight did not start");
+  run: ({ E, drive, useSeed }) => {
+    // Some floor layouts shield the hero (bombs go off on the way), so look at several layouts and take the worst one.
     let most = 0;
-    for (let i = 0; i < 60 * 40; i++) {
-      run = drive.frame(run, {}, 16);
-      most = Math.max(most, run.enemies.filter((e: any) => e.kind === "demodrone").length);
+    for (const seed of [2, 3, 4, 5, 6]) {
+      useSeed(seed);
+      let run: any = E.createDeepSignalRun({ ...drive.profileWithFloors(100), level: 70, stats: { healthPoints: 999, damagePoints: 0, agilityPoints: 0 } }, 70, "playing");
+      for (let i = 0; i < 400 && run.status !== "playing"; i++) run = drive.frame(run, {}, 16);
+      must(run.status === "playing", "the floor-70 fight did not start");
+      for (let i = 0; i < 60 * 30; i++) {
+        run = drive.frame(run, {}, 16);
+        most = Math.max(most, run.enemies.filter((e: any) => e.kind === "demodrone").length);
+      }
     }
-    must(most > 0, "no Demo-Drones appeared in 40 s (the boss may not have started)");
+    must(most > 0, "no Demo-Drones appeared (the boss may not have started)");
     expect(most).toBeLessThanOrEqual(6);
   },
 });
