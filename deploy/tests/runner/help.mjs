@@ -91,10 +91,10 @@ const LAWS_PAGE = (checks) => [
   "",
   ...LAWS.flatMap((l) => {
     const n = checks.filter((c) => c.law === l.id).length;
-    return [`  ${l.id}. ${l.name}`, ...wrap(l.plain), `      ${l.kind === "run" ? `Measured by ${n} checks that really run the game.` : "Measured by a scan that reads the code (hints, not proof): look at the ~n numbers."}`, ""];
+    return [`  ${l.id}. ${l.name}`, ...wrap(l.plain), `      ${l.kind === "run" ? `Measured by ${n} checks that really run the game.` : "Measured by a scan that reads the code (hints, not proof): look at the \"N hints\" numbers (npm run laws -- <area> lists them)."}`, ""];
   }),
   "  Grid symbols: ok = every check passes, FAIL = broken promise, open = a known problem, ? = nothing measures it yet,",
-  "  ~n = the scan saw n things worth a look (they might be fine).",
+  "  N hints = the scan saw N things worth a look (they might be fine; they are NOT failures).",
 ].join("\n");
 
 const TOPICS = {

@@ -52,7 +52,7 @@ export function parseOptions(argv) {
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
     else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
-    else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help") o.error = `extra words: ${o.positional.join(" ")}`;
+    else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";
   }
   o.alwaysContained = local.alwaysContained === true;

@@ -86,7 +86,7 @@ function lawCell(rows, shape, areaId, law) {
   if (law.kind === "scan") {
     const sig = shape?.areas?.[areaId]?.[`law${law.id}`]?.signals;
     if (typeof sig !== "number" || !Number.isFinite(sig)) return "?";
-    return sig > 0 ? `~${sig}` : "ok";
+    return sig > 0 ? `${sig} hint${sig === 1 ? "" : "s"}` : "clear";
   }
   const mine = rows.filter((r) => r.area === areaId && Number(r.law) === law.id && r.group !== "feel");
   if (!mine.length) return "?";
@@ -104,35 +104,56 @@ export function lawsGrid(rows, outDir, withNotes) {
   for (const p of AREAS) {
     out.push("  " + p.name.padEnd(10) + LAWS.map((l) => { const c = lawCell(rows, shape, p.id, l); return colorCell(c, c.padEnd(W)); }).join("").trimEnd());
   }
-  out.push(`  ok = every check passes   FAIL = a check fails   open = known problem   ? = no check or no data   ~n = n hints from the scan, not proof${shape ? "" : "   (laws 4-5: no out/shape.json yet)"}`);
-  if (withNotes && shape) {
-    for (const p of AREAS) for (const l of LAWS.filter((x) => x.kind === "scan")) {
-      const d = shape?.areas?.[p.id]?.[`law${l.id}`];
-      if (d?.signals > 0) out.push(`  ~ ${p.name} law ${l.id}: ${(d.notes ?? []).slice(0, 3).join("; ")}`);
-    }
-    const g = shape.global;
-    if (g && typeof g === "object") out.push(`  whole game: Math.random calls ${g.mathRandomCalls ?? "?"}, Date.now calls ${g.dateNowCalls ?? "?"}, top-level let ${g.topLevelLet ?? "?"}`);
+  out.push("  green = fine   yellow = NOT a failure: 'open' is a known problem, 'N hints' are places the scan thinks the law may be bent   red = a check fails");
+  out.push(`  ${shape ? "See the hints:  npm run laws -- <area>   (world, controls, combat, rewards, gear or profile)" : "(laws 4-5 need the scan: no out/shape.json yet)"}`);
+  return out;
+}
+
+/** `laws <area>`: every open problem and every scan hint for one area, with where it is in the code. */
+export function lawsDetail(rows, outDir, areaId) {
+  const a = AREAS.find((x) => x.id === areaId);
+  const shape = readShape(outDir);
+  const out = [`${a.name}  -  ${a.job}`, ""];
+  for (const l of LAWS) {
+    const cell = lawCell(rows, shape, a.id, l);
+    out.push(`  law ${l.id} ${l.short}: ${cell}`);
+    if (l.kind === "scan") {
+      const d = shape?.areas?.[a.id]?.[`law${l.id}`];
+      for (const n of d?.notes ?? []) out.push(`      ${n}`);
+      if (d?.signals > (d?.notes?.length ?? 0)) out.push(`      ... and ${d.signals - d.notes.length} more (run: node shape/scan.mjs)`);
+    } else for (const r of rows.filter((x) => x.area === a.id && Number(x.law) === l.id && (x.result === "open" || x.result === "fail"))) out.push(`      ${r.result.toUpperCase()}: ${r.name}${r.openNote ? " - " + r.openNote : ""}`);
   }
+  out.push("", "  Hints are not failures: they point at code worth a look (a copy of the same maths, or a rule written inside a button).");
   return out;
 }
 
 /** Print the four-group report. Returns the exit code. */
-export function printReport({ data, outDir, srcDir, quiet, title, cmd }) {
+export function printReport({ data, outDir, srcDir, quiet, title, cmd, lawsArea }) {
   const s = summarize(data.rows);
   const out = [];
   const headline = `The Gauntlet - ${title}`;
-  const rulesWord = `RULES ${s.rulesOk} ok, ${s.rulesFail.length} FAIL${s.rulesNA ? `, ${s.rulesNA} not in this version` : ""}`;
+  if (cmd === "laws" && lawsArea) {
+    console.log(colorize([headline, "", ...lawsDetail(data.rows, outDir, lawsArea)].join("\n")));
+    return s.rulesFail.length || s.broken.length ? 1 : 0;
+  }
   const firstBad = cmd === "selftest" ? 0 : s.rulesFail[0]?.area;
+  const openBy = (id) => data.rows.filter((r) => r.area === id && r.result === "open").length;
+  const num = (n) => String(n).padStart(6);
   out.push(headline);
-  out.push(`${rulesWord}${firstBad ? `   (see out/ENGINE-MAP.txt area ${firstBad})` : ""}`);
+  out.push("");
+  out.push("RULES (does the game keep its promises?)".padEnd(36) + "PASS".padStart(6) + "FAIL".padStart(6) + "OPEN".padStart(6));
   if (!quiet) {
     for (const p of AREAS) {
       const mine = s.rules.filter((r) => r.area === p.id);
-      if (mine.length) out.push(`  [${p.id}] ${p.name}: ${mine.filter((r) => r.result === "ok").length} ok${mine.some((r) => r.result === "fail") ? `, ${mine.filter((r) => r.result === "fail").length} FAIL` : ""}${mine.some((r) => r.result === "not-in-version") ? `, ${mine.filter((r) => r.result === "not-in-version").length} n/a` : ""}`);
+      if (mine.length || openBy(p.id)) out.push("  " + p.name.padEnd(34) + num(mine.filter((r) => r.result === "ok").length) + num(mine.filter((r) => r.result === "fail").length) + num(openBy(p.id)));
     }
   }
+  out.push("  " + "TOTAL".padEnd(34) + num(s.rulesOk) + num(s.rulesFail.length) + num(s.open.length));
+  if (s.rulesNA) out.push(`  (${s.rulesNA} more are n/a: this game version does not have them yet)`);
+  if (firstBad) out.push(`  A rule is broken: see out/ENGINE-MAP.txt, area ${firstBad}`);
   for (const r of s.rulesFail) out.push(...lines2(r));
-  if (cmd === "all" || cmd === "laws") out.push(...lawsGrid(data.rows, outDir, cmd === "laws"));
+  if (cmd === "laws" && lawsArea) out.push("", ...lawsDetail(data.rows, outDir, lawsArea));
+  else if (cmd === "all" || cmd === "laws") out.push(...lawsGrid(data.rows, outDir, false));
   if (s.reach.length) {
     const bad = s.reach.filter((r) => r.result !== "ok");
     out.push(`REACHABILITY ${s.reach.length - bad.length}/${s.reach.length} ok`);

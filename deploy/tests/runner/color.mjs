@@ -14,10 +14,10 @@ const paint = (fmt, s) => (colorOn() ? styleText(fmt, s, { validateStream: false
 /** Colors one cell of the engine-laws grid (already padded). */
 export function colorCell(sym, padded) {
   if (!colorOn()) return padded;
-  if (sym === "ok") return paint("green", padded);
+  if (sym === "ok" || sym === "clear") return paint("green", padded);
   if (sym === "FAIL") return paint(["bold", "red"], padded);
   if (sym === "BROKEN") return paint(["bold", "magenta"], padded);
-  if (sym === "open" || sym.startsWith("~")) return paint("yellow", padded);
+  if (sym === "open" || /hints?$/.test(sym)) return paint("yellow", padded);
   return paint("dim", padded);
 }
 
@@ -32,6 +32,8 @@ export function colorLine(line) {
   if (t.startsWith("NOW-PASSES")) return lead + paint(["bold", "green"], t);
   if (t.startsWith("OPEN")) return lead + paint("yellow", t);
   if (/^\[\d\]|^\[[a-z]+\]/.test(t)) return lead + t.replace(/(\d+ ok)/, (m) => paint("green", m)).replace(/(\d+ FAIL)/, (m) => paint(["bold", "red"], m)).replace(/(\d+ n\/a)/, (m) => paint("dim", m));
+  const tr = /^(\s+)([A-Z][A-Z ]*?)(\s{2,})(\d+)(\s+)(\d+)(\s+)(\d+)$/.exec(line);
+  if (tr) { const [, a, name, g1, pass, g2, fail, g3, open] = tr; return a + paint(name === "TOTAL" ? "bold" : "reset", name) + g1 + paint("green", pass) + g2 + (Number(fail) ? paint(["bold", "red"], fail) : paint("dim", fail)) + g3 + (Number(open) ? paint("yellow", open) : paint("dim", open)); }
   if (t.startsWith("RULES")) return paint("bold", line).replace(/(\d+ ok)/, "$1").replace(/ 0 FAIL/, " 0 FAIL");
   if (t.startsWith("ENGINE LAWS")) return paint("bold", line);
   if (t.startsWith("STILL OPEN")) return paint(["bold", "yellow"], line);

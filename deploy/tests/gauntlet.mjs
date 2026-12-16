@@ -78,8 +78,10 @@ const label = source.label;
 const r = execute(source, o.cmd === "all" ? only : only, label);
 if (r.fatal) process.exit(r.fatal);
 // Laws 4 and 5 come from a plain-text scan of the game source (it reads the files, it never runs them).
-try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, "shape.json"), JSON.stringify(scanShape(source.src))); } catch { /* no scan: the grid shows ? */ }
-const code = printReport({ data: r.data, outDir, srcDir: source.src, quiet: o.quiet, title: `${o.cmd} on ${source.pretty}`, cmd: o.cmd });
+try { process.env.SHAPE_NOTES = process.env.SHAPE_NOTES || "40"; fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, "shape.json"), JSON.stringify(scanShape(source.src))); } catch { /* no scan: the grid shows ? */ }
+const lawsArea = o.cmd === "laws" ? o.positional[0] : null;
+if (lawsArea && !AREA_IDS.includes(lawsArea)) { console.error(`Gauntlet: "${lawsArea}" is not an area. Use one of: ${AREA_IDS.join(", ")}`); process.exit(2); }
+const code = printReport({ data: r.data, outDir, srcDir: source.src, quiet: o.quiet, title: `${o.cmd} on ${source.pretty}`, cmd: o.cmd, lawsArea });
 if (o.area && (o.cmd === "test")) {
   const others = AREA_IDS.filter((a) => a !== o.area).join(", ");
   console.log(`Only the checks/${o.area}/ folder ran. NOT run: the other areas (${others}), the shelf (old bug fixes, checks/shelf) and the open list (known problems, checks/open), even if some of those belong to ${o.area}.`);
