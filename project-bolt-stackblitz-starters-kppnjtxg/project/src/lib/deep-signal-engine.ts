@@ -17,9 +17,8 @@ import {
   type WeaponArchetype,
 } from "./deep-signal-store";
 import { getSkinTheme } from "./Pixel-skins";
-import { tryOpenChest } from "./chest-loot";
 import { settleRun } from "./settle";
-import { MIMIC_CHANCE, MIMIC_LOOT_RARITY, wakeMimic, dropMimicLoot } from "./mimic";
+import { MIMIC_CHANCE, MIMIC_LOOT_RARITY, dropMimicLoot } from "./mimic";
 import { runMobAbility } from "./mob-abilities";
 import { runEarlyBossAbility } from "./boss-abilities-early";
 import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
@@ -33,6 +32,7 @@ import { clamp } from "./rules/numbers";
 import { openFrame, tickClock } from "./rules/systems/frame";
 import { aimPlayer, dodge, guard, movePlayer, readAttackButton, tickPlayerTimers } from "./rules/systems/player";
 import { burrowerAmbush, tickEnemyTimers } from "./rules/systems/enemy-clock";
+import { openChest } from "./rules/systems/chest";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1604,6 +1604,9 @@ const ENGINE_TOOLS = {
   normalized,
   moveCharacter,
   spawnHitSparks,
+  spawnLootBounce,
+  makeGear,
+  makeEnemyEntity,
 };
 export type EngineTools = typeof ENGINE_TOOLS;
 
@@ -1623,12 +1626,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   readAttackButton(state, input, deltaMs, f);
   tickEnemyTimers(state, input, deltaMs, f);
   burrowerAmbush(state, input, deltaMs, f);
-  const mimicWake = wakeMimic(f.rareChest, player, floor, f.enemies, makeEnemyEntity, () => nextEntityId++);
-  f.rareChest = mimicWake.chest;
-  f.enemies = mimicWake.enemies;
-  if (mimicWake.woke) combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 30, text: msg("popup.mimic_wakes", "IT'S A MIMIC!"), color: "#ff5f6d", lifeMs: 900 });
-  f.rareChest = tryOpenChest(f.rareChest, player, input.interact && !state.interactWasDown, floor, pickups, makeGear, spawnLootBounce);
-
+  openChest(state, input, deltaMs, f);
   if (f.triggerSwing && player.attackCooldownMs <= 0) {
     const swing = getWeaponSwingSpec(state.equippedGear.weapon?.weaponType);
     player.attackMs = f.isChargedSwing ? 210 : 155;
