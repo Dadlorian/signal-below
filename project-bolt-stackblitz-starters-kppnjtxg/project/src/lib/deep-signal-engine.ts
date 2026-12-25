@@ -17,7 +17,8 @@ import {
   type WeaponArchetype,
 } from "./deep-signal-store";
 import { getSkinTheme } from "./Pixel-skins";
-import { tryOpenChest, keepSomeLoot } from "./chest-loot";
+import { tryOpenChest } from "./chest-loot";
+import { settleRun } from "./settle";
 import { MIMIC_CHANCE, MIMIC_LOOT_RARITY, wakeMimic, dropMimicLoot } from "./mimic";
 import { runMobAbility } from "./mob-abilities";
 import { runEarlyBossAbility } from "./boss-abilities-early";
@@ -2152,29 +2153,26 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   }
 
   if (player.health <= 0 && !isTraining) {
-    return {
+    // The frame just played goes to settleRun, which works out what a death keeps (src/lib/settle.ts).
+    const deathFrame: DeepSignalRun = {
       ...state,
-      status: "defeated",
-      profile: { ...profile, gold: profile.gold + Math.floor(carriedGold * BALANCE.banking.deathKeepShare), deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
+      profile,
       player,
       enemies,
       projectiles,
       combatPopups,
       particles,
       pickups: remainingPickups,
-      carriedGear: [],
-      carriedTapes: [],
-      carriedGold: 0,
-      carriedDiamonds: 0,
+      carriedGear,
+      carriedGold,
       kills,
       score,
       damageBlocked,
-      lostGearCount: carriedGear.length,
-      message: msg("run.suit_lost", "Suit integrity lost! Unbanked gear dropped in the shaft."),
       attackWasDown: input.attack,
       dodgeWasDown: input.dodge,
       interactWasDown: input.interact,
     };
+    return settleRun(deathFrame, "death", recordDiscoveredItem);
   }
 
   const roomCleared = enemies.length === 0;
@@ -2254,12 +2252,10 @@ export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
   const nextRoom = generateProceduralRoom(nextIndex);
   const nextPlayer = { ...state.player, x: 74, y: WORLD_HEIGHT / 2, vx: 0, vy: 0, dodgeMs: 0, attackMs: 0 };
   const isBoss = nextFloor % 10 === 0 && Boolean(nextRoom.bossSpec);
-  const kept = keepSomeLoot(state.pickups, state.profile, state.carriedGold, state.carriedDiamonds, state.carriedGear, recordDiscoveredItem);
+  // settleRun keeps a share of the floor loot; its message is the "drops left behind" note (or "").
+  const kept = settleRun(state, "descend", recordDiscoveredItem);
   return {
-    ...state,
-    carriedGold: kept.carriedGold,
-    carriedDiamonds: kept.carriedDiamonds,
-    carriedGear: kept.carriedGear,
+    ...kept,
     status: isBoss ? "boss-intro" : "playing",
     cutsceneTimerMs: isBoss ? 2200 : 0,
     roomIndex: nextIndex,
@@ -2271,7 +2267,7 @@ export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
     pickups: [],
     roomCleared: false,
     pendingBossLore: null,
-    message: kept.note + msg("floor.enter", "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name, { floor: String(nextFloor).padStart(2, "0"), sector: nextRoom.biome.name }),
+    message: kept.message + msg("floor.enter", "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name, { floor: String(nextFloor).padStart(2, "0"), sector: nextRoom.biome.name }),
   };
 }
 
@@ -2328,45 +2324,7 @@ export function buyDiamondShopOffer(state: DeepSignalRun, offerId: string): Deep
 }
 
 export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
-  const floor = state.roomIndex + 1;
-  let mergedBank = state.profile.bankedGear;
-  const leftBehind: GearItem[] = [];
-  for (const carried of state.carriedGear) {
-    if (vaultHasRoomFor(mergedBank, [carried])) mergedBank = stackGearList([...mergedBank, carried]);
-    else leftBehind.push(carried);
-  }
-  let discovered = [...state.profile.discoveredItems];
-  for (const item of state.carriedGear) {
-    if (!discovered.includes(item.baseKey)) discovered.push(item.baseKey);
-  }
-  const decodedTapes = Array.from(new Set([...state.profile.decodedTapes, ...state.carriedTapes]));
-  const updatedProfile: SurveyorProfile = {
-    ...state.profile,
-    gold: state.profile.gold + state.carriedGold,
-    diamonds: state.profile.diamonds + state.carriedDiamonds,
-    bankedGear: mergedBank,
-    equippedGear: { ...state.equippedGear },
-    discoveredItems: discovered,
-    decodedTapes,
-    deepestFloor: Math.max(state.profile.deepestFloor, floor),
-    totalExtractions: state.profile.totalExtractions + 1,
-    // XP from kills used to reach the saved profile only on a level-up, so extracting lost it.
-    level: state.player.level,
-    xp: state.player.xp,
-    xpToNext: state.player.xpToNext,
-  };
-  return {
-    ...state,
-    status: "escaped",
-    profile: updatedProfile,
-    carriedGear: leftBehind,
-    carriedTapes: [],
-    carriedGold: 0,
-    carriedDiamonds: 0,
-    message: leftBehind.length > 0
-      ? msg("descend.left_behind", "Extraction complete, but the vault is full: " + leftBehind.length + " item stack(s) stayed in your pack. Sell or fuse something first.", { n: leftBehind.length })
-      : msg("extract.complete", "Extraction complete! All loot & currencies banked."),
-  };
+  return settleRun(state, "extract", recordDiscoveredItem);
 }
 
 /**
@@ -2374,7 +2332,7 @@ export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
  * haul was lost. This banks a victory the same way EXTRACT does (same function, same rules). Any other status is unchanged.
  */
 export function bankVictory(state: DeepSignalRun): DeepSignalRun {
-  return state.status === "victory-ending" ? extractFromCave(state) : state;
+  return settleRun(state, "victory", recordDiscoveredItem);
 }
 
 export function allocateSurveyorStat(state: DeepSignalRun, stat: "healthPoints" | "damagePoints" | "agilityPoints"): DeepSignalRun {
