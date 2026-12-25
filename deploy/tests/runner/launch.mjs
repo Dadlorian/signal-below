@@ -38,6 +38,7 @@ export function runVitest(job) {
     ...(job.runs != null ? { GAUNTLET_RUNS: String(job.runs) } : {}),
     ...(job.floors != null ? { GAUNTLET_FLOORS: String(job.floors) } : {}),
     ...(job.seed != null ? { GAUNTLET_SEED: String(job.seed) } : {}),
+    ...(job.env ?? {}),
   };
   fs.mkdirSync(job.outDir, { recursive: true });
   if (!job.contained) {

@@ -20,6 +20,7 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs all                  test + reach + feel (+ the laws grid)
   node gauntlet.mjs golden record --ref main   save frame-by-frame fingerprints of scripted runs + a balance table
   node gauntlet.mjs golden check [--src DIR]   play them again and say where the first difference is
+  node gauntlet.mjs golden fuzz --seeds 500 [--ref main] [--src DIR]   random replays: main vs this code (or DIR), every frame compared
   node gauntlet.mjs balance              print the balance table in plain words (also saved to out/balance.txt)
   node gauntlet.mjs help [area|laws|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
@@ -30,7 +31,7 @@ function readLocal() {
 }
 
 export function parseOptions(argv) {
-  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null };
+  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, seeds: null, contained: false, quiet: false, help: false, error: null };
   const local = readLocal();
   const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) { o.error = `${flag} needs a whole number (got "${v}")`; return null; } return n; };
   const val = (i, flag) => { if (i + 1 >= argv.length) { o.error = `${flag} needs a value`; return ""; } return argv[i + 1]; };
@@ -44,6 +45,7 @@ export function parseOptions(argv) {
     else if (a === "--runs") o.runs = num(a, val(i++, a));
     else if (a === "--floors") o.floors = num(a, val(i++, a));
     else if (a === "--seed") o.seed = num(a, val(i++, a));
+    else if (a === "--seeds") o.seeds = num(a, val(i++, a));
     else if (a === "--ref") o.ref = val(i++, a);
     else if (a === "--src") o.src = val(i++, a);
     else if (a.startsWith("--")) o.error = `I don't know the flag ${a}`;
@@ -54,10 +56,10 @@ export function parseOptions(argv) {
     if (!o.cmd) o.cmd = "test";
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
     else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
-    else if (o.ref && o.src) o.error = "use --ref or --src, not both";
+    else if (o.ref && o.src && !(o.cmd === "golden" && o.positional[0] === "fuzz")) o.error = "use --ref or --src, not both";
     else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws" && o.cmd !== "golden") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";
-    else if (o.cmd === "golden" && (o.positional.length !== 1 || !["record", "check"].includes(o.positional[0]))) o.error = 'golden needs one word: "record" or "check"';
+    else if (o.cmd === "golden" && (o.positional.length !== 1 || !["record", "check", "fuzz"].includes(o.positional[0]))) o.error = 'golden needs one word: "record", "check" or "fuzz"';
   }
   o.alwaysContained = local.alwaysContained === true;
   if (o.alwaysContained) o.contained = true;

@@ -1,6 +1,7 @@
 // THE GAUNTLET: the only entry point. Plain Node (works on Windows 11 and Linux). No shell scripts.
 //   node gauntlet.mjs test [--area ID] [--ref X | --src DIR] [--contained] [--quiet]
 //   node gauntlet.mjs golden record|check [--ref X | --src DIR] [--contained]
+//   node gauntlet.mjs golden fuzz --seeds N [--ref main] [--src DIR] --contained   (random replays, main against this code)
 //   node gauntlet.mjs balance [--ref X | --src DIR] [--contained]
 //   node gauntlet.mjs help
 // Under npm, put the options after `--`:  npm run test -- --ref 6c0cc18
@@ -10,12 +11,14 @@ import { resolveSource, specFromWord } from "./runner/game-src.mjs";
 import { runVitest, hasTests } from "./runner/launch.mjs";
 import { printReport, printCompare, readResults, exitCodeFor } from "./runner/print.mjs";
 import fs from "node:fs";
+import os from "node:os";
 import { printHelp } from "./runner/help.mjs";
 import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
 import { scanShape } from "./shape/scan.mjs";
 import { writeBalance } from "./runner/balance.mjs";
 import { saveGolden, checkGolden } from "./runner/golden.mjs";
+import { runFuzz } from "./runner/fuzz.mjs";
 
 const o = parseOptions(process.argv.slice(2));
 setNoColor(o.noColor);
@@ -75,6 +78,15 @@ if (o.cmd === "compare") {
 // golden: record (save fingerprints from this code) or check (compare this code with the saved ones). Not part of "all".
 if (o.cmd === "golden") {
   const mode = o.positional[0];
+  if (mode === "fuzz") {
+    // random replays: A = --ref (default main, a read-only copy), B = --src folder or this code
+    const A = resolveSource({ kind: "ref", value: o.ref ?? "main" }); if (A.error) { console.error(`Gauntlet: ${A.error}`); process.exit(2); }
+    const B = resolveSource(o.src ? { kind: "dir", value: o.src } : { kind: "here" }); if (B.error) { console.error(`Gauntlet: ${B.error}`); process.exit(2); }
+    const n = o.seeds ?? 100;
+    const shards = Math.max(1, Math.min(8, Math.floor(os.cpus().length / 2)));
+    const { runs, floors, seed, contained, toolsDir } = job(A, [], "fuzz");
+    process.exit(await runFuzz({ seeds: n, A, B, base: { outDir, runs, floors, seed, contained, toolsDir }, shards }));
+  }
   const src = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
   if (src.error) { console.error(`Gauntlet: ${src.error}`); process.exit(2); }
   const newDir = path.join(outDir, "golden");
