@@ -5,10 +5,8 @@
 import type { DeepSignalRun, Enemy, PlayerInput } from "../../deep-signal-engine";
 import type { Frame } from "./frame";
 import { runMobAbility } from "../../mob-abilities";
-import { runEarlyBossAbility } from "../../boss-abilities-early";
-import { afterBossSwipe, canSpawnBurrower, noLootEnemy, thermalCoreShot } from "../../boss-abilities-late";
-import { swarmBossTurn } from "../../boss-abilities-swarm";
-import { makeIcicleStrikes } from "../../icicle-strike";
+import { afterBossSwipe } from "../../boss-abilities-late";
+import { bossTurn } from "./boss-turn";
 import { enemyHitDamage } from "../damage";
 import { clamp } from "../numbers";
 import { msg } from "../../../config";
@@ -25,9 +23,9 @@ export function enemyTurns(state: DeepSignalRun, _input: PlayerInput, deltaMs: n
 
 /** One enemy's turn (null when it is gone, like a drone that blew up). */
 function enemyTurn(state: DeepSignalRun, enemy: Enemy, deltaMs: number, f: Frame): Enemy | null {
-  const { player, seconds, floor, isTraining, particles, combatPopups, enemyPowerScale, newlySpawnedEnemies } = f;
-  const { normalized, spawnHitSparks, nextId, recordEnemyDeathTelemetry, collidesWithBlocker, makeEnemyEntity, moveCharacter, moveEnemyToPoint } = f.tools;
-  const { PLAYER_RADIUS, WORLD_WIDTH, WORLD_HEIGHT, JUST_GUARD_WINDOW_MS, BOSS_MELEE_REACH } = f.tools;
+  const { player, seconds, floor, isTraining, particles, combatPopups, enemyPowerScale } = f;
+  const { normalized, spawnHitSparks, nextId, recordEnemyDeathTelemetry, collidesWithBlocker, moveCharacter, moveEnemyToPoint } = f.tools;
+  const { PLAYER_RADIUS, JUST_GUARD_WINDOW_MS, BOSS_MELEE_REACH } = f.tools;
   if (enemy.burrowed) return enemy;
   if (enemy.kind === "dummy") {
     if (isTraining && f.tutorialStep === 4 && !f.dummyGone && enemy.abilityCooldownMs <= 0) {
@@ -60,64 +58,9 @@ function enemyTurn(state: DeepSignalRun, enemy: Enemy, deltaMs: number, f: Frame
 
   if (enemy.kind === "boss" && enemy.bossSpec) {
     const arch = enemy.bossSpec.archetype;
-    const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles: f.projectiles, combatPopups, nextId: () => nextId(), collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), room: state.currentRoom, onPlayerKilled: () => { f.profile = recordEnemyDeathTelemetry(f.profile, `boss-${floor}`); } });
-    if (earlyBoss) return earlyBoss;
-    if (arch === "vanguard-70") {
-      const nextSpawn = enemy.spawnTimerMs - deltaMs;
-      if (nextSpawn <= 0) {
-        for (let d = 0; d < 3; d++) {
-          newlySpawnedEnemies.push(makeEnemyEntity(floor, nextId(), "demodrone", clamp(enemy.x - 24, 60, WORLD_WIDTH - 60), clamp(enemy.y + (d - 1) * 42, 50, WORLD_HEIGHT - 50), d));
-        }
-        combatPopups.push({ id: nextId(), x: enemy.x, y: enemy.y - 34, text: msg("boss.riot.spawn_drones", "SPAWNED 3 DEMO-DRONES!"), color: "#ff6d00", lifeMs: 800 });
-        return { ...enemy, spawnTimerMs: 2000, facingX: toward.x, facingY: toward.y };
-      }
-      return { ...enemy, spawnTimerMs: nextSpawn, facingX: toward.x, facingY: toward.y };
-    }
-    if (arch === "smelter-80") {
-      const nextSpawn = enemy.spawnTimerMs - deltaMs;
-      if (nextSpawn <= 0 && !canSpawnBurrower(f.enemies, newlySpawnedEnemies, 2)) return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
-      if (nextSpawn <= 0) {
-        for (let b = 0; b < 2; b++) {
-          newlySpawnedEnemies.push(noLootEnemy(makeEnemyEntity(floor, nextId(), "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false)));
-        }
-        combatPopups.push({ id: nextId(), x: enemy.x, y: enemy.y - 34, text: msg("boss.minotaur.spawn_burrowers", "SPAWNED 2 BURROWERS!"), color: "#cfd8dc", lifeMs: 800 });
-        return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
-      }
-      enemy = { ...enemy, spawnTimerMs: nextSpawn };
-    }
-    if (arch === "armory-90") {
-      if (enemy.specialType === "aegis-charge") {
-        const nextX = enemy.x + enemy.chargeDirX * 420 * seconds;
-        const nextY = enemy.y + enemy.chargeDirY * 420 * seconds;
-        if (Math.hypot(player.x - nextX, player.y - nextY) <= PLAYER_RADIUS + 20 && player.invulnerableMs <= 0) {
-          const dmg = enemyHitDamage(enemy.damage, enemyPowerScale, player.guarding ? 0.3 : 1, 12);
-          player.health = Math.max(0, player.health - dmg);
-          player.invulnerableMs = 350;
-          if (player.health <= 0) f.profile = recordEnemyDeathTelemetry(f.profile, `boss-${floor}`);
-          combatPopups.push({ id: nextId(), x: player.x, y: player.y - 22, text: msg("boss.minotaur.hit", `M1-N0-74UR -${dmg}!`, { dmg }), color: "#ff26d4", lifeMs: 700 });
-        }
-        if (nextX <= 36 || nextX >= WORLD_WIDTH - 36 || nextY <= 46 || nextY >= WORLD_HEIGHT - 36) {
-          spawnHitSparks(particles, nextX, nextY, "#ff26d4", 18, 160);
-          combatPopups.push({ id: nextId(), x: nextX, y: nextY - 28, text: msg("boss.minotaur.wall_impact", "WALL IMPACT! STUNNED 2.0s!"), color: "#80d8ff", lifeMs: 950 });
-          return { ...enemy, x: clamp(nextX, 38, WORLD_WIDTH - 38), y: clamp(nextY, 48, WORLD_HEIGHT - 48), specialType: "none", stunMs: 2000, abilityCooldownMs: 2600 };
-        }
-        return { ...enemy, x: nextX, y: nextY };
-      }
-      if (enemy.abilityCooldownMs <= 0) {
-        combatPopups.push({ id: nextId(), x: enemy.x, y: enemy.y - 32, text: msg("boss.minotaur.protocol", "PROTOCOL M1-N0-74UR!"), color: "#ff26d4", lifeMs: 700 });
-        return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
-      }
-    }
-    const coreShot = thermalCoreShot(enemy, toward, enemyHitDamage(enemy.damage, enemyPowerScale, 0.9, 8), { projectiles: f.projectiles, popups: combatPopups, nextId: () => nextId() });
-    if (coreShot) return coreShot;
-    if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
-      // Icicles show a shadow first and only hurt when they land (see icicle-strike.ts).
-      f.projectiles.push(...makeIcicleStrikes(player, enemyHitDamage(enemy.damage, enemyPowerScale, 0.85, 8), () => nextId()));
-      combatPopups.push({ id: nextId(), x: enemy.x, y: enemy.y - 32, text: msg("boss.cryo.icicle_collapse", "ICICLE COLLAPSE!"), color: "#80deea", lifeMs: 750 });
-      return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
-    }
-    const swarmTurn = swarmBossTurn(enemy, { player, projectiles: f.projectiles, combatPopups, newlySpawnedEnemies, enemies: f.enemies, floor, deltaMs, enemyPowerScale, nextId: () => nextId(), makeEnemyEntity, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom) });
-    if (swarmTurn) return swarmTurn;
+    const boss = bossTurn(state, enemy, arch, dist, toward, deltaMs, f);
+    if (boss.done) return boss.enemy;
+    enemy = boss.enemy;
   }
 
   if (enemy.kind === "flyer") {
