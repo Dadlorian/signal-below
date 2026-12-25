@@ -1,0 +1,13 @@
+# KINDER-DEATHS: from the Field Test's "What to test next" card "Deaths that give nothing back"
+# (full run, 2026-12-25: for collector/good, 32% of 146 deaths gained nothing).
+# The card said: "Let a death keep a little more (some XP, or more of the gold) and run compare."
+# It could also make dying matter less (less tension), so look at close calls too.
+about: a death keeps 60% of the carried gold instead of 40% (banking.deathKeepShare 0.4 -> 0.6)
+
+expect:
+  - deaths with nothing gained: fewer
+  - runs in a row with no new floor: fewer
+  - close calls: same
+
+banking:
+  deathKeepShare: 0.6

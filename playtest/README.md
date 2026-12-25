@@ -12,7 +12,8 @@ This folder is yours. You add things by dropping one file in a folder:
 | `measures/` | a **measure**: one number worked out from what the bots did, and when it is a problem | `m4-level-ups.mjs` |
 | `areas/` | a **field trip**: one part of the game to test (where to start, who plays, when to stop) | `boss-50.ts` |
 | `_templates/` | copy-me files with a comment on every line (the `new` command copies them for you) | |
-| `reports/` | **your reports**: every run saves its report here, plus YOUR MEASURES (not saved in git) | |
+| `ideas/` | an **idea**: a few balance numbers to change, to pre-test before anyone codes it | `easier-floor-50.yaml` |
+| `reports/` | **your reports**: every run saves its report here, plus YOUR MEASURES (not saved in git); `index.html` lists them all | |
 
 Your game code is never changed by any of this.
 
@@ -32,6 +33,8 @@ node playtest/playtest.mjs list            what is in this folder, and any BROKE
 node playtest/playtest.mjs run boss-50     one field trip (add --quick for a short one)
 node playtest/playtest.mjs try careful     a short game with one player, then its diary (health + choice per floor)
 node playtest/playtest.mjs compare         main vs your files now: did your change move the numbers?
+node playtest/playtest.mjs idea easier-floor-50 --quick    pre-test a design idea: before vs after
+node playtest/playtest.mjs viewer          remake the page that lists every report
 node playtest/playtest.mjs help            all commands
 ```
 
@@ -46,6 +49,69 @@ The run prints `Picture report: <path>` at the end: open that file in your brows
 internet. `compare` makes one too (`compare-main-quick.html`): before and after side by side, with better/worse arrows.
 
 First time on your laptop: `npm run gauntlet:setup` in the game folder (installs the test tools once).
+
+## Test an idea before anyone codes it
+
+You have a design idea ("the floor 50 boss is too hard", "late levels take forever"). You can **pre-test** it:
+the bots play today's game and a copy with your idea in it, and you see before vs after side by side.
+Your real game files are never changed: the idea goes into a scratch copy under `deploy/tests/out/`.
+
+```
+node playtest/playtest.mjs new idea boss-50-weaker        make playtest/ideas/boss-50-weaker.yaml from the template
+node playtest/playtest.mjs idea boss-50-weaker --quick    before vs after, same seeds (about 15 seconds)
+node playtest/playtest.mjs idea boss-50-weaker            the same, full (about 1.5 minutes, surer)
+node playtest/playtest.mjs idea boss-50-weaker --area boss-50 --quick    on one field trip instead of the whole game
+```
+
+An idea file has only the numbers to change, with the **same section and names as the game's**
+`src/config/balance.yaml` (open that file to see all 94 numbers, each with a note), plus your guess:
+
+```yaml
+about: the floor 50 boss has 15% less health (6400 -> 5440)
+expect:
+  - floor 50 boss: fewer deaths
+  - flow on floors 41-50: more flow
+bossHealth:
+  50: 5440
+```
+
+A wrong name or a number outside its allowed range (the ranges are in `src/config/balance.ts`) gives a plain error
+that names the line, and **nothing runs**. `list` shows your ideas too, with BROKEN if one has a problem.
+
+The result is `playtest/reports/idea-<name>-<quick|full>.html`: better/worse arrows for every measure, the danger
+bars, danger strips, flow, progress and rhythm charts drawn before vs after on the same axes, and a
+**Did your guess come true?** box that checks each `expect:` line (or says it can't check that one automatically).
+It can check guesses about: deaths, flow, too hard, too easy (add a floor or floors like `floors 41-50`), close calls,
+level-ups, the wait for a level-up, how deep a good or new player gets, runs to beat the floor N boss, rewards and
+deaths with nothing gained. Say a direction: fewer, more, shorter, longer, deeper, same.
+
+Three ideas are ready to try, each from a "What to test next" card of the Field Test: `easier-floor-50`,
+`faster-levels` and `kinder-deaths`.
+
+### How to test an idea (a fair test in 5 steps)
+
+1. **Look** at today's report and pick **one** thing to improve: a red bar, a long wait, a "What to test next" card.
+2. **Guess first.** Write what you think will happen under `expect:` in your idea file.
+3. **Change one thing** in the idea file. If you change two things and the numbers move, you can't tell which
+   change did it.
+4. **Run it** (`idea <name> --quick`, then without `--quick` to be surer). The same bots play the **same seeds**
+   before and after, so they play the same games, and any difference comes from your change. Read the arrows, the
+   charts and "Did your guess come true?".
+5. **Decide:** keep it, tweak it (change the number a bit and run again), or drop it. Only then ask Dad or Claude to
+   put it in the real game.
+
+Why this is a fair test: one change and the same seeds is like a science experiment with one variable. But the
+bots only count what happened (deaths, waits, close calls): **they can't feel fun**, so play it yourself too.
+The measures follow the Field Test's own sources: danger per floor and close calls (Isaksen 2018), too hard / flow /
+too easy (Flow, via Jenova Chen), progress over time (Crawford), level-up rhythm (Game Balance Concepts, Level 7),
+reward pacing (a327ex; de Mesentier Silva). The links are at the end of every picture report.
+
+## The viewer: every report on one page
+
+`playtest/reports/index.html` lists every report (normal runs, field trips, compares, ideas), newest first, with the
+headline numbers, a small danger strip and links. Ideas show their verdict line (like `3 better, 1 worse, 9 same`).
+It is remade after every run, and the run prints `Viewer: <path>` at the end. To remake it by hand:
+`node playtest/playtest.mjs viewer`. It needs no internet.
 
 ## The field trips you have
 

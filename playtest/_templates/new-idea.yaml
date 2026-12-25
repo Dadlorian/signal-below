@@ -1,0 +1,29 @@
+# IDEA NAME_HERE: a design change to PRE-TEST before anyone codes it. Nothing in the real game changes.
+# Run it:  node playtest/playtest.mjs idea NAME_HERE --quick     (then without --quick to be surer)
+# The bots play today's game (BEFORE) and a scratch copy with these numbers (AFTER), with the same seeds.
+#
+# Lines that start with # are notes; the playtest skips them. Indent with 2 spaces, never tabs.
+
+# CHANGE ME: one short line that says what the idea is.
+about: CHANGE ME (like: the floor 50 boss is a bit weaker)
+
+# CHANGE ME: your guess, BEFORE you run it. One per line, starting with "- ".
+# Name a thing and a direction: fewer, more, shorter, longer, deeper, same. Add a floor or floors if it is about them.
+# Things it can check: deaths, flow, too hard, too easy, close calls, level-ups, wait for a level-up,
+# how deep a good / new player gets, runs to beat the floor N boss, rewards, deaths with nothing gained.
+expect:
+  - floor 50 boss: fewer deaths
+
+# CHANGE ME: the numbers to change. Same section and names as the game's file
+# project-bolt-stackblitz-starters-kppnjtxg/project/src/config/balance.yaml (open it to see them all, with notes).
+# Change ONE thing at a time: then you know what moved the numbers.
+# Each number has an allowed range (in src/config/balance.ts); a number outside it gives a plain error and nothing runs.
+#
+# Tiny example 1: the floor 50 boss with 15% less health (today 6400).
+bossHealth:
+  50: 5440
+#
+# Tiny example 2: a death keeps 60% of the carried gold instead of 40%.
+# To try it instead, put a # in front of the two bossHealth lines above and take the # off these two:
+# banking:
+#   deathKeepShare: 0.6

@@ -1,0 +1,13 @@
+# EASIER-FLOOR-50: from the Field Test's "What to test next" card "The floor 50 boss is a wall"
+# (full run, 2026-12-25: it won 44 of 60 fights; up to 92.5% of tries on floors 41-50 looked "too hard").
+# The card said: "Make the floor 50 boss a little weaker (for example 15% less health) and run compare."
+about: the floor 50 boss has 15% less health (6400 -> 5440)
+
+expect:
+  - floor 50 boss: fewer deaths
+  - flow on floors 41-50: more flow
+  - runs to beat the floor 50 boss: fewer
+  - how deep a good player gets: deeper
+
+bossHealth:
+  50: 5440

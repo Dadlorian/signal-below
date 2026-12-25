@@ -1,0 +1,15 @@
+# FASTER-LEVELS: from the Field Test's "What to test next" card "Long waits for a level-up"
+# (full run, 2026-12-25: grinder/new went about 50 game-minutes with no level-up).
+# The card said: "Make late levels need a bit less XP (a faster XP curve) and run compare."
+# The XP for the next level is: previous x xpGrowth + xpGrowthAdd (see balance.yaml, section hero).
+# A smaller xpGrowth makes LATE levels much cheaper and early levels almost the same.
+about: late levels need less XP (hero.xpGrowth 1.22 -> 1.18)
+
+expect:
+  - longest wait for a level-up: shorter
+  - level-ups: faster
+  - how deep a good player gets: deeper
+  - too easy on floors 1-20: same
+
+hero:
+  xpGrowth: 1.18

@@ -113,11 +113,11 @@ function dangerSvg(D) {
 }
 
 /** two panels on one floor axis: top = hero power vs challenge (log scale), bottom = too hard / flow / too easy bands */
-function flowSvg(D) {
+function flowSvg(D, yr = null) {
   const H = 330, L = 46, TP = 12, P1 = 110, GAP = 26, P2 = 150, bw = (W - L - 8) / D.span;
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hero power against the challenge, and the share of tries that looked too hard, in the flow zone or too easy, per floor">`];
   const rs = Object.values(D.ratio).filter((x) => Number.isFinite(x) && x > 0);
-  const lo = Math.min(1, ...rs), hi = Math.max(4, ...rs);
+  const lo = yr ? yr.lo : Math.min(1, ...rs), hi = yr ? yr.hi : Math.max(4, ...rs);
   const l0 = Math.floor(Math.log2(lo)), l1 = Math.ceil(Math.log2(hi));
   const Y1 = (r) => TP + P1 * (1 - (Math.log2(r) - l0) / (l1 - l0));
   for (let e = l0; e <= l1; e++) { const v = 2 ** e, y = Y1(v); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${v === 1 ? DIM : GRID}"${v === 1 ? ' stroke-dasharray="4 3"' : ""}/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${v >= 1 ? v : `1/${1 / v}`}</text>`); }
@@ -149,12 +149,12 @@ function flowSvg(D) {
   return s.join("");
 }
 
-function levelSvg(d) {
+function levelSvg(d, topOver = null) {
   const rows = ordered(d).filter(([, g]) => g.M4);
   if (!rows.length) return "";
   const RH = 26, L = 130, TP = 8, H = TP + rows.length * RH + 30;
   const vals = rows.flatMap(([, g]) => [g.M4.earlyMinutes, g.M4.lateMinutes, g.M4.longestDroughtMin]).filter(Number.isFinite);
-  const mx = Math.max(1, ...vals), step = mx > 40 ? 10 : mx > 10 ? 5 : 1, top = Math.ceil(mx / step) * step;
+  const mx = topOver ?? Math.max(1, ...vals), step = mx > 40 ? 10 : mx > 10 ? 5 : 1, top = Math.ceil(mx / step) * step;
   const X = (m) => L + (W - L - 20) * m / top;
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Game-minutes per level-up, early and late, and the longest wait, per player">`];
   for (let m = 0; m <= top; m += step) s.push(`<line x1="${X(m).toFixed(1)}" x2="${X(m).toFixed(1)}" y1="${TP}" y2="${TP + rows.length * RH}" stroke="${GRID}"/><text x="${X(m).toFixed(1)}" y="${TP + rows.length * RH + 14}" text-anchor="middle" class="ax">${m}</text>`);
@@ -171,13 +171,13 @@ function levelSvg(d) {
   return s.join("");
 }
 
-function curveSvg(d, D) {
+function curveSvg(d, D, sc = null) {
   const keys = D.all.filter(([, g]) => g.M7?.curve?.length);
   if (!keys.length) return "";
   const H = 280, L = 46, B = 34, TP = 12, pw = W - L - 130, ph = H - B - TP;
-  const tm = Math.max(1, ...keys.map(([, g]) => Math.max(...g.M7.curve.map((p) => p[0])))) / 60000;
+  const tm = sc?.tm ?? Math.max(1, ...keys.map(([, g]) => Math.max(...g.M7.curve.map((p) => p[0])))) / 60000;
   const ts = tm > 60 ? 20 : tm > 20 ? 10 : 5, tmax = Math.ceil(tm / ts) * ts;
-  const fmax = Math.max(10, Math.ceil(D.maxF / 10) * 10);
+  const fmax = sc?.fmax ?? Math.max(10, Math.ceil(D.maxF / 10) * 10);
   const X = (m) => L + pw * m / tmax, Y = (f) => TP + ph * (1 - f / fmax);
   const cols = colorFor(D.all.map(([k]) => k));
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Deepest floor reached over game time">`];
@@ -257,10 +257,10 @@ export function traceDigest(traces) {
 }
 
 const LANES = [["floor", "new floor", MINT], ["level", "level-up", GOLD], ["boss", "boss beaten", "#ffffff"], ["clutch", "close call won", BLUE], ["first", "first sighting (enemy, item, boss, sector)", "#c99bff"], ["gear", "new or Rare+ gear", "#ffb37a"], ["death", "death", RED]];
-function rhythmSvg(tl) {
+function rhythmSvg(tl, minutesOver = null) {
   if (!tl || !tl.minutes) return "";
   const L = 190, RH = 24, TP = 6, H = TP + LANES.length * RH + 32, pw = W - L - 12;
-  const step = tl.minutes > 120 ? 20 : tl.minutes > 40 ? 10 : 5, tmax = Math.max(step, Math.ceil(tl.minutes / step) * step);
+  const mins = minutesOver ?? tl.minutes, step = mins > 120 ? 20 : mins > 40 ? 10 : 5, tmax = Math.max(step, Math.ceil(mins / step) * step);
   const X = (mm) => L + pw * mm / tmax;
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="One campaign as a timeline: level-ups, boss wins, close calls, new things and deaths over game-minutes">`];
   for (let mm = 0; mm <= tmax; mm += step) s.push(`<line x1="${X(mm).toFixed(1)}" x2="${X(mm).toFixed(1)}" y1="${TP}" y2="${TP + LANES.length * RH}" stroke="${GRID}"/><text x="${X(mm).toFixed(1)}" y="${TP + LANES.length * RH + 14}" text-anchor="middle" class="ax">${mm}</text>`);
@@ -619,7 +619,7 @@ const MEASURES = [
   ["Runs played", (d) => d.overview?.runs, 0, num],
   ["Game hours played", (d) => d.overview?.gameHours, 0, (x) => `${fl(x)} h`],
   ["Deadliest normal floor (deaths, 20+ tries)", hardestShare, -1, pct],
-  ["Each level-up vs the one before", (d) => groupsMed(d, (g) => g.M4?.medianRatio), "band", (x) => `${fl(x)}x`],
+  ["Each level-up vs the one before", (d) => groupsMed(d, (g) => g.M4?.medianRatio), "band", (x) => `${fl(Math.round(x * 100) / 100)}x`],
   ["Longest wait for a level-up", (d) => groupsMed(d, (g) => g.M4?.longestDroughtMin), -1, (x) => `${fl(x)} min`],
   ["Longest stretch with nothing new", (d) => groupsMed(d, (g) => g.M5?.longestGapMin), -1, (x) => `${fl(x)} min`],
   ["Rewards per game-minute", (d) => groupsMed(d, (g) => g.M5?.perMinute), +1, f1],
@@ -641,19 +641,23 @@ function arrow(a, b, better, d) {
   return good ? `<span class="up">${+b > +a ? "&#9650;" : "&#9660;"} better</span>` : `<span class="down">${+b > +a ? "&#9650;" : "&#9660;"} worse</span>`;
 }
 
-/** before/after field.json -> one HTML page. o: { before: "main", after: "your files now", mode } */
-export function renderCompareHtml(before, after, o = {}) {
-  const bn = o.before ?? "before", an = o.after ?? "after";
-  const P = [], A = (x) => P.push(x);
-  A(`<h1>THE SIGNAL BELOW - COMPARE</h1>
-<p class="dim mono small">Before: ${esc(bn)}. After: ${esc(an)}. ${esc(o.mode ?? after?.meta?.mode ?? "quick")} mode, same seeds, so a number that moved was moved by the change.</p>
-<p>Did your change move the numbers? Each row is one measure. <span class="up">&#9650; better</span> / <span class="down">&#9660; worse</span> is our guess at what players like (deeper, fewer empty deaths, shorter waits); <span class="moved">moved</span> means it changed but neither way is better by itself. Hints, not verdicts.</p>
-<h2>Measures</h2><div class="tw"><table><tr><th>Measure</th><th class="r">before (${esc(bn)})</th><th class="r">after (${esc(an)})</th><th>change</th></tr>`);
+function measuresTable(before, after, bn, an, A, head = "") {
+  A(`${head}<div class="tw"><table><tr><th>Measure</th><th class="r">before (${esc(bn)})</th><th class="r">after (${esc(an)})</th><th>change</th></tr>`);
   for (const [label, get, better, fmt] of MEASURES) {
     const a = get(before), b = get(after);
     A(`<tr><td>${esc(label)}</td><td class="r">${a == null ? "-" : fmt(a)}</td><td class="r">${b == null ? "-" : fmt(b)}</td><td>${arrow(a, b, better, after)}</td></tr>`);
   }
   A("</table></div>");
+}
+
+/** before/after field.json -> one HTML page. o: { before: "main", after: "your files now", mode } */
+export function renderCompareHtml(before, after, o = {}) {
+  const bn = o.before ?? "before", an = o.after ?? "after";
+  const P = [], A = (x) => P.push(x);
+  measuresTable(before, after, bn, an, A, `<h1>THE SIGNAL BELOW - COMPARE</h1>
+<p class="dim mono small">Before: ${esc(bn)}. After: ${esc(an)}. ${esc(o.mode ?? after?.meta?.mode ?? "quick")} mode, same seeds, so a number that moved was moved by the change.</p>
+<p>Did your change move the numbers? Each row is one measure. <span class="up">&#9650; better</span> / <span class="down">&#9660; worse</span> is our guess at what players like (deeper, fewer empty deaths, shorter waits); <span class="moved">moved</span> means it changed but neither way is better by itself. Hints, not verdicts.</p>
+<h2>Measures</h2>`);
   const keys = [...new Set([...Object.keys(before?.groups ?? {}), ...Object.keys(after?.groups ?? {})])].sort();
   A(`<h2>Each bot player</h2><div class="tw"><table><tr><th>Player</th><th class="r">deepest floor before</th><th class="r">after</th><th>change</th><th class="r">warnings before</th><th class="r">after</th><th>change</th></tr>`);
   for (const k of keys) {
@@ -669,3 +673,171 @@ export function renderCompareHtml(before, after, o = {}) {
 <p class="small dim">Same lines = the change did not move that number. Quick mode has few tries per floor, so small moves can be luck; run compare with --full to be surer.</p>`);
   return page("The Signal Below - Compare", P.join("\n"));
 }
+
+// ---------- idea lab: before vs after on the same axes ----------
+/** count the measure rows by arrow: { better, worse, same, moved, line } (the verdict line of an idea) */
+export function verdictCounts(before, after) {
+  const c = { better: 0, worse: 0, same: 0, moved: 0 };
+  for (const [, get, better] of MEASURES) {
+    const h = arrow(get(before), get(after), better, after);
+    if (/better/.test(h)) c.better++; else if (/worse/.test(h)) c.worse++; else if (/= same/.test(h)) c.same++; else if (/moved/.test(h)) c.moved++;
+  }
+  c.line = `${c.better} better, ${c.worse} worse, ${c.same} same${c.moved ? `, ${c.moved} moved (neither way)` : ""}`;
+  return c;
+}
+
+/** make two digests share one floor axis (f0..maxF), so their charts line up floor for floor */
+function alignDigests(...Ds) {
+  const f0 = Math.min(...Ds.map((D) => D.f0)), maxF = Math.max(...Ds.map((D) => D.maxF));
+  for (const D of Ds) {
+    for (let f = 1; f <= maxF; f++) { D.pool[f] ??= { a: 0, d: 0 }; if (!(f in D.feel)) D.feel[f] = null; if (!(f in D.ratio)) D.ratio[f] = null; }
+    D.f0 = f0; D.maxF = maxF; D.span = maxF - f0 + 1;
+  }
+  return Ds;
+}
+
+/** danger per floor: before (outlined) and after (filled) side by side in each floor */
+function dangerPairSvg(Db, Da) {
+  const H = 250, L = 46, B = 30, TP = 14, ph = H - B - TP, bw = (W - L - 8) / Da.span;
+  const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Deaths per 100 tries on each floor, before and after">`];
+  for (const p of [0, 25, 50, 75, 100]) { const y = TP + ph * (1 - p / 100); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GRID}"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${p}</text>`); }
+  for (let f = Da.f0; f <= Da.maxF; f++) {
+    const x = L + (f - Da.f0) * bw, col = isBoss(f) ? GOLD : MINT, half = Math.max(0.4, bw / 2 - 1);
+    [[Db.pool[f], 0, "before"], [Da.pool[f], 1, "after"]].forEach(([r, j, name]) => {
+      if (!r || r.a < Da.minA) return;
+      const h = r.d / r.a, bh = Math.max(1.5, ph * h), xx = x + 0.5 + j * (bw / 2);
+      s.push(`<rect x="${xx.toFixed(1)}" y="${(TP + ph - bh).toFixed(1)}" width="${half.toFixed(1)}" height="${bh.toFixed(1)}" ${j ? `fill="${col}"${r.a < FEW ? ' fill-opacity="0.45"' : ""}` : `fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="1"`}><title>Floor ${f}${isBoss(f) ? " (boss)" : ""}, ${name}: ${r.d} deaths in ${r.a} tries (${pct(h)})${fewWord(r.a)}</title></rect>`);
+    });
+  }
+  axisFloors(s, L, bw, TP + ph + 15, Da, true);
+  s.push("</svg>");
+  return s.join("");
+}
+
+/** share of tries in the flow zone (and too hard) per floor: before dashed, after solid, one axis */
+function flowLinesSvg(Db, Da) {
+  const H = 230, L = 46, B = 30, TP = 12, ph = H - B - TP, bw = (W - L - 8) / Da.span;
+  const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of tries in the flow zone and too hard, per floor, before and after">`];
+  for (const p of [0, 25, 50, 75, 100]) { const y = TP + ph * (1 - p / 100); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GRID}"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${p}%</text>`); }
+  const line = (D, key, col, dash, name) => {
+    let pts = [];
+    const out = [];
+    const flush = () => { if (pts.length > 1) out.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${dash ? 1.6 : 2.2}"${dash ? ' stroke-dasharray="5 4" stroke-opacity="0.85"' : ""}/>`); pts = []; };
+    for (let f = D.f0; f <= D.maxF; f++) {
+      const v = D.feel[f];
+      if (!v) { flush(); continue; }
+      const x = L + (f - D.f0 + 0.5) * bw, y = TP + ph * (1 - v[key]);
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dash ? 1.8 : 2.4}" fill="${col}"${dash ? ' fill-opacity="0.6"' : ""}><title>Floor ${f}, ${name}: ${pct(v[key])} of ${v.n} tries${fewWord(v.n)}</title></circle>`);
+    }
+    flush();
+    return out.join("");
+  };
+  s.push(line(Db, "flo", MINT, true, "flow zone before"), line(Db, "anx", RED, true, "too hard before"), line(Da, "flo", MINT, false, "flow zone after"), line(Da, "anx", RED, false, "too hard after"));
+  axisFloors(s, L, bw, TP + ph + 15, Da, true);
+  s.push("</svg>");
+  return s.join("");
+}
+
+/** tiny danger strip for the viewer: one cell per floor, brighter red = more deaths per try (real players pooled) */
+export function miniStripSvg(d, w = 300, h = 14) {
+  if (!d || !d.groups) return "";
+  const D = digest(d), bw = w / D.span, s = [`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="min-width:0;width:${w}px" role="img" aria-label="Deaths per try on each floor, floors ${D.f0} to ${D.maxF}">`];
+  for (let f = D.f0; f <= D.maxF; f++) {
+    const r = D.pool[f]; if (!r || !r.a) continue;
+    const hz = r.d / r.a, thin = r.a < D.minA;
+    s.push(`<rect x="${((f - D.f0) * bw).toFixed(1)}" y="${isBoss(f) ? 0 : 2}" width="${Math.max(0.6, bw - 0.4).toFixed(1)}" height="${isBoss(f) ? h : h - 4}" fill="${thin ? GRID : hz === 0 ? "#123b2f" : RED}"${!thin && hz > 0 ? ` fill-opacity="${(0.25 + 0.75 * hz).toFixed(2)}"` : ""}><title>Floor ${f}: ${r.d} deaths in ${r.a} tries</title></rect>`);
+  }
+  s.push("</svg>");
+  return s.join("");
+}
+
+/** the 5 steps of a fair test, in plain words (the idea page and the viewer show the same box) */
+export function methodBox() {
+  return `<div class="card g"><h3>How to test an idea (a fair test in 5 steps)</h3><ol>
+<li><b>Look</b> at today's report and pick <b>one</b> thing to improve (a red bar, a long wait, a "What to test next" card).</li>
+<li><b>Guess first.</b> Write what you think will happen in your idea file, under <span class="mono">expect:</span> (like <span class="mono">- floor 50 boss: fewer deaths</span>).</li>
+<li><b>Change one thing</b> in the idea file (<span class="mono">node playtest/playtest.mjs new idea my-idea</span>). One change at a time, so you know which change moved the numbers.</li>
+<li><b>Run it:</b> <span class="mono">node playtest/playtest.mjs idea my-idea --quick</span> (then without --quick to be surer). The same bots play the same seeds before and after, so any difference comes from your change. Read the arrows, the charts and "Did your guess come true?".</li>
+<li><b>Decide:</b> keep it, tweak it (change the number a bit and run again), or drop it. Only then ask Dad or Claude to put it in the real game. Then <b>play it yourself</b>: bots can't feel fun.</li>
+</ol><p class="small dim">Why it is fair: same seeds = the same games, and one change = one cause. Like a science experiment with one variable. The measures come from the Field Test's own sources (Isaksen 2018 for danger per floor; Flow, via Chen, for too hard / flow / too easy; Crawford for progress over time; Game Balance Concepts for level-up rhythm; a327ex and de Mesentier Silva for rewards).</p></div>`;
+}
+
+const EXPECT_WORD = { yes: ["up", "Yes, it came true"], no: ["down", "No, it went the other way"], same: ["same", "It did not move"], cant: ["same", "Can't check this one automatically"] };
+
+/**
+ * before/after field.json of an idea -> one page.
+ * o: { name, about, mode, area, changes: [{section, key, from, to}], expect: [checkExpect results], digestBefore, digestAfter, links: [[href, text]] }
+ */
+export function renderIdeaHtml(before, after, o = {}) {
+  const P = [], A = (x) => P.push(x);
+  const v = verdictCounts(before, after);
+  const area = o.area && o.area !== "whole-game" ? `field trip ${o.area}` : "the whole game";
+  A(`<h1>THE SIGNAL BELOW - IDEA: ${esc(String(o.name ?? "").toUpperCase())}</h1>
+<p class="dim mono small">${esc(o.mode ?? "quick")} mode, ${esc(area)}${o.persona ? `, only ${esc(o.persona)}` : ""}. Before = today's game. After = a scratch copy with your idea in it. Same seeds and same bot players on both. Your real game files were not changed.</p>
+${o.about ? `<p><b>The idea:</b> ${esc(o.about)}</p>` : ""}
+<div class="card b"><b>These are hints from bots</b>, not proof. Bots don't feel fun, get bored or get excited; they only count what happened. If the idea looks good here, play it yourself before it goes in the game.</div>
+<div class="tiles"><div class="tile"><div class="n">${v.better}</div><div class="l">measures better</div></div><div class="tile"><div class="n r">${v.worse}</div><div class="l">measures worse</div></div><div class="tile"><div class="n g">${v.same}</div><div class="l">the same</div></div>${v.moved ? `<div class="tile"><div class="n" style="color:${BLUE}">${v.moved}</div><div class="l">moved (neither way is better)</div></div>` : ""}</div>
+<p class="mono"><b>Verdict line:</b> ${esc(v.line)}</p>`);
+  A(`<h2>What the idea changed</h2><div class="tw"><table><tr><th>Setting in balance.yaml</th><th class="r">today</th><th class="r">your idea</th><th class="r">change</th></tr>`);
+  for (const c of o.changes ?? []) {
+    const ch = c.from ? `${c.to > c.from ? "+" : ""}${Math.round((c.to - c.from) / c.from * 1000) / 10}%` : "-";
+    A(`<tr><td class="mono">${esc(c.section)}.${esc(c.key)}</td><td class="r">${esc(c.from)}</td><td class="r">${esc(c.to)}</td><td class="r">${ch}</td></tr>`);
+  }
+  A(`</table></div>`);
+  A(`<h2>Did your guess come true?</h2>`);
+  if (!(o.expect ?? []).length) A(`<p class="dim">The idea file has no <span class="mono">expect:</span> lines. Next time, write your guess first (step 2 below): it is more fun to see if you were right.</p>`);
+  else {
+    A(`<div class="tw"><table><tr><th>Your guess</th><th>measure</th><th class="r">before</th><th class="r">after</th><th>came true?</th></tr>`);
+    for (const e of o.expect) {
+      const [cls, word] = EXPECT_WORD[e.verdict] ?? EXPECT_WORD.cant;
+      A(`<tr><td>${esc(e.said)}</td><td>${esc(e.measure ?? "-")}</td><td class="r">${esc(e.before ?? "-")}</td><td class="r">${esc(e.after ?? "-")}</td><td><span class="${cls}">${word}</span>${e.few ? ` <span class="few">few tries</span>` : ""}${e.verdict === "cant" && e.why ? `<br><span class="small dim">${esc(e.why)}</span>` : ""}</td></tr>`);
+    }
+    A(`</table></div><p class="small dim">"Few tries" = fewer than ${FEW} tries behind the number, so luck can swing it: run without --quick to be surer.</p>`);
+  }
+  A(`<h2>Measures</h2>`);
+  measuresTable(before, after, "today", "your idea", A);
+  const Db = digest(before ?? {}), Da = digest(after ?? {});
+  alignDigests(Db, Da);
+  A(`<h2>How dangerous is it? Before vs after</h2><p>Each floor has two bars: <b>left, outlined</b> = before, <b>right, filled</b> = after. Taller = more of the tries ended in death. Gold = boss floor. Same axes, so you can compare floor by floor. Hover a bar for the count.</p>
+<div class="fig">${dangerPairSvg(Db, Da)}<div class="key"><span class="sw" style="border:1px solid ${MINT};background:none"></span>before<span class="sw" style="background:${MINT}"></span>after<span class="sw" style="background:${GOLD}"></span>boss floor (before and after)</div></div>
+${idea("challenge curve and danger spikes", "Death chance per floor, measured from simulated play, shows where the game gets harder (Isaksen 2018; Politowski 2023).")}
+<h3 class="sub">Danger strip, each bot player: before</h3><div class="fig">${heatSvg(before ?? {}, Db)}</div>
+<h3 class="sub">Danger strip, each bot player: after</h3><div class="fig">${heatSvg(after ?? {}, Da)}</div>`);
+  const rs = [...Object.values(Db.ratio), ...Object.values(Da.ratio)].filter((x) => Number.isFinite(x) && x > 0);
+  const yr = { lo: Math.min(1, ...rs), hi: Math.max(4, ...rs) };
+  A(`<h2>Is the flow too hard or too easy? Before vs after</h2><p>Share of tries per floor in the <b style="color:${MINT}">flow zone</b> and <b style="color:${RED}">too hard</b>. <b>Dashed</b> = before, <b>solid</b> = after. More green and less red on the floors you changed is what "more flow" looks like.</p>
+<div class="fig">${flowLinesSvg(Db, Da)}<div class="key"><span class="sw" style="background:${MINT}"></span>flow zone<span class="sw" style="background:${RED}"></span>too hard &nbsp; dashed = before, solid = after</div></div>
+<h3 class="sub">The full flow picture: before</h3><div class="fig">${flowSvg(Db, yr)}</div><h3 class="sub">The full flow picture: after (same axes)</h3><div class="fig">${flowSvg(Da, yr)}</div>
+${idea("challenge-skill balance (the flow channel)", "Too hard feels stressful, too easy feels flat; a challenge matched to skill keeps players in (Flow, Csikszentmihalyi, via Jenova Chen).")}`);
+  const keysC = (d) => Object.values(d?.groups ?? {}).filter((g) => g.M7?.curve?.length);
+  const tmAll = Math.max(1, ...[...keysC(before), ...keysC(after)].map((g) => Math.max(...g.M7.curve.map((p) => p[0])))) / 60000;
+  const sc = { tm: tmAll, fmax: Math.max(10, Math.ceil(Da.maxF / 10) * 10) };
+  const cb = curveSvg(before ?? {}, Db, sc), ca = curveSvg(after ?? {}, Da, sc);
+  if (cb || ca) A(`<h2>Progress over time? Before vs after</h2><p>Deepest floor reached as game time goes by, one line per bot player. Both charts use the same axes: a line that climbs faster or higher after means quicker progress.</p>
+<h3 class="sub">Before</h3><div class="fig">${cb}</div><h3 class="sub">After</h3><div class="fig">${ca}</div>
+${idea("momentum", "Progress over time should curve smoothly upward; long flat parts are where momentum is lost (Chris Crawford, via Wikipedia: Dynamic game difficulty balancing).")}`);
+  const lv = [before, after].flatMap((d) => Object.values(d?.groups ?? {}).flatMap((g) => g.M4 ? [g.M4.earlyMinutes, g.M4.lateMinutes, g.M4.longestDroughtMin] : [])).filter(Number.isFinite);
+  const top = Math.max(1, ...lv), lb = levelSvg(before ?? {}, top), la = levelSvg(after ?? {}, top);
+  const tb = o.digestBefore?.timeline, ta = o.digestAfter?.timeline, mins = Math.max(tb?.minutes ?? 0, ta?.minutes ?? 0);
+  if (lb || la || tb || ta) {
+    A(`<h2>What's the rhythm? Before vs after</h2>`);
+    if (lb || la) A(`<h3 class="sub">Level-ups: before</h3><div class="fig">${lb}</div><h3 class="sub">Level-ups: after (same axes)</h3><div class="fig">${la}</div><div class="key"><span class="sw" style="background:${MINT}"></span>early levels, each<span class="sw" style="background:${GOLD}"></span>late levels, each<span class="sw" style="background:${RED}"></span>longest wait</div>
+${idea("advancement pacing", "Each new level should take a little longer than the last, in a smooth climb (Game Balance Concepts, Level 7).")}`);
+    if (tb?.minutes || ta?.minutes) A(`<h3 class="sub">One campaign as a timeline: before (${esc(tb?.name ?? "-")})</h3><div class="fig">${tb?.minutes ? rhythmSvg(tb, mins) : '<p class="dim">no timeline</p>'}</div><h3 class="sub">The same campaign: after (same time axis)</h3><div class="fig">${ta?.minutes ? rhythmSvg(ta, mins) : '<p class="dim">no timeline</p>'}</div>
+${idea("reward pacing", "Mix steady rewards (level-ups) with event rewards (bosses, new things) so something keeps happening (a327ex, Roguelite Design Analysis).")}`);
+    const tsb = tensionSvg(o.digestBefore, Db), tsa = tensionSvg(o.digestAfter, Da);
+    if (tsb || tsa) A(`<h3 class="sub">Close calls per floor: before</h3><div class="fig">${tsb}</div><h3 class="sub">Close calls per floor: after</h3><div class="fig">${tsa}</div><p class="small dim"><b style="color:${BLUE}">blue</b> = nearly died and still cleared the floor; <b style="color:${RED}">red</b> = died (out of 100 tries).</p>
+${idea("near-miss tension", "Close calls counted from simulated play (Isaksen 2018); a hard fight you only just win sits at the top of the flow zone (Flow, via Chen).")}`);
+  }
+  const keys = [...new Set([...Object.keys(before?.groups ?? {}), ...Object.keys(after?.groups ?? {})])].sort();
+  A(`<h2>Each bot player</h2><div class="tw"><table><tr><th>Player</th><th class="r">deepest floor before</th><th class="r">after</th><th>change</th></tr>`);
+  for (const k of keys) A(`<tr><td>${esc(k)}</td><td class="r">${fl(before?.groups?.[k]?.furthest?.median)}</td><td class="r">${fl(after?.groups?.[k]?.furthest?.median)}</td><td>${arrow(before?.groups?.[k]?.furthest?.median, after?.groups?.[k]?.furthest?.median, +1)}</td></tr>`);
+  A(`</table></div>`);
+  if ((o.links ?? []).length) A(`<h2>The full reports</h2><ul>${o.links.map(([h, t]) => `<li><a href="${esc(h)}">${esc(t)}</a></li>`).join("")}</ul>`);
+  A(`<h2>What next?</h2>${methodBox()}<p class="small dim">${o.mode === "quick" ? "This was quick mode: few tries per floor, so small moves can be luck. Run it again without --quick to be surer. " : ""}Same seeds = same games, so running this again gives the same page.</p>`);
+  return page(`The Signal Below - Idea ${o.name ?? ""}`, P.join("\n"));
+}
+
+/** the viewer page wrapper (same look as the reports) */
+export const viewerPage = (title, body) => page(title, body);
