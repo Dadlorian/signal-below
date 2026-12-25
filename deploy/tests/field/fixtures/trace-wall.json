@@ -1,0 +1,1380 @@
+{
+ "format": "signal-field-trace/1",
+ "meta": {
+  "persona": "rusher",
+  "skill": "new",
+  "seed": 1,
+  "mode": "quick",
+  "game": "fake",
+  "frameMs": 16,
+  "sampleEvery": 60,
+  "budget": {},
+  "skillModel": {},
+  "introSkipped": true
+ },
+ "runs": [
+  {
+   "run": 1,
+   "startFloor": 1,
+   "t0": 0,
+   "t1": 60000,
+   "frames": 3750,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 1,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 2,
+   "startFloor": 3,
+   "t0": 60000,
+   "t1": 90000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 3,
+   "startFloor": 3,
+   "t0": 90000,
+   "t1": 120000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 4,
+   "startFloor": 3,
+   "t0": 120000,
+   "t1": 150000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 5,
+   "startFloor": 3,
+   "t0": 150000,
+   "t1": 180000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 6,
+   "startFloor": 3,
+   "t0": 180000,
+   "t1": 210000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 7,
+   "startFloor": 3,
+   "t0": 210000,
+   "t1": 240000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  },
+  {
+   "run": 8,
+   "startFloor": 3,
+   "t0": 240000,
+   "t1": 270000,
+   "frames": 1875,
+   "outcome": "died",
+   "lastFloor": 4,
+   "start": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "end": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   },
+   "samples": []
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "run": 1,
+   "floor": 1,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 1,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 0,
+   "run": 1,
+   "floor": 1,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 0,
+   "run": 1,
+   "floor": 1,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 15000,
+   "run": 1,
+   "floor": 1,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 15000,
+   "run": 1,
+   "floor": 2,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 15000,
+   "run": 1,
+   "floor": 2,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 30000,
+   "run": 1,
+   "floor": 2,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 30000,
+   "run": 1,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 30000,
+   "run": 1,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 45000,
+   "run": 1,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 45000,
+   "run": 1,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 45000,
+   "run": 1,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 60000,
+   "run": 1,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 60000,
+   "run": 2,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 60000,
+   "run": 2,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 60000,
+   "run": 2,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 75000,
+   "run": 2,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 75000,
+   "run": 2,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 75000,
+   "run": 2,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 90000,
+   "run": 2,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 90000,
+   "run": 3,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 90000,
+   "run": 3,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 90000,
+   "run": 3,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 105000,
+   "run": 3,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 105000,
+   "run": 3,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 105000,
+   "run": 3,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 120000,
+   "run": 3,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 120000,
+   "run": 4,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 120000,
+   "run": 4,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 120000,
+   "run": 4,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 135000,
+   "run": 4,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 135000,
+   "run": 4,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 135000,
+   "run": 4,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 150000,
+   "run": 4,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 150000,
+   "run": 5,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 150000,
+   "run": 5,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 150000,
+   "run": 5,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 165000,
+   "run": 5,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 165000,
+   "run": 5,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 165000,
+   "run": 5,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 180000,
+   "run": 5,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 180000,
+   "run": 6,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 180000,
+   "run": 6,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 180000,
+   "run": 6,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 195000,
+   "run": 6,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 195000,
+   "run": 6,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 195000,
+   "run": 6,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 210000,
+   "run": 6,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 210000,
+   "run": 7,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 210000,
+   "run": 7,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 210000,
+   "run": 7,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 225000,
+   "run": 7,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 225000,
+   "run": 7,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 225000,
+   "run": 7,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 240000,
+   "run": 7,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  },
+  {
+   "t": 240000,
+   "run": 8,
+   "floor": 3,
+   "type": "run-start",
+   "snap": {
+    "level": 1,
+    "xp": 0,
+    "gold": 0,
+    "diamonds": 0,
+    "deepest": 3,
+    "highestLink": 1,
+    "vaultStacks": 0,
+    "itemsFound": 0,
+    "enemiesSeen": 0,
+    "slots": {
+     "weapon": 1,
+     "helmet": 1,
+     "chestplate": 1,
+     "pants": 1,
+     "shoes": 1,
+     "necklace": 1,
+     "ring": 1
+    },
+    "power": {
+     "attack": 10,
+     "maxHealth": 100,
+     "index": 1000
+    }
+   }
+  },
+  {
+   "t": 240000,
+   "run": 8,
+   "floor": 3,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 240000,
+   "run": 8,
+   "floor": 3,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 255000,
+   "run": 8,
+   "floor": 3,
+   "type": "floor-clear",
+   "seconds": 15,
+   "hpPct": 10,
+   "minHpPct": 10,
+   "kills": 5
+  },
+  {
+   "t": 255000,
+   "run": 8,
+   "floor": 4,
+   "type": "floor-start",
+   "boss": false,
+   "sector": "s1",
+   "enemies": 5,
+   "challenge": {
+    "hpMed": 50,
+    "dmgMed": 10,
+    "bossHp": 0,
+    "hitsToKill": 3,
+    "hitsToDie": 8
+   }
+  },
+  {
+   "t": 255000,
+   "run": 8,
+   "floor": 4,
+   "type": "near-death",
+   "hpPct": 10
+  },
+  {
+   "t": 270000,
+   "run": 8,
+   "floor": 4,
+   "type": "death",
+   "seconds": 15,
+   "minHpPct": 5,
+   "keptGold": 0,
+   "killer": "grunt",
+   "boss": false
+  }
+ ],
+ "end": {
+  "reason": "plateau",
+  "runs": 8,
+  "frames": 16875,
+  "t": 270000,
+  "final": {
+   "level": 1,
+   "xp": 0,
+   "gold": 0,
+   "diamonds": 0,
+   "deepest": 3,
+   "highestLink": 1,
+   "vaultStacks": 0,
+   "itemsFound": 0,
+   "enemiesSeen": 0,
+   "slots": {
+    "weapon": 1,
+    "helmet": 1,
+    "chestplate": 1,
+    "pants": 1,
+    "shoes": 1,
+    "necklace": 1,
+    "ring": 1
+   },
+   "power": {
+    "attack": 10,
+    "maxHealth": 100,
+    "index": 1000
+   }
+  }
+ }
+}
