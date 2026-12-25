@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderCompareHtml } from "../deploy/tests/field/report-html.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TESTS = path.join(HERE, "..", "deploy", "tests");
@@ -28,7 +29,7 @@ const HELP = `PLAYTEST: bots play the game, you read how it feels (hints, not pr
   node playtest/playtest.mjs help             this list
 Extra flags go to the Field Test: --seeds N  --seed N  --persona NAME  --skill new|good  --no-color
 Names: a-z, 0-9 and -, start with a letter, at most 24 letters.
-Your reports: playtest/reports/ (the report plus YOUR MEASURES). out/field.txt is the Gauntlet's copy of the plain report.
+Your reports: playtest/reports/ (the report plus YOUR MEASURES, and a .html picture report to open in your browser). out/field.txt is the Gauntlet's copy of the plain report.
 From the game folder:  npm run playtest   npm run playtest:quick   npm run playtest:list`;
 
 /** run the Gauntlet's Field Test with these words; returns its exit code */
@@ -104,11 +105,12 @@ function compare(rest) {
   const extra = [...(full ? [] : ["--quick"]), ...words];
   const txt = path.join(TESTS, "out", "field.txt");
   const read = () => { try { return fs.readFileSync(txt, "utf8").split("\n"); } catch { return []; } };
+  const readJson = () => { try { return JSON.parse(fs.readFileSync(path.join(TESTS, "out", "field.json"), "utf8")); } catch { return null; } };
   console.log(`Playtest compare: first ${ref}, then your files now (${full ? "full" : "quick"}).`);
   const a = field(["--ref", ref, ...extra]); if (a >= 2) return a;
-  const before = read();
+  const before = read(), beforeJson = readJson();
   const b = field(extra); if (b >= 2) return b;
-  const after = read();
+  const after = read(), afterJson = readJson();
   const out = ["", `PLAYTEST COMPARE: ${ref} (before) vs your files now (after)`];
   for (const t of ["BIG PICTURE", "PLAYERS"]) {
     const x = section(before, t), y = section(after, t);
@@ -116,6 +118,13 @@ function compare(rest) {
   }
   out.push("", "Same lines = the change did not move that number. Hints only: bots cannot feel fun.");
   console.log(out.join("\n"));
+  // the side-by-side picture (before vs after, better/worse arrows); made from the two field.json files, plain JSON only
+  try {
+    const file = path.join(HERE, "reports", `compare-${ref.replace(/[^A-Za-z0-9._-]/g, "-")}-${full ? "full" : "quick"}.html`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, renderCompareHtml(beforeJson, afterJson, { before: ref, after: "your files now", mode: full ? "full" : "quick" }));
+    console.log(`Picture report: ${file}  (open it in your browser)`);
+  } catch (e) { console.log(`Picture report: could not be made (${e.message})`); }
   return Math.max(a, b);
 }
 

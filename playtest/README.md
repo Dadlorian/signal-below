@@ -41,6 +41,10 @@ From the game folder you can also type `npm run playtest`, `npm run playtest:qui
 Which report is mine? `playtest/reports/<trip>-<quick|full>-here.txt`. The `out/field.txt` the run also
 mentions is the Gauntlet's copy of the same report without the PLAYTEST part; you can ignore it.
 
+**Picture report.** Every run also saves the same report with charts: `playtest/reports/<trip>-<quick|full>-here.html`.
+The run prints `Picture report: <path>` at the end: open that file in your browser (double-click it). It needs no
+internet. `compare` makes one too (`compare-main-quick.html`): before and after side by side, with better/worse arrows.
+
 First time on your laptop: `npm run gauntlet:setup` in the game folder (installs the test tools once).
 
 ## The field trips you have

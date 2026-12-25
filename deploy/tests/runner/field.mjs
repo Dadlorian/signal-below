@@ -1,6 +1,6 @@
 // `node gauntlet.mjs field`: bots play whole campaigns (inside the container with --contained), then THIS file, on the
 // host, reads the traces and runs our own metrics + report (field/metrics.mjs, field/report.mjs: plain code, no game code).
-// Prints the report, writes out/field.txt and out/field.json. Exit 0 = traces came back (warnings are not failures), 2 = none.
+// Prints the report, writes out/field.txt and out/field.json, and a picture report out/field.html (made from field.json). Exit 0 = traces came back (warnings are not failures), 2 = none.
 // The son's playtest/ folder (players, measures, areas) is never imported here: the host only reads file names and the
 // JSON the container wrote (out/field/plugins.json, plan.json, playtest.json). Extra output goes in a PLAYTEST block
 // after the report and in playtest/reports/, never into out/field.txt or out/field.json.
@@ -12,6 +12,7 @@ import { REPO_ROOT } from "./options.mjs";
 import { fieldJobs, jobName, traceFile, brokenFile } from "../field/jobs.mjs";
 import { computeMetrics } from "../field/metrics.mjs";
 import { renderReport, colorizeField, writeFieldFiles } from "../field/report.mjs";
+import { renderFieldHtml } from "../field/report-html.mjs";
 
 export const FIELD_INCLUDE = ["field/lanes/*.test.ts", "field/metrics.test.ts", "field/playtest-contract.test.ts"];
 const PLAYTEST = path.join(REPO_ROOT, "playtest");
@@ -73,11 +74,13 @@ export function runField(o, source, outDir) {
   lines.push(unit.length ? `Field Test's own checks: ${unit.length - unitBad.length} of ${unit.length} ok.` : "Field Test's own checks: did not run.");
   for (const x of unitBad) lines.push(`  NOT ok: ${x.name}`.slice(0, 80));
   writeFieldFiles(lines, metrics, meta, outDir);
+  // the picture report is made from the field.json just written (never changes field.txt or field.json)
+  const area = trip || "whole-game";
+  const html = writeHtml(path.join(outDir, "field.html"), path.join(outDir, "field.json"), { area, source: source.pretty });
   console.log(lines.map(colorizeField).join("\n"));
-  console.log(`(${secs} s. Written: out/field.txt, out/field.json; the raw traces are in out/field/.)`);
+  console.log(`(${secs} s. Written: out/field.txt, out/field.json${html.ok ? ", out/field.html" : ""}; the raw traces are in out/field/.)`);
 
   // ---------- PLAYTEST: his folder ----------
-  const area = trip || "whole-game";
   const plugins = readJson(path.join(fieldDir, "plugins.json"));
   let mine = null;
   if (plugins && traces.length && plugins.measures.some((m) => !m.core)) {
@@ -100,7 +103,17 @@ export function runField(o, source, outDir) {
   const say = block.length > 0 || cBad.length > 0 || !!trip;
   const saved = saveReport(area, mode, source.label, lines, [...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80))], outDir, mine);
   if (say) printBlock([...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80)), ...(saved ? [`Saved: ${saved} (your copy: the report above plus this PLAYTEST part)`] : [])]);
+  const pic = saved ? writeHtml(path.join(REPO_ROOT, saved.replace(/\.txt$/, ".html")), path.join(outDir, "field.json"), { area, source: source.pretty, playtest: mine }) : html;
+  console.log(pic.ok ? `Picture report: ${pic.file}  (open it in your browser)` : `Picture report: could not be made (${pic.error})`);
   return traces.length ? 0 : 2;
+}
+
+/** field.json -> one self-contained HTML page (field/report-html.mjs). Never throws: the text report matters more. */
+function writeHtml(file, jsonFile, opts) {
+  try {
+    fs.writeFileSync(file, renderFieldHtml(JSON.parse(fs.readFileSync(jsonFile, "utf8")), opts));
+    return { ok: true, file };
+  } catch (e) { return { ok: false, error: e.message }; }
 }
 
 function brokenLines(fieldDir, extra = []) {
@@ -117,7 +130,7 @@ function printBlock(lines) {
   if (!lines.length) return;
   console.log(["", "PLAYTEST (your folder: playtest/)", ...lines].map(colorizeField).join("\n"));
 }
-/** playtest/reports/<area>-<mode>-<label>.txt (+ .json); overwrites the last one with the same name */
+/** playtest/reports/<area>-<mode>-<label>.txt (+ .json; the caller adds .html); overwrites the last one with the same name */
 function saveReport(area, mode, label, lines, block, outDir, mine) {
   if (!fs.existsSync(PLAYTEST)) return null;
   try {
