@@ -32,6 +32,7 @@ import { enemyHitDamage } from "./rules/damage";
 import { clamp } from "./rules/numbers";
 import { openFrame, tickClock } from "./rules/systems/frame";
 import { aimPlayer, dodge, guard, movePlayer, readAttackButton, tickPlayerTimers } from "./rules/systems/player";
+import { burrowerAmbush, tickEnemyTimers } from "./rules/systems/enemy-clock";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1620,27 +1621,8 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   guard(state, input, deltaMs, f);
   movePlayer(state, input, deltaMs, f);
   readAttackButton(state, input, deltaMs, f);
-  f.enemies = f.enemies.map((e) => ({
-    ...e,
-    attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
-    abilityCooldownMs: Math.max(0, e.abilityCooldownMs - deltaMs),
-    stunMs: Math.max(0, e.stunMs - deltaMs),
-    hitFlashMs: Math.max(0, e.hitFlashMs - deltaMs),
-    groundedVulnerableMs: Math.max(0, e.groundedVulnerableMs - deltaMs),
-    stealEscapeTimerMs: e.stealEscapeTimerMs > 0 ? Math.max(0, e.stealEscapeTimerMs - deltaMs) : 0,
-    fuseMs: e.kind === "demodrone" ? Math.max(0, e.fuseMs - deltaMs) : e.fuseMs,
-  }));
-
-  const surfaceAlive = f.enemies.some((e) => !e.burrowed);
-  if (!surfaceAlive && f.enemies.some((e) => e.burrowed)) {
-    f.enemies = f.enemies.map((e) => {
-      if (!e.burrowed) return e;
-      spawnHitSparks(particles, e.x, e.y, "#90a4ae", 12, 130);
-      combatPopups.push({ id: nextEntityId++, x: e.x, y: e.y - 22, text: msg("popup.burrower_ambush", "BURROWER AMBUSH!"), color: "#cfd8dc", lifeMs: 750 });
-      return { ...e, burrowed: false };
-    });
-  }
-
+  tickEnemyTimers(state, input, deltaMs, f);
+  burrowerAmbush(state, input, deltaMs, f);
   const mimicWake = wakeMimic(f.rareChest, player, floor, f.enemies, makeEnemyEntity, () => nextEntityId++);
   f.rareChest = mimicWake.chest;
   f.enemies = mimicWake.enemies;
