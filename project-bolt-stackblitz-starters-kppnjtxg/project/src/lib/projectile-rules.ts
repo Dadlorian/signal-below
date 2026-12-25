@@ -1,4 +1,5 @@
 import type { CombatPopup, DeepSignalRun, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
+import { touchesWall } from "./rules/walls";
 
 // Tunable numbers for enemy shots meeting walls and props.
 const SHOT_WALL_RADIUS = 3; // how fat a shot is when testing against walls and props
@@ -12,11 +13,9 @@ const SHOT_EDGE = 22; // the engine removes shots closer than this to the arena 
 const SWING_SIGHT_STEPS = [0.2, 0.35, 0.5, 0.65, 0.8]; // points checked between the player and the enemy (walls are at least 26 thick)
 const SWING_SIDE_OFFSET = 0.6; // also check lines to the enemy's sides (times its radius); all must be blocked
 
-// Same test as the engine's collidesWithBlocker: walls, plus props that are not broken yet.
+// Same test as the engine's collidesWithBlocker (both use rules/walls.ts): walls, plus props that are not broken yet.
 function shotTouchesWall(x: number, y: number, room: RoomDefinition, r = SHOT_WALL_RADIUS) {
-  const hitsWall = room.blockers.some((b) => x + r > b.x && x - r < b.x + b.width && y + r > b.y && y - r < b.y + b.height);
-  if (hitsWall) return true;
-  return room.props.some((prop) => !prop.broken && Math.hypot(x - prop.x, y - prop.y) < r + prop.radius);
+  return touchesWall(x, y, room, r);
 }
 
 // Small area hit on the player when an explosive shot hits a wall or runs out of time.

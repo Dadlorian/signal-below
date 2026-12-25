@@ -27,6 +27,9 @@ import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTur
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
 import { dice } from "./dice";
+import { touchesWall } from "./rules/walls";
+import { enemyHitDamage } from "./rules/damage";
+import { clamp } from "./rules/numbers";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -899,10 +902,6 @@ export const RARITY_RANK: Record<GearRarity, number> = {
 
 let nextEntityId = 1;
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
 function normalized(x: number, y: number, fallbackX = 1, fallbackY = 0) {
   const length = Math.hypot(x, y);
   if (length < 0.001) return { x: fallbackX, y: fallbackY };
@@ -914,15 +913,7 @@ function rectOverlaps(ax: number, ay: number, aw: number, ah: number, bx: number
 }
 
 function collidesWithBlocker(x: number, y: number, room: RoomDefinition, radius = PLAYER_RADIUS) {
-  const hitsWall = room.blockers.some(
-    (blocker) =>
-      x + radius > blocker.x &&
-      x - radius < blocker.x + blocker.width &&
-      y + radius > blocker.y &&
-      y - radius < blocker.y + blocker.height,
-  );
-  if (hitsWall) return true;
-  return room.props.some((prop) => !prop.broken && Math.hypot(x - prop.x, y - prop.y) < radius + prop.radius);
+  return touchesWall(x, y, room, radius);
 }
 
 function rollRarity(floor: number, minRarity?: GearRarity): GearRarity {
@@ -1924,7 +1915,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           spawnHitSparks(particles, enemy.x, enemy.y, "#ff6d00", 20, 175);
           combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 24, text: msg("popup.detonated", "DETONATED!"), color: "#ff6d00", lifeMs: 700 });
           if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 56 && player.invulnerableMs <= 0) {
-            const dmg = Math.max(8, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
+            const dmg = enemyHitDamage(enemy.damage, enemyPowerScale, player.guarding ? 0.3 : 1, 8);
             player.health = Math.max(0, player.health - dmg);
             if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "demodrone");
             combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: `-${dmg}`, color: "#ff5f6d", lifeMs: 650 });
@@ -1971,7 +1962,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             const nextX = enemy.x + enemy.chargeDirX * 420 * seconds;
             const nextY = enemy.y + enemy.chargeDirY * 420 * seconds;
             if (Math.hypot(player.x - nextX, player.y - nextY) <= PLAYER_RADIUS + 20 && player.invulnerableMs <= 0) {
-              const dmg = Math.max(12, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
+              const dmg = enemyHitDamage(enemy.damage, enemyPowerScale, player.guarding ? 0.3 : 1, 12);
               player.health = Math.max(0, player.health - dmg);
               player.invulnerableMs = 350;
               if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`);
@@ -1989,11 +1980,11 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
           }
         }
-        const coreShot = thermalCoreShot(enemy, toward, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.9)), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
+        const coreShot = thermalCoreShot(enemy, toward, enemyHitDamage(enemy.damage, enemyPowerScale, 0.9, 8), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
         if (coreShot) return coreShot;
         if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
           // Icicles show a shadow first and only hurt when they land (see icicle-strike.ts).
-          projectiles.push(...makeIcicleStrikes(player, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), () => nextEntityId++));
+          projectiles.push(...makeIcicleStrikes(player, enemyHitDamage(enemy.damage, enemyPowerScale, 0.85, 8), () => nextEntityId++));
           combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: msg("boss.cryo.icicle_collapse", "ICICLE COLLAPSE!"), color: "#80deea", lifeMs: 750 });
           return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
         }
@@ -2016,7 +2007,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             if (Math.hypot(player.x - land.x, player.y - land.y) <= 34 && player.invulnerableMs <= 0) {
               const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
               const blocked = player.guarding && player.stamina > 2;
-              const dmg = justGuarded ? 0 : Math.max(4, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
+              const dmg = justGuarded ? 0 : enemyHitDamage(enemy.damage, enemyPowerScale, blocked ? 0.25 : 1, 4);
               if (dmg > 0) {
                 player.health = Math.max(0, player.health - dmg);
                 if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "flyer");
@@ -2062,7 +2053,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           if (dist <= meleeReach + 8 && player.invulnerableMs <= 0 && enemy.damage > 0) {
             const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
             const blocked = player.guarding && player.stamina > 2;
-            const dmg = justGuarded ? 0 : Math.max(3, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
+            const dmg = justGuarded ? 0 : enemyHitDamage(enemy.damage, enemyPowerScale, blocked ? 0.25 : 1, 3);
             if (dmg > 0) {
               player.health = Math.max(0, player.health - dmg);
               if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
