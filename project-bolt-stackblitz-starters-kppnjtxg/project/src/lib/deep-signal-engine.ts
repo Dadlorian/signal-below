@@ -30,6 +30,7 @@ import { openChest } from "./rules/systems/chest";
 import { swingWeapon } from "./rules/systems/swing";
 import { moveShots, shotsHitPlayer } from "./rules/systems/shots";
 import { enemyTurns } from "./rules/systems/enemies";
+import { collectPickups } from "./rules/systems/pickups";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1619,6 +1620,7 @@ const ENGINE_TOOLS = {
   collidesWithBlocker,
   moveEnemyToPoint,
   recordEnemyDeathTelemetry,
+  recordDiscoveredItem,
 };
 export type EngineTools = typeof ENGINE_TOOLS;
 
@@ -1644,36 +1646,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   enemyTurns(state, input, deltaMs, f);
 
   shotsHitPlayer(state, input, deltaMs, f);
-  for (const pk of pickups) {
-    const nx = clamp(pk.x + pk.vx * seconds, 32, WORLD_WIDTH - 32);
-    const ny = clamp(pk.y + pk.vy * seconds, 32, WORLD_HEIGHT - 32);
-    const nz = Math.max(0, pk.z + pk.vz * seconds);
-    const toPlayer = normalized(player.x - nx, player.y - ny, 0, 0);
-    const magPull = Math.hypot(player.x - nx, player.y - ny) < 115 ? 220 : 0;
-    const mx = clamp(nx + toPlayer.x * magPull * seconds, 32, WORLD_WIDTH - 32);
-    const my = clamp(ny + toPlayer.y * magPull * seconds, 32, WORLD_HEIGHT - 32);
-    if (Math.hypot(player.x - mx, player.y - my) <= PLAYER_RADIUS + 14) {
-      if (pk.goldAmount) {
-        f.carriedGold += pk.goldAmount;
-        f.profile = { ...f.profile, totalGoldEarned: f.profile.totalGoldEarned + pk.goldAmount };
-        f.lastPickupSound = { kind: "gold", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gold_pickup", `+${pk.goldAmount} GOLD`, { n: pk.goldAmount }), color: "#ffcf56", lifeMs: 600 });
-      } else if (pk.diamondAmount) {
-        f.carriedDiamonds += pk.diamondAmount;
-        f.profile = { ...f.profile, totalDiamondsEarned: f.profile.totalDiamondsEarned + pk.diamondAmount };
-        f.lastPickupSound = { kind: "diamond", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gem_pickup", `+${pk.diamondAmount} GEM`, { n: pk.diamondAmount }), color: "#63d2ff", lifeMs: 680 });
-      } else if (pk.item) {
-        carriedGear.push(pk.item);
-        f.profile = recordDiscoveredItem(f.profile, pk.item.baseKey, pk.item.count);
-        f.lastPickupSound = { kind: "gear", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 24, text: pk.item.name, color: "#79f2cc", lifeMs: 750 });
-      }
-    } else {
-      remainingPickups.push({ ...pk, x: mx, y: my, z: nz, vx: nz > 0 ? pk.vx * 0.96 : pk.vx * 0.78, vy: nz > 0 ? pk.vy * 0.96 : pk.vy * 0.78, vz: nz > 0 ? pk.vz - 460 * seconds : 0 });
-    }
-  }
-
+  collectPickups(state, input, deltaMs, f);
   if (player.health <= 0 && !isTraining) {
     // The frame just played goes to settleRun, which works out what a death keeps (src/lib/settle.ts).
     const deathFrame: DeepSignalRun = {
