@@ -1,6 +1,7 @@
 // Field Test PICTURE report. Pure functions, no fs, no game code:
 //   renderFieldHtml(fieldJson, opts)            -> one self-contained HTML page (inline CSS + inline SVG charts)
 //   renderCompareHtml(beforeJson, afterJson, o) -> one page: before vs after, with better/worse arrows per measure
+//   traceDigest(traces)                         -> small timeline/tension numbers from the raw traces (plain JSON), for opts.digest
 // fieldJson is exactly what out/field.json holds. The page loads nothing from the internet: no scripts, no fonts,
 // no images; the only URLs are plain links in the sources list. Same input = same bytes (no dates, no times).
 // Honesty rules, same as report.mjs: hints only, every number says how many tries it rests on, and bots cannot feel fun.
@@ -44,6 +45,8 @@ export function pct(x) {
   const d = Math.abs(v) < 0.1 ? 2 : Math.abs(v) < 100 ? 1 : 0;
   return `${String(Math.round(v * 10 ** d) / 10 ** d)}%`;
 }
+/** a share that metrics.mjs already rounded to 2 decimals: 0 there means "under 0.5%", not nothing */
+const pctR = (x) => (x === 0 ? "under 0.5%" : pct(x));
 /** "12 deaths in 40 tries" plus a "few tries" tag when the count is thin */
 const fewTag = (n) => (n < FEW ? ` <span class="few">few tries</span>` : "");
 const fewWord = (n) => (n < FEW ? " (few tries)" : "");
@@ -78,58 +81,61 @@ function digest(d) {
     ratio[f] = median(rs);
   }
   for (const [, g] of all) for (const [f, n] of Object.entries(g.stuckFloors ?? {})) stuck[+f] = (stuck[+f] || 0) + n;
-  return { all, real, realE, maxF, minA, pool, feel, ratio, stuck };
+  // first floor with any tries (a field trip may start at floor 41): the floor charts start there
+  let f0 = 1; while (f0 < maxF && !pool[f0].a && !feel[f0]) f0++;
+  return { all, real, realE, maxF, f0, span: maxF - f0 + 1, minA, pool, feel, ratio, stuck };
 }
 
 // ---------- charts (inline SVG) ----------
 const W = 980;
-function axisFloors(s, x0, bw, y, maxF, showBoss) {
-  const step = maxF > 60 ? 10 : maxF > 20 ? 5 : 1;
-  for (let f = 1; f <= maxF; f++) {
-    if (f === 1 || f % step === 0) s.push(`<text x="${(x0 + (f - 0.5) * bw).toFixed(1)}" y="${y}" text-anchor="middle" class="ax"${showBoss && isBoss(f) ? ` fill="${GOLD}"` : ""}>${f}</text>`);
+function axisFloors(s, x0, bw, y, D, showBoss) {
+  const step = D.span > 60 ? 10 : D.span > 20 ? 5 : 1;
+  for (let f = D.f0; f <= D.maxF; f++) {
+    if (f === D.f0 || f % step === 0) s.push(`<text x="${(x0 + (f - D.f0 + 0.5) * bw).toFixed(1)}" y="${y}" text-anchor="middle" class="ax"${showBoss && isBoss(f) ? ` fill="${GOLD}"` : ""}>${f}</text>`);
   }
 }
 
 function dangerSvg(D) {
-  const H = 250, L = 46, B = 44, TP = 14, ph = H - B - TP, bw = (W - L - 8) / D.maxF;
+  const H = 250, L = 46, B = 44, TP = 14, ph = H - B - TP, bw = (W - L - 8) / D.span;
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Deaths per 100 tries on each floor">`];
   for (const p of [0, 25, 50, 75, 100]) { const y = TP + ph * (1 - p / 100); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GRID}"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${p}</text>`); }
-  for (let f = 1; f <= D.maxF; f++) {
-    const { a, d } = D.pool[f], x = L + (f - 1) * bw, col = isBoss(f) ? GOLD : MINT;
+  for (let f = D.f0; f <= D.maxF; f++) {
+    const { a, d } = D.pool[f], x = L + (f - D.f0) * bw, col = isBoss(f) ? GOLD : MINT;
     if (a >= D.minA) {
       const h = d / a, bh = Math.max(1.5, ph * h);
       s.push(`<rect x="${(x + 1).toFixed(1)}" y="${(TP + ph - bh).toFixed(1)}" width="${Math.max(0.5, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"${a < FEW ? ` fill-opacity="0.4" stroke="${col}" stroke-dasharray="2 2"` : ""}><title>Floor ${f}${isBoss(f) ? " (boss)" : ""}: ${d} deaths in ${a} tries (${pct(h)})${fewWord(a)}</title></rect>`);
     } else if (a) s.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${(TP + ph - 4).toFixed(1)}" text-anchor="middle" class="ax">?<title>Floor ${f}: only ${a} tries, too few to say</title></text>`);
     if (D.stuck[f]) s.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="ax" fill="${BLUE}">x<title>Floor ${f}: bots got stuck ${D.stuck[f]} times (a bot problem)</title></text>`);
   }
-  axisFloors(s, L, bw, TP + ph + 15, D.maxF, true);
+  axisFloors(s, L, bw, TP + ph + 15, D, true);
   s.push(`<text x="${L}" y="${H - 6}" class="ax">bot stuck:</text></svg>`);
   return s.join("");
 }
 
 /** two panels on one floor axis: top = hero power vs challenge (log scale), bottom = too hard / flow / too easy bands */
 function flowSvg(D) {
-  const H = 330, L = 46, TP = 12, P1 = 110, GAP = 26, P2 = 150, bw = (W - L - 8) / D.maxF;
+  const H = 330, L = 46, TP = 12, P1 = 110, GAP = 26, P2 = 150, bw = (W - L - 8) / D.span;
   const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hero power against the challenge, and the share of tries that looked too hard, in the flow zone or too easy, per floor">`];
   const rs = Object.values(D.ratio).filter((x) => Number.isFinite(x) && x > 0);
-  const lo = Math.min(0.5, ...rs), hi = Math.max(4, ...rs);
+  const lo = Math.min(1, ...rs), hi = Math.max(4, ...rs);
   const l0 = Math.floor(Math.log2(lo)), l1 = Math.ceil(Math.log2(hi));
   const Y1 = (r) => TP + P1 * (1 - (Math.log2(r) - l0) / (l1 - l0));
   for (let e = l0; e <= l1; e++) { const v = 2 ** e, y = Y1(v); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${v === 1 ? DIM : GRID}"${v === 1 ? ' stroke-dasharray="4 3"' : ""}/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${v >= 1 ? v : `1/${1 / v}`}</text>`); }
   s.push(`<text x="${W - 10}" y="${(Y1(1) - 4).toFixed(1)}" text-anchor="end" class="ax">1 = even fight</text>`);
   let path = [];
   const flush = () => { if (path.length > 1) s.push(`<polyline points="${path.join(" ")}" fill="none" stroke="${INK}" stroke-width="2"/>`); path = []; };
-  for (let f = 1; f <= D.maxF; f++) {
-    const r = D.ratio[f], x = L + (f - 0.5) * bw;
+  for (let f = D.f0; f <= D.maxF; f++) {
+    const r = D.ratio[f], x = L + (f - D.f0 + 0.5) * bw;
     if (!Number.isFinite(r) || r <= 0) { flush(); continue; }
     path.push(`${x.toFixed(1)},${Y1(r).toFixed(1)}`);
-    s.push(`<circle cx="${x.toFixed(1)}" cy="${Y1(r).toFixed(1)}" r="2.4" fill="${isBoss(f) ? GOLD : INK}"><title>Floor ${f}: the hero could take about ${f1(r)} hits for every hit needed to kill an enemy${D.feel[f] ? ` (${D.feel[f].n} tries${fewWord(D.feel[f].n)})` : ""}</title></circle>`);
+    const v = D.feel[f], zone = !v ? null : v.anx >= v.flo && v.anx >= v.bor ? [RED, "mostly too hard"] : v.bor > v.flo ? [DIM, "mostly too easy"] : [MINT, "mostly flow"];
+    s.push(`<circle cx="${x.toFixed(1)}" cy="${Y1(r).toFixed(1)}" r="${isBoss(f) ? 4 : 3}" fill="${zone ? zone[0] : INK}"${isBoss(f) ? ` stroke="${GOLD}" stroke-width="1.5"` : ""}><title>Floor ${f}${isBoss(f) ? " (boss)" : ""}: the hero could take about ${f1(r)} hits for every hit needed to kill an enemy${v ? `; ${zone[1]} (${v.n} tries${fewWord(v.n)})` : ""}</title></circle>`);
   }
   flush();
   const T2 = TP + P1 + GAP;
   for (const p of [0, 50, 100]) { const y = T2 + P2 * (1 - p / 100); s.push(`<text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${p}%</text>`); }
-  for (let f = 1; f <= D.maxF; f++) {
-    const x = L + (f - 1) * bw, v = D.feel[f];
+  for (let f = D.f0; f <= D.maxF; f++) {
+    const x = L + (f - D.f0) * bw, v = D.feel[f];
     if (!v) { if (D.pool[f].a) s.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${(T2 + P2 / 2).toFixed(1)}" text-anchor="middle" class="ax">?<title>Floor ${f}: too few tries to say</title></text>`); continue; }
     let y = T2;
     for (const [share, col, name] of [[v.anx, RED, "too hard"], [v.flo, MINT, "flow zone"], [v.bor, DIM, "too easy"]]) {
@@ -138,7 +144,7 @@ function flowSvg(D) {
       y += hh;
     }
   }
-  axisFloors(s, L, bw, T2 + P2 + 15, D.maxF, true);
+  axisFloors(s, L, bw, T2 + P2 + 15, D, true);
   s.push("</svg>");
   return s.join("");
 }
@@ -166,8 +172,7 @@ function levelSvg(d) {
 }
 
 function curveSvg(d, D) {
-  const good = D.all.filter(([k, g]) => k.endsWith("/good") && g.M7?.curve?.length);
-  const keys = good.length ? good : D.all.filter(([, g]) => g.M7?.curve?.length);
+  const keys = D.all.filter(([, g]) => g.M7?.curve?.length);
   if (!keys.length) return "";
   const H = 280, L = 46, B = 34, TP = 12, pw = W - L - 130, ph = H - B - TP;
   const tm = Math.max(1, ...keys.map(([, g]) => Math.max(...g.M7.curve.map((p) => p[0])))) / 60000;
@@ -183,7 +188,7 @@ function curveSvg(d, D) {
   for (const [k, g] of keys) {
     const p = personaOf(k), pts = [[0, 0]]; let prev = 0;
     for (const [t, f] of g.M7.curve) { pts.push([t / 60000, prev], [t / 60000, f]); prev = f; }
-    s.push(`<polyline points="${pts.map(([m, f]) => `${X(m).toFixed(1)},${Y(f).toFixed(1)}`).join(" ")}" fill="none" stroke="${cols[p]}" stroke-width="2"${p === "masher" ? ' stroke-dasharray="5 4"' : ""}><title>${esc(k)}: deepest floor ${prev}</title></polyline>`);
+    s.push(`<polyline points="${pts.map(([m, f]) => `${X(m).toFixed(1)},${Y(f).toFixed(1)}`).join(" ")}" fill="none" stroke="${cols[p]}" stroke-width="2"${p === "masher" ? ' stroke-dasharray="5 4"' : k.endsWith("/new") ? ' stroke-dasharray="2 3" stroke-opacity="0.8"' : ""}><title>${esc(k)}: deepest floor ${prev}</title></polyline>`);
     ends.push([Y(prev), X(g.M7.curve[g.M7.curve.length - 1][0] / 60000), k, prev, cols[p]]);
   }
   ends.sort((a, b) => a[0] - b[0]);
@@ -191,6 +196,138 @@ function curveSvg(d, D) {
   for (const [y, x, k, f, c] of ends) s.push(`<text x="${(x + 6).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="ax" fill="${c}">${esc(k)} (${f})</text>`);
   s.push("</svg>");
   return s.join("");
+}
+
+/** danger heat strip: one row per bot player, one cell per floor; brighter red = more of its tries ended in death */
+function heatSvg(d, D) {
+  const rows = D.all;
+  if (!rows.length) return "";
+  const L = 130, RH = 16, TP = 6, bw = (W - L - 8) / D.span, H = TP + rows.length * RH + 22;
+  const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Deaths per try on each floor, one row per bot player">`];
+  rows.forEach(([k, g], i) => {
+    const y = TP + i * RH;
+    s.push(`<text x="${L - 8}" y="${y + 12}" text-anchor="end" class="ax" fill="${INK}">${esc(k)}</text>`);
+    for (let f = D.f0; f <= D.maxF; f++) {
+      const r = g.M1?.hazard?.[f], x = L + (f - D.f0) * bw;
+      if (!r || !r.attempts) continue;
+      const h = r.deaths / r.attempts, thin = r.attempts < D.minA;
+      const fill = thin ? GRID : h === 0 ? "#123b2f" : RED;
+      s.push(`<rect x="${(x + 0.5).toFixed(1)}" y="${y + 1}" width="${Math.max(0.5, bw - 1).toFixed(1)}" height="${RH - 3}" fill="${fill}"${!thin && h > 0 ? ` fill-opacity="${(0.25 + 0.75 * h).toFixed(2)}"` : ""}${isBoss(f) ? ` stroke="${GOLD}" stroke-width="1"` : ""}><title>${esc(k)}, floor ${f}${isBoss(f) ? " (boss)" : ""}: ${r.deaths} deaths in ${r.attempts} tries${thin ? " (too few to say)" : ` (${pct(h)})${fewWord(r.attempts)}`}</title></rect>`);
+    }
+  });
+  axisFloors(s, L, bw, TP + rows.length * RH + 14, D, true);
+  s.push("</svg>");
+  return s.join("");
+}
+
+const rarePlus = (r) => !["common", "uncommon"].includes(String(r || "").toLowerCase());
+/** traces (signal-field-trace/1, plain JSON) -> { tension: {floor: {tries, clutch, died}}, timeline: {name, minutes, lanes} }. Pure, deterministic. */
+export function traceDigest(traces) {
+  const ts = (traces ?? []).filter((t) => t?.meta && Array.isArray(t.events));
+  if (!ts.length) return null;
+  const realT = ts.filter((t) => t.meta.persona !== "masher"), use = realT.length ? realT : ts;
+  const tension = {};
+  for (const t of use) {
+    const nd = new Set();
+    for (const e of t.events) {
+      const k = `${e.run}:${e.floor}`;
+      if (e.type === "floor-start") (tension[e.floor] ||= { tries: 0, clutch: 0, died: 0 }).tries++;
+      else if (e.type === "near-death") nd.add(k);
+      else if (e.type === "floor-clear" && nd.has(k) && tension[e.floor]) tension[e.floor].clutch++;
+      else if (e.type === "death" && tension[e.floor]) tension[e.floor].died++;
+    }
+  }
+  // one campaign as a timeline: careful/good if there is one, else the first good player, else the first
+  const by = (p, sk) => ts.filter((t) => (!p || t.meta.persona === p) && (!sk || t.meta.skill === sk)).sort((a, b) => a.meta.seed - b.meta.seed)[0];
+  const t = by("careful", "good") ?? by(null, "good") ?? by(null, null);
+  const lanes = { floor: [], level: [], boss: [], clutch: [], first: [], gear: [], death: [] };
+  let best = 0; const nd = new Set(); const m = (e) => Math.round(e.t / 600) / 100;
+  for (const e of t.events) {
+    const k = `${e.run}:${e.floor}`;
+    if (e.type === "floor-start" && e.floor > best) { best = e.floor; if (best > 1) lanes.floor.push(m(e)); }
+    else if (e.type === "level-up") lanes.level.push(m(e));
+    else if (e.type === "boss-win") lanes.boss.push(m(e));
+    else if (e.type === "near-death") nd.add(k);
+    else if (e.type === "floor-clear" && nd.has(k)) lanes.clutch.push(m(e));
+    else if (e.type === "first-seen") lanes.first.push(m(e));
+    else if (e.type === "loot" && e.kind === "gear" && (e.isNew || rarePlus(e.rarity))) lanes.gear.push(m(e));
+    else if (e.type === "death") lanes.death.push(m(e));
+  }
+  return { tension, timeline: { name: `${t.meta.persona}/${t.meta.skill}, seed ${t.meta.seed}`, minutes: Math.round((t.end?.t ?? 0) / 600) / 100, lanes } };
+}
+
+const LANES = [["floor", "new floor", MINT], ["level", "level-up", GOLD], ["boss", "boss beaten", "#ffffff"], ["clutch", "close call won", BLUE], ["first", "first sighting (enemy, item, boss, sector)", "#c99bff"], ["gear", "new or Rare+ gear", "#ffb37a"], ["death", "death", RED]];
+function rhythmSvg(tl) {
+  if (!tl || !tl.minutes) return "";
+  const L = 190, RH = 24, TP = 6, H = TP + LANES.length * RH + 32, pw = W - L - 12;
+  const step = tl.minutes > 120 ? 20 : tl.minutes > 40 ? 10 : 5, tmax = Math.max(step, Math.ceil(tl.minutes / step) * step);
+  const X = (mm) => L + pw * mm / tmax;
+  const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="One campaign as a timeline: level-ups, boss wins, close calls, new things and deaths over game-minutes">`];
+  for (let mm = 0; mm <= tmax; mm += step) s.push(`<line x1="${X(mm).toFixed(1)}" x2="${X(mm).toFixed(1)}" y1="${TP}" y2="${TP + LANES.length * RH}" stroke="${GRID}"/><text x="${X(mm).toFixed(1)}" y="${TP + LANES.length * RH + 14}" text-anchor="middle" class="ax">${mm}</text>`);
+  s.push(`<text x="${(L + pw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" class="ax">game-minutes played</text>`);
+  LANES.forEach(([k, name, col], i) => {
+    const y = TP + i * RH, v = tl.lanes[k] ?? [];
+    s.push(`<text x="${L - 8}" y="${y + 15}" text-anchor="end" class="ax" fill="${col}">${esc(name.split(" (")[0])} (${v.length})</text>`);
+    s.push(`<path d="${v.map((mm) => `M${X(mm).toFixed(1)} ${y + 4}v${RH - 8}`).join("")}" stroke="${col}" stroke-width="1.4" stroke-opacity="${v.length > 300 ? 0.45 : 0.9}"><title>${esc(name)}: ${v.length} times</title></path>`);
+  });
+  s.push("</svg>");
+  return s.join("");
+}
+
+function tensionSvg(dg, D) {
+  if (!dg?.tension) return "";
+  const H = 220, L = 46, B = 30, TP = 12, ph = H - B - TP, bw = (W - L - 8) / D.span;
+  const s = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Close calls per 100 tries on each floor">`];
+  for (const p of [0, 25, 50, 75, 100]) { const y = TP + ph * (1 - p / 100); s.push(`<line x1="${L}" x2="${W - 8}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${GRID}"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="ax">${p}</text>`); }
+  for (let f = D.f0; f <= D.maxF; f++) {
+    const r = dg.tension[f], x = L + (f - D.f0) * bw;
+    if (!r || !r.tries) continue;
+    if (r.tries < D.minA) { s.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${(TP + ph - 4).toFixed(1)}" text-anchor="middle" class="ax">?<title>Floor ${f}: only ${r.tries} tries</title></text>`); continue; }
+    const c = r.clutch / r.tries, dd = r.died / r.tries, op = r.tries < FEW ? ' fill-opacity="0.4"' : "";
+    const hc = ph * c, hd = ph * dd;
+    s.push(`<rect x="${(x + 1).toFixed(1)}" y="${(TP + ph - hc).toFixed(1)}" width="${Math.max(0.5, bw - 2).toFixed(1)}" height="${hc.toFixed(1)}" fill="${BLUE}"${op}><title>Floor ${f}: ${r.clutch} close calls won in ${r.tries} tries (${pct(c)})${fewWord(r.tries)}</title></rect>`);
+    s.push(`<rect x="${(x + 1).toFixed(1)}" y="${(TP + ph - hc - hd).toFixed(1)}" width="${Math.max(0.5, bw - 2).toFixed(1)}" height="${hd.toFixed(1)}" fill="${RED}" fill-opacity="${r.tries < FEW ? 0.2 : 0.45}"><title>Floor ${f}: ${r.died} deaths in ${r.tries} tries (${pct(dd)})${fewWord(r.tries)}</title></rect>`);
+  }
+  axisFloors(s, L, bw, TP + ph + 15, D, true);
+  s.push("</svg>");
+  return s.join("");
+}
+
+/** one plain line: the game-design idea behind a chart, from the Field Test's own sources only */
+const idea = (name, text) => `<p class="idea"><b>Idea behind it: ${esc(name)}.</b> ${text}</p>`;
+
+/** 3-5 experiments to try, made from the findings. Ideas, not answers. */
+function experiments(d, D) {
+  const out = [], T = d.thresholds ?? {};
+  const bosses = []; for (let f = 10; f <= D.maxF; f += 10) if (D.pool[f]?.a) bosses.push([f, D.pool[f].a, D.pool[f].d]);
+  const wall = bosses.find(([, a, dd]) => a >= FEW && dd / a >= 0.5);
+  if (wall) {
+    const [f, a, dd] = wall, lo = f - 9, flows = []; for (let g = lo; g <= f; g++) if (D.feel[g]) flows.push(D.feel[g].anx);
+    out.push([`The floor ${f} boss is a wall`, `It won ${dd} of ${a} fights (${pct(dd / a)})${fewTag(a)}.${flows.length ? ` On floors ${lo}-${f} up to ${pct(Math.max(...flows))} of tries looked "too hard".` : ""}`,
+      `Make the floor ${f} boss a little weaker (for example 15% less health) and run compare.`, `deaths on floor ${f}; more "flow zone" on floors ${lo}-${f}; runs needed to beat it`, `fewer close boss wins; the floors after it may feel too easy`]);
+  }
+  const real = D.realE.length ? D.realE : D.all;
+  const dr = real.map(([k, g]) => [k, g.M4?.longestDroughtMin, g.M4?.lateLevel]).filter(([, v]) => Number.isFinite(v)).sort((a, b) => b[1] - a[1])[0];
+  if (dr && dr[1] >= (T.droughtMin ?? 10)) out.push([`Long waits for a level-up`, `${esc(dr[0])} went about ${fl(dr[1])} game-minutes with no level-up${dr[2] ? ` (levels reach about ${dr[2]})` : ""}. Part of that can be the built-in stall at the end of a campaign.`,
+    `Make late levels need a bit less XP (a faster XP curve${dr[2] ? ` for levels near ${dr[2]}` : ""}) and run compare.`, `longest wait for a level-up; each level-up vs the one before stays near ${T.healthyLow ?? 1}x-${T.healthyHigh ?? 1.5}x`, `the hero may out-grow the floors (more "too easy"); a level-up may feel less special`]);
+  const zr = real.map(([k, g]) => [k, g.M6?.share, g.M6?.deaths]).filter(([, v]) => Number.isFinite(v)).sort((a, b) => b[1] - a[1])[0];
+  if (zr && zr[1] > (T.zeroRewardShare ?? 0.25)) out.push([`Deaths that give nothing back`, `For ${esc(zr[0])}, ${pct(zr[1])} of ${zr[2]} deaths gained nothing (no level, floor, gear or gold).`,
+    `Let a death keep a little more (some XP, or more of the gold) and run compare.`, `deaths with nothing gained; runs in a row with no new floor`, `less tension: dying costs less, so close calls may matter less`]);
+  const eq = real.map(([, g]) => g.M5?.equippedShare).filter(Number.isFinite);
+  if (eq.length && Math.max(...eq) < 0.1) out.push([`Most gear is never worn`, `Only ${pctR(Math.min(...eq))} to ${pctR(Math.max(...eq))} of the gear found ever got equipped.`,
+    `Give fewer drops that are more often an upgrade (or a clear "better than yours" mark) and run compare.`, `gear that ever got worn`, `rewards per game-minute go down; long stretches with nothing new may grow`]);
+  const easy = (d.warnings ?? []).filter((w) => w.id === "M2" && /too easy/.test(w.text) && w.persona !== "masher").sort((a, b) => (b.last - b.floor) - (a.last - a.floor))[0];
+  if (easy) out.push([`Floors ${easy.floor}-${easy.last} may feel too easy`, `${esc(easy.persona)}/${esc(easy.skill)}: most tries there were quick and nearly untouched.`,
+    `Add a few more or tougher enemies on floors ${easy.floor}-${easy.last} and run compare.`, `more "flow zone" on floors ${easy.floor}-${easy.last}`, `more deaths there; slower start for new players`]);
+  if (d.overview?.M10?.masherBeatsCareful) out.push([`Mashing beats careful play`, `The masher reached floor ${fl(d.overview.M10.masher)}, careful play floor ${fl(d.overview.M10.careful)}.`,
+    `Make guarding or dodging pay off more (or mashing cost more) and run compare.`, `careful player goes deeper than the masher`, `the game may get harder for new players`]);
+  return out.slice(0, 5);
+}
+function nextSection(d, D, A) {
+  const ex = experiments(d, D);
+  A(`<h2>What to test next</h2><p>Ideas to try, <b>not answers</b>. Each one comes from a finding above. Change one thing, then run <span class="mono">node playtest/playtest.mjs compare</span> and look at the measure that should get better, and the one that could get worse.</p>`);
+  if (!ex.length) { A(`<p class="dim">Nothing in this run points at an obvious experiment. Try your own idea and compare.</p>`); return; }
+  ex.forEach(([h, why, tryIt, better, worse], i) => A(`<div class="card g"><h3>${i + 1}. ${h}</h3>${why}<br><b>Try:</b> ${esc(tryIt)}<br><span class="up">Should get better:</span> ${esc(better)}<br><span class="down">Could get worse:</span> ${esc(worse)}</div>`));
 }
 
 // ---------- page pieces ----------
@@ -221,7 +358,9 @@ td{padding:7px 10px;border-bottom:1px solid ${GRID};white-space:nowrap} td.r,th.
 details{border:1px solid ${GRID};border-radius:6px;padding:8px 14px;background:#0a1210;margin:10px 0}
 summary{cursor:pointer;color:${GOLD}} details li{margin:6px 0;font-size:14.5px}
 .big{font:700 20px ui-monospace,Consolas,monospace;color:${GOLD};border:1px solid ${GOLD};border-radius:8px;padding:16px;margin:40px 0 0;text-align:center}
-ol li{margin:9px 0}`;
+ol li{margin:9px 0}
+h3.sub{color:${MINT};font-size:16px;margin:26px 0 4px}
+.idea{font-size:13.5px;color:${DIM};border-left:2px solid ${GOLD};padding:2px 0 2px 10px;margin:10px 0} .idea b{color:${GOLD}}`;
 const page = (title, body) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
@@ -271,44 +410,48 @@ ${broken ? `<div class="tile"><div class="n r">${broken}</div><div class="l">cam
   const M10 = O.M10;
   if (M10) card(M10.masherBeatsCareful ? "Button-mashing went deeper than careful play" : "Playing carefully pays off",
     `The careful good bot reached floor ${fl(M10.careful)}. The button-masher (same skill numbers, just swings non-stop) reached floor ${fl(M10.masher)}. ${M10.masherBeatsCareful ? "That is a warning sign: skill may not be paying off." : "If mashing had gone deeper, that would be a warning sign; it did not."}`);
-  if (cg?.M4) card("Level-up rhythm", `Early levels take about ${fl(cg.M4.earlyMinutes)} game-minutes each for ${esc(cgName)}.${cg.M4.lateMinutes != null ? ` Around level ${cg.M4.lateLevel} it is about ${fl(cg.M4.lateMinutes)} minutes each.` : ""} The longest wait with no level-up was about ${fl(cg.M4.longestDroughtMin)} minutes (${cg.M4.count} level-ups seen).`);
+  if (cg?.M4) card("Level-up rhythm", `${cg.M4.earlyMinutes != null ? `Early levels take about ${fl(cg.M4.earlyMinutes)} game-minutes each for ${esc(cgName)}.` : `For ${esc(cgName)}:`}${cg.M4.lateMinutes != null ? ` Around level ${cg.M4.lateLevel} it is about ${fl(cg.M4.lateMinutes)} minutes each.` : ""} The longest wait with no level-up was about ${fl(cg.M4.longestDroughtMin)} minutes (${cg.M4.count} level-ups seen).`);
   const eq = real.map(([, g]) => g.M5?.equippedShare).filter(Number.isFinite), gear = real.reduce((s, [, g]) => s + (g.M5?.gearFound ?? 0), 0);
   const inrun = real.map(([, g]) => g.M8?.inRun).filter(Number.isFinite);
-  if (eq.length) card("Gear found vs gear worn", `The bots picked up ${num(gear)} pieces of gear. ${pct(Math.min(...eq))} to ${pct(Math.max(...eq))} of it was ever equipped (the bots press EQUIP BEST in town).${inrun.length ? ` About ${pct(Math.min(...inrun))} to ${pct(Math.max(...inrun))} of the hero's power was gained inside a run; the rest was already there at DEPLOY.` : ""} A measurement, not a problem by itself.`);
+  if (eq.length) card("Gear found vs gear worn", `The bots picked up ${num(gear)} pieces of gear. Of that, ${pctR(Math.min(...eq))} to ${pctR(Math.max(...eq))} was ever equipped (the bots press EQUIP BEST in town).${inrun.length ? ` About ${pctR(Math.min(...inrun))} to ${pctR(Math.max(...inrun))} of the hero's power was gained inside a run; the rest was already there at DEPLOY.` : ""} A measurement, not a problem by itself.`);
   const clutch = D.all.reduce((s, [, g]) => s + (g.highlights ?? []).filter((h) => h.kind === "clutch").reduce((a, h) => a + h.n, 0), 0);
   const closeb = D.all.reduce((s, [, g]) => s + (g.highlights ?? []).filter((h) => h.kind === "close-boss").reduce((a, h) => a + h.n, 0), 0);
-  if (clutch || closeb) card("Close calls", `${num(clutch)} times a hero dropped under ${d.thresholds?.anxietyHp ?? 15}% health and still cleared the floor, and ${num(closeb)} bosses were beaten with under a quarter of health left.${cg?.M9 ? ` ${esc(cgName)} had about ${fl(cg.M9.clutchPerHour)} of these per game-hour.` : ""}`);
+  if (clutch || closeb) card("Close calls", `${num(clutch)} times a hero dropped under ${d.thresholds?.anxietyHp ?? 15}% health and still cleared the floor, and ${num(closeb)} boss${closeb === 1 ? " was" : "es were"} beaten with under a quarter of health left.${cg?.M9 ? ` ${esc(cgName)} had about ${fl(cg.M9.clutchPerHour)} of these per game-hour.` : ""}`);
   return { clutch, closeb };
 }
 
 function dangerSection(d, D, A) {
-  A(`<h2>How dangerous is each floor?</h2>
+  A(`<h2>How dangerous is it?</h2>
 <p>Each bar is one floor: how many tries out of 100 ended in death (the real bot players added together${D.realE.length < D.all.length ? "; the masher is left out" : ""}). Gold bars are bosses. Pale dashed bars rest on fewer than ${FEW} tries. Hover a bar for the exact count.</p>
-<div class="fig">${dangerSvg(D)}<div class="key"><span class="sw" style="background:${MINT}"></span>normal floor<span class="sw" style="background:${GOLD}"></span>boss floor<span class="sw" style="background:${MINT};opacity:.4"></span>few tries (under ${FEW}) &nbsp; ? = fewer than ${D.minA} tries, too few to say &nbsp; <span style="color:${BLUE}">x</span> = bots got stuck there (a bot problem)</div></div>`);
+<div class="fig">${dangerSvg(D)}<div class="key"><span class="sw" style="background:${MINT}"></span>normal floor<span class="sw" style="background:${GOLD}"></span>boss floor<span class="sw" style="background:${MINT};opacity:.4"></span>few tries (under ${FEW}) &nbsp; ? = fewer than ${D.minA} tries, too few to say &nbsp; <span style="color:${BLUE}">x</span> = bots got stuck there (a bot problem)</div></div>
+${idea("challenge curve and danger spikes", "Death chance per floor, measured from simulated play, shows where the game gets harder and where it jumps suddenly (Isaksen 2018; Politowski 2023).")}
+<h3 class="sub">Each bot player, floor by floor</h3><p>One row per bot player. Brighter red = more of its tries on that floor ended in death; dark green = tried and never died; gold outline = boss floor. Empty = never got there.</p>
+<div class="fig">${heatSvg(d, D)}</div>`);
   const hard = Object.entries(D.pool).filter(([f, r]) => !isBoss(+f) && r.a >= 20).map(([f, r]) => [r.d / r.a, +f, r.a, r.d]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0];
-  A(`<p class="small dim">Why it matters: Isaksen 2018 (death chance per level from simulated play); Politowski 2023 (look for sudden spikes).${hard ? ` The deadliest normal floor with at least 20 tries was floor ${hard[1]}: ${hard[3]} deaths in ${hard[2]} tries (${pct(hard[0])}).` : ""} Deep floors have few tries, so read the right-hand end with care.</p>`);
+  A(`<p class="small dim">${hard ? `The deadliest normal floor with at least 20 tries was floor ${hard[1]}: ${hard[3]} deaths in ${hard[2]} tries (${pct(hard[0])}).` : ""} Deep floors have few tries, so read the right-hand end with care.</p>`);
   const rows = [];
   for (let f = 10; f <= D.maxF; f += 10) {
     const { a, d: dd } = D.pool[f]; if (!a) continue;
     const tries = D.realE.map(([, g]) => g.M11?.runsToBeatBoss?.[f]).filter((x) => x != null);
     rows.push(`<tr><td>floor ${f}</td><td class="r">${a}${fewTag(a)}</td><td class="r">${dd}</td><td class="r">${pct(dd / a)}</td><td>${tries.length} of ${D.realE.length || D.all.length} player types</td><td>${!tries.length ? "-" : Math.min(...tries) === Math.max(...tries) ? fl(tries[0]) : `${fl(Math.min(...tries))} to ${fl(Math.max(...tries))}`}</td></tr>`);
   }
-  if (rows.length) A(`<div class="tw"><table><tr><th>Boss floor</th><th class="r">tries</th><th class="r">deaths</th><th class="r">deaths (share)</th><th>beaten by</th><th>runs needed to beat it</th></tr>${rows.join("")}</table></div>`);
+  if (rows.length) A(`${idea("clear goals", "A boss every 10 floors gives the next thing to aim for; clear goals are one of the conditions for flow (Csikszentmihalyi, via Chen).")}<div class="tw"><table><tr><th>Boss floor</th><th class="r">tries</th><th class="r">deaths</th><th class="r">deaths (share)</th><th>beaten by</th><th>runs needed to beat it</th></tr>${rows.join("")}</table></div>`);
 }
 
 function flowSection(d, D, A) {
   const T = d.thresholds ?? {};
-  A(`<h2>Flow: hero power vs challenge</h2>
-<p><b>Top:</b> how strong the hero is against that floor: how many hits the hero can take for every hit needed to kill an enemy (middle value across players). Above the dashed line the hero out-lasts the enemies; below it, the enemies win the trade.</p>
+  A(`<h2>Is the flow too hard or too easy?</h2>
+<p><b>Top:</b> how strong the hero is against that floor: how many hits the hero can take for every hit needed to kill an enemy (middle value across players). Above the dashed line the hero out-lasts the enemies; below it, the enemies win the trade. Each dot is coloured by what most tries on that floor looked like (red too hard, green flow, grey too easy); gold ring = boss.</p>
 <p><b>Bottom:</b> every try sorted into one of three boxes. <b style="color:${RED}">Too hard</b>: the hero died or dropped under ${T.anxietyHp ?? 15}% health. <b style="color:${DIM}">Too easy</b>: never under ${T.boredomHp ?? 90}% health and cleared faster than most floors. <b style="color:${MINT}">Flow zone</b>: everything in between. These cut-offs are our own choices.</p>
-<div class="fig">${flowSvg(D)}<div class="key"><span class="sw" style="background:${INK}"></span>hero power vs challenge<span class="sw" style="background:${RED}"></span>might feel too hard<span class="sw" style="background:${MINT}"></span>flow zone<span class="sw" style="background:${DIM}"></span>might feel too easy &nbsp; pale = few tries &nbsp; gold numbers = boss floors</div></div>
-<p class="small dim">Why it matters: Flow (Csikszentmihalyi, via Jenova Chen's Flow in Games) and Game Developer's "The flow applied to game design": a challenge matched to skill keeps players in; too hard feels stressful, too easy feels flat.</p>`);
+<div class="fig">${flowSvg(D)}<div class="key"><span class="sw" style="background:${INK}"></span>hero power vs challenge (dots)<span class="sw" style="background:${RED}"></span>might feel too hard<span class="sw" style="background:${MINT}"></span>flow zone<span class="sw" style="background:${DIM}"></span>might feel too easy &nbsp; pale = few tries &nbsp; gold numbers = boss floors</div></div>
+${idea("challenge-skill balance (the flow channel)", "A challenge matched to the player's skill keeps them in; too hard feels stressful (anxiety), too easy feels flat (boredom). Flow (Csikszentmihalyi, via Jenova Chen's Flow in Games); Game Developer, \"The flow applied to game design\".")}`);
 }
 
 function levelSection(d, A) {
   const rows = ordered(d).filter(([, g]) => g.M4);
   if (!rows.length) return;
-  A(`<h2>Level-up rhythm</h2><p>How long one level-up takes, in game-minutes: early levels, late levels and the longest wait with none. Hover a bar for the numbers.</p>
+  A(`<h2>What's the rhythm?</h2><p>Level-ups, rewards, new things and close calls: how often something good (or scary) happens.</p>
+<h3 class="sub">Level-ups</h3><p>How long one level-up takes, in game-minutes: early levels, late levels and the longest wait with none. Hover a bar for the numbers.</p>
 <div class="fig">${levelSvg(d)}<div class="key"><span class="sw" style="background:${MINT}"></span>early levels (1-5), each<span class="sw" style="background:${GOLD}"></span>late levels, each<span class="sw" style="background:${RED}"></span>longest wait</div></div>
 <div class="tw"><table><tr><th>Player</th><th class="r">level-ups seen</th><th class="r">early levels</th><th class="r">late levels</th><th class="r">each one vs the one before</th><th class="r">longest wait</th></tr>`);
   for (const [k, g] of rows) {
@@ -316,16 +459,29 @@ function levelSection(d, A) {
     A(`<tr><td>${esc(k)}</td><td class="r">${m.count}${m.count < FEW ? ` <span class="few">few</span>` : ""}</td><td class="r">${fl(m.earlyMinutes)} min</td><td class="r">${m.lateMinutes != null ? `${fl(m.lateMinutes)} min (near lv ${m.lateLevel})` : "-"}</td><td class="r">${m.medianRatio == null ? "-" : `${fl(m.medianRatio)}x`}</td><td class="r">${fl(m.longestDroughtMin)} min</td></tr>`);
   }
   const rs = rows.map(([, g]) => g.M4.medianRatio).filter(Number.isFinite), T = d.thresholds ?? {};
-  A(`</table></div><p class="small dim">Why it matters: Game Balance Concepts, Level 7 (Advancement, Progression and Pacing): each new level should take a little longer than the last (here a smooth climb is ${T.healthyLow ?? 1}x to ${T.healthyHigh ?? 1.5}x).${rs.length ? ` The middle step here is ${fl(Math.min(...rs))}x to ${fl(Math.max(...rs))}x.` : ""} a327ex calls XP a "fixed interval" reward, the steady drumbeat under everything else.</p>`);
+  A(`</table></div>${idea("advancement pacing", `Each new level should take a little longer than the last (here a smooth climb is ${T.healthyLow ?? 1}x to ${T.healthyHigh ?? 1.5}x per level; Game Balance Concepts, Level 7).${rs.length ? ` The middle step here is ${fl(Math.min(...rs))}x to ${fl(Math.max(...rs))}x.` : ""} a327ex calls XP a "fixed interval" reward, the steady drumbeat under everything else.`)}`);
 }
 
 function momentumSection(d, D, A) {
   const svg = curveSvg(d, D);
   const mode = d.meta?.mode ?? "full";
-  A(`<h2>Momentum: progress over time</h2><p>Deepest floor reached as game time goes by (the first campaign of each ${D.all.some(([k]) => k.endsWith("/good")) ? "good-skill " : ""}bot player). Steep = fast progress. Long flat parts are where a player keeps playing without getting anywhere new.</p>
+  A(`<h2>Progress over time?</h2><p>Deepest floor reached as game time goes by, one line per bot player (its first campaign; dotted = new player, dashed = masher). Steep = fast progress. Long flat parts are where a player keeps playing without getting anywhere new.</p>
 ${svg ? `<div class="fig">${svg}</div>` : `<p class="dim">No progress curve in this run.</p>`}
 <div class="card b"><b>Built-in stalls:</b> a campaign stops by itself after ${PLATEAU_RUNS} runs in a row with nothing new (no new floor, no level-up, no new item), or after ${BUDGET[mode] ?? BUDGET.full} runs. So every campaign that does not win ends in a flat part on purpose. The flat end of each line shows <i>where</i> the bots hit their limit, more than <i>whether</i> a player would.</div>
-<p class="small dim">Why it matters: Chris Crawford (quoted in Wikipedia, Dynamic game difficulty balancing): progress over time should curve smoothly and steadily upward.</p>`);
+${idea("momentum", "Progress over time should curve smoothly and steadily upward (Chris Crawford, quoted in Wikipedia: Dynamic game difficulty balancing). Long flat parts are where momentum is lost.")}`);
+}
+
+function rhythmExtra(d, D, o, A) {
+  const dg = o.digest;
+  if (!dg) return;
+  const tl = dg.timeline, rpm = median(D.all.map(([, g]) => g.M5?.perMinute).filter(Number.isFinite));
+  if (tl?.minutes) A(`<h3 class="sub">One campaign as a timeline</h3><p>Every tick is one moment in one campaign (${esc(tl.name)}, ${f1(tl.minutes)} game-minutes). Gaps in a row = a long stretch without that kind of moment.${rpm != null ? ` Across all players: about ${f1(rpm)} rewards per game-minute (middle value).` : ""}</p>
+<div class="fig">${rhythmSvg(tl)}</div>
+${idea("reward pacing", "Mix steady rewards (XP, level-ups) with event rewards (bosses, new things, good drops) so something keeps happening (a327ex, Roguelite Design Analysis), and check that the rewards actually matter (de Mesentier Silva, AAAI).")}`);
+  const t = tensionSvg(dg, D);
+  if (t) A(`<h3 class="sub">Close calls per floor (tension)</h3><p>Out of 100 tries on each floor: <b style="color:${BLUE}">blue</b> = the hero dropped under ${d.thresholds?.anxietyHp ?? 15}% health and still cleared the floor; <b style="color:${RED}">red</b> = died. Real bot players added together${D.realE.length < D.all.length ? " (masher left out)" : ""}; pale = few tries.</p>
+<div class="fig">${t}</div>
+${idea("near-miss tension", "Close calls counted from simulated play (Isaksen 2018); a hard fight you only just win sits at the top of the flow zone (Flow, via Chen). Some is exciting; red without blue may just feel unfair.")}`);
 }
 
 /** how many tries (or campaigns, deaths, level-ups) a warning rests on, from the group that shows the numbers */
@@ -354,7 +510,7 @@ function quitSection(d, D, A) {
     buckets.set(k, b);
   }
   const rows = [...buckets.values()].sort((a, b) => b.who.size - a.who.size || String(a.w.id).localeCompare(String(b.w.id))).slice(0, 6);
-  A(`<h2>Moments a player might quit</h2><p>Sorted by how many of the ${D.all.length} bot players ran into it.</p>`);
+  A(`<h2>Moments a player might quit</h2><p>Sorted by how many of the ${D.all.length} bot players ran into it.</p>${idea("lost momentum and empty losses", "Stalls break the steady climb (Crawford). A death that gives nothing back can feel like a pure loss, so players are more likely to quit there (GameDesignerX, a rule of thumb, not research).")}`);
   if (!rows.length) A(`<p class="dim">Nothing stood out.</p>`);
   for (const { w, who } of rows) {
     const g = d.groups?.[`${w.persona}/${w.skill}`];
@@ -382,7 +538,7 @@ function playersSection(d, A) {
   for (const [k, g] of ordered(d)) {
     const ends = Object.entries(g.M11?.endReasons ?? {}).map(([r, n]) => `${r} x${n}`).join(", ");
     const nw = (d.warnings ?? []).filter((w) => `${w.persona}/${w.skill}` === k).length;
-    A(`<tr><td>${esc(k)}</td><td class="r">${g.campaigns}</td><td class="r">${fl(g.furthest?.median)}</td><td class="r">${num(g.runs)}</td><td class="r">${fl(g.gameMinutes)}</td><td class="r">${g.M6?.share == null ? "-" : `${pct(g.M6.share)} of ${g.M6.deaths}`}</td><td class="r">${fl(g.M7?.plateauRuns)}</td><td class="r">${fl(g.M9?.clutchPerHour)}</td><td class="r">${nw}</td><td>${esc(ends)}</td></tr>`);
+    A(`<tr><td>${esc(k)}</td><td class="r">${g.campaigns}</td><td class="r">${fl(g.furthest?.median)}</td><td class="r">${num(g.runs)}</td><td class="r">${fl(g.gameMinutes)}</td><td class="r">${g.M6?.share == null ? "-" : `${pctR(g.M6.share)} of ${g.M6.deaths}`}</td><td class="r">${fl(g.M7?.plateauRuns)}</td><td class="r">${fl(g.M9?.clutchPerHour)}</td><td class="r">${nw}</td><td>${esc(ends)}</td></tr>`);
   }
   A(`</table></div><p class="small dim">Why a few player types: Holmgard, Green, Liapis and Togelius 2018: a handful of archetype players, picked by designer intuition, covers much of how people play. Why a masher: Politowski 2023: if a mindless bot does better than a thoughtful one, balance is off. "plateau" = ${PLATEAU_RUNS} runs in a row with nothing new; "max-runs" = hit the run budget.</p>`);
 }
@@ -428,7 +584,7 @@ function sourcesSection(d, A) {
   A("</ol>");
 }
 
-/** field.json -> one HTML page. opts: { area, source (words), playtest (YOUR MEASURES json or null) } */
+/** field.json -> one HTML page. opts: { area, source (words), playtest (YOUR MEASURES json or null), digest (traceDigest(traces) or null) } */
 export function renderFieldHtml(d, opts = {}) {
   const D = digest(d), P = [], A = (x) => P.push(x);
   const meta = d.meta ?? {}, O = d.overview ?? {};
@@ -438,10 +594,12 @@ export function renderFieldHtml(d, opts = {}) {
   const t = summary(d, D, A);
   dangerSection(d, D, A);
   flowSection(d, D, A);
-  levelSection(d, A);
   momentumSection(d, D, A);
+  levelSection(d, A);
+  rhythmExtra(d, D, opts, A);
   quitSection(d, D, A);
   greatSection(d, D, A, t);
+  nextSection(d, D, A);
   playersSection(d, A);
   mineSection(opts, A);
   warningsSection(d, A);
@@ -461,14 +619,14 @@ const MEASURES = [
   ["Runs played", (d) => d.overview?.runs, 0, num],
   ["Game hours played", (d) => d.overview?.gameHours, 0, (x) => `${fl(x)} h`],
   ["Deadliest normal floor (deaths, 20+ tries)", hardestShare, -1, pct],
-  ["Each level-up vs the one before", (d) => groupsMed(d, (g) => g.M4?.medianRatio), "band", (x) => `${f1(x)}x`],
+  ["Each level-up vs the one before", (d) => groupsMed(d, (g) => g.M4?.medianRatio), "band", (x) => `${fl(x)}x`],
   ["Longest wait for a level-up", (d) => groupsMed(d, (g) => g.M4?.longestDroughtMin), -1, (x) => `${fl(x)} min`],
   ["Longest stretch with nothing new", (d) => groupsMed(d, (g) => g.M5?.longestGapMin), -1, (x) => `${fl(x)} min`],
   ["Rewards per game-minute", (d) => groupsMed(d, (g) => g.M5?.perMinute), +1, f1],
   ["Game-minutes to reach floor 10", (d) => groupsMed(d, (g) => g.M11?.minutesToFloor?.[10]?.minutes), 0, (x) => `${fl(x)} min`],
   ["Close calls per game-hour", (d) => groupsMed(d, (g) => g.M9?.clutchPerHour), +1, f1],
   ["Deaths with nothing gained", (d) => groupsMed(d, (g) => g.M6?.share), -1, pct],
-  ["Gear that ever got worn", (d) => groupsMed(d, (g) => g.M5?.equippedShare), +1, pct],
+  ["Gear that ever got worn", (d) => groupsMed(d, (g) => g.M5?.equippedShare), +1, pctR],
   ["Runs in a row with no new floor", (d) => groupsMed(d, (g) => g.M7?.plateauRuns), -1, fl],
   ["Warnings", (d) => (d.warnings ?? []).length, -1, num],
   ["Floor tries where a bot got stuck (bot problem)", (d) => d.overview?.stuckShare, -1, pct],

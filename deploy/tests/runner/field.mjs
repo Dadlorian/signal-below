@@ -12,7 +12,7 @@ import { REPO_ROOT } from "./options.mjs";
 import { fieldJobs, jobName, traceFile, brokenFile } from "../field/jobs.mjs";
 import { computeMetrics } from "../field/metrics.mjs";
 import { renderReport, colorizeField, writeFieldFiles } from "../field/report.mjs";
-import { renderFieldHtml } from "../field/report-html.mjs";
+import { renderFieldHtml, traceDigest } from "../field/report-html.mjs";
 
 export const FIELD_INCLUDE = ["field/lanes/*.test.ts", "field/metrics.test.ts", "field/playtest-contract.test.ts"];
 const PLAYTEST = path.join(REPO_ROOT, "playtest");
@@ -76,7 +76,8 @@ export function runField(o, source, outDir) {
   writeFieldFiles(lines, metrics, meta, outDir);
   // the picture report is made from the field.json just written (never changes field.txt or field.json)
   const area = trip || "whole-game";
-  const html = writeHtml(path.join(outDir, "field.html"), path.join(outDir, "field.json"), { area, source: source.pretty });
+  let digest = null; try { digest = traceDigest(traces); } catch { /* the page is made without the timeline */ }
+  const html = writeHtml(path.join(outDir, "field.html"), path.join(outDir, "field.json"), { area, source: source.pretty, digest });
   console.log(lines.map(colorizeField).join("\n"));
   console.log(`(${secs} s. Written: out/field.txt, out/field.json${html.ok ? ", out/field.html" : ""}; the raw traces are in out/field/.)`);
 
@@ -103,7 +104,7 @@ export function runField(o, source, outDir) {
   const say = block.length > 0 || cBad.length > 0 || !!trip;
   const saved = saveReport(area, mode, source.label, lines, [...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80))], outDir, mine);
   if (say) printBlock([...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80)), ...(saved ? [`Saved: ${saved} (your copy: the report above plus this PLAYTEST part)`] : [])]);
-  const pic = saved ? writeHtml(path.join(REPO_ROOT, saved.replace(/\.txt$/, ".html")), path.join(outDir, "field.json"), { area, source: source.pretty, playtest: mine }) : html;
+  const pic = saved ? writeHtml(path.join(REPO_ROOT, saved.replace(/\.txt$/, ".html")), path.join(outDir, "field.json"), { area, source: source.pretty, playtest: mine, digest }) : html;
   console.log(pic.ok ? `Picture report: ${pic.file}  (open it in your browser)` : `Picture report: could not be made (${pic.error})`);
   return traces.length ? 0 : 2;
 }
