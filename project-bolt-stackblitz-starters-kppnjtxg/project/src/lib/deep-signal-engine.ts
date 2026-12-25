@@ -30,6 +30,7 @@ import { dice } from "./dice";
 import { touchesWall } from "./rules/walls";
 import { enemyHitDamage } from "./rules/damage";
 import { clamp } from "./rules/numbers";
+import { openFrame, tickClock } from "./rules/systems/frame";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1592,39 +1593,20 @@ function findDummyTeleportSpot(currentX: number, currentY: number, playerX: numb
   return { x: 465, y: WORLD_HEIGHT / 2 };
 }
 
+// Engine helpers the step's systems use (src/lib/rules/systems/). They are handed over in
+// the frame, so the system files only need types from this file.
+const ENGINE_TOOLS = {
+  computePlayerMaxStats,
+};
+export type EngineTools = typeof ENGINE_TOOLS;
+
 export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs: number): DeepSignalRun {
   if (state.status !== "playing" && state.status !== "training") return state;
-  const isTraining = state.status === "training";
-  const deltaMs = Math.min(50, Math.max(0, dtMs));
-  let hitstopMs = Math.max(0, state.hitstopMs - deltaMs);
-  const shakeMs = Math.max(0, state.shakeMs - deltaMs);
-  let lastHitSound = state.lastHitSound;
-  let lastKillSound = state.lastKillSound;
-  let lastPickupSound = state.lastPickupSound;
-  const doorSlamFlashMs = Math.max(0, state.doorSlamFlashMs - deltaMs);
-  const combatPopups = state.combatPopups.map((p) => ({ ...p, y: p.y - 0.025 * deltaMs, lifeMs: p.lifeMs - deltaMs })).filter((p) => p.lifeMs > 0);
-  const particles = state.particles
-    .map((pt) => {
-      const s = deltaMs / 1000;
-      const nz = Math.max(0, pt.z + pt.vz * s);
-      return { ...pt, x: pt.x + pt.vx * s, y: pt.y + pt.vy * s, z: nz, vz: nz > 0 ? pt.vz - 460 * s : 0, lifeMs: pt.lifeMs - deltaMs };
-    })
-    .filter((pt) => pt.lifeMs > 0);
+  const clock = tickClock(state, dtMs);
+  if (clock.hitstopMs > 0) return { ...state, hitstopMs: clock.hitstopMs, shakeMs: clock.shakeMs, doorSlamFlashMs: clock.doorSlamFlashMs, combatPopups: clock.combatPopups, particles: clock.particles };
 
-  if (hitstopMs > 0) return { ...state, hitstopMs, shakeMs, doorSlamFlashMs, combatPopups, particles };
-
-  const seconds = deltaMs / 1000;
-  const floor = state.roomIndex + 1;
-  let tutorialStep = state.tutorialStep;
-  let tutorialReps = state.tutorialReps;
-  let dummySpeech = state.dummySpeech;
-  let dummySpeechFadeMs = state.dummySpeechFadeMs > 0 ? Math.max(0, state.dummySpeechFadeMs - deltaMs) : 0;
-  let dummyGone = state.dummyGone;
-  let doorOpenProgress = dummyGone ? Math.min(1, state.doorOpenProgress + seconds * 1.4) : state.doorOpenProgress;
-
-  let profile = { ...state.profile, totalTimePlayedMs: state.profile.totalTimePlayedMs + deltaMs };
-  const computed = computePlayerMaxStats(state.player.level, state.player.stats, state.equippedGear, profile.slotUpgradeLevels, profile.activeSkin);
-  const player = { ...state.player, maxHealth: computed.maxHealth, maxStamina: computed.maxStamina, health: Math.min(computed.maxHealth, state.player.health) };
+  const f = openFrame(state, input, clock, ENGINE_TOOLS);
+  const { deltaMs, seconds, floor, isTraining, shakeMs, doorSlamFlashMs, combatPopups, particles, computed, player, hasLook, hasMove, props, pickups, newlySpawnedEnemies, equippedWeaponKey, enemyPowerScale, carriedGear, carriedTapes, remainingPickups } = f;
 
   player.attackCooldownMs = Math.max(0, player.attackCooldownMs - deltaMs);
   player.attackMs = Math.max(0, player.attackMs - deltaMs);
@@ -1632,8 +1614,6 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   player.dodgeMs = Math.max(0, player.dodgeMs - deltaMs);
   player.invulnerableMs = Math.max(0, player.invulnerableMs - deltaMs);
 
-  const hasLook = Math.hypot(input.lookX, input.lookY) > 0.1;
-  const hasMove = Math.hypot(input.moveX, input.moveY) > 0.1;
   if (hasLook) {
     const dir = normalized(input.lookX, input.lookY, player.facingX, player.facingY);
     player.facingX = dir.x;
@@ -1655,14 +1635,14 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     player.stamina = Math.max(0, player.stamina - 20);
     spawnHitSparks(particles, player.x, player.y, "#63d2ff", 8, 95);
     combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: msg("popup.invincible_dash", "INVINCIBLE DASH"), color: "#63d2ff", lifeMs: 520 });
-    if (isTraining && tutorialStep === 3 && !dummyGone) {
-      tutorialReps += 1;
-      if (tutorialReps >= 3) {
-        tutorialStep = 4;
-        tutorialReps = 0;
-        dummySpeech = msg("tutorial.dummy.step4_intro", "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!");
+    if (isTraining && f.tutorialStep === 3 && !f.dummyGone) {
+      f.tutorialReps += 1;
+      if (f.tutorialReps >= 3) {
+        f.tutorialStep = 4;
+        f.tutorialReps = 0;
+        f.dummySpeech = msg("tutorial.dummy.step4_intro", "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!");
       } else {
-        dummySpeech = msg("tutorial.dummy.step3_progress", `GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH (${tutorialReps}/3)!`, { reps: tutorialReps });
+        f.dummySpeech = msg("tutorial.dummy.step3_progress", `GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH (${f.tutorialReps}/3)!`, { reps: f.tutorialReps });
       }
     }
   }
@@ -1685,19 +1665,17 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     player.y = moved.y;
   }
 
-  let triggerSwing = false;
-  let isChargedSwing = false;
   if (input.attack) {
     player.chargeHoldMs = Math.min(CHARGE_FULL_MS + 400, player.chargeHoldMs + deltaMs);
   } else if (state.attackWasDown && player.attackCooldownMs <= 0) {
-    triggerSwing = true;
-    isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
+    f.triggerSwing = true;
+    f.isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
     player.chargeHoldMs = 0;
   } else if (!input.attack) {
     player.chargeHoldMs = 0;
   }
 
-  let enemies = state.enemies.map((e) => ({
+  f.enemies = f.enemies.map((e) => ({
     ...e,
     attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
     abilityCooldownMs: Math.max(0, e.abilityCooldownMs - deltaMs),
@@ -1708,9 +1686,9 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     fuseMs: e.kind === "demodrone" ? Math.max(0, e.fuseMs - deltaMs) : e.fuseMs,
   }));
 
-  const surfaceAlive = enemies.some((e) => !e.burrowed);
-  if (!surfaceAlive && enemies.some((e) => e.burrowed)) {
-    enemies = enemies.map((e) => {
+  const surfaceAlive = f.enemies.some((e) => !e.burrowed);
+  if (!surfaceAlive && f.enemies.some((e) => e.burrowed)) {
+    f.enemies = f.enemies.map((e) => {
       if (!e.burrowed) return e;
       spawnHitSparks(particles, e.x, e.y, "#90a4ae", 12, 130);
       combatPopups.push({ id: nextEntityId++, x: e.x, y: e.y - 22, text: msg("popup.burrower_ambush", "BURROWER AMBUSH!"), color: "#cfd8dc", lifeMs: 750 });
@@ -1718,43 +1696,31 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     });
   }
 
-  const props = state.currentRoom.props.map((p) => ({ ...p }));
-  let rareChest = state.currentRoom.rareChest ? { ...state.currentRoom.rareChest } : null;
-  let kills = state.kills;
-  let score = state.score;
-  let damageBlocked = state.damageBlocked;
-  const pickups = [...state.pickups];
-  let carriedGold = state.carriedGold;
-  let carriedDiamonds = state.carriedDiamonds;
-  let message = state.message;
-  let dyingBoss = state.dyingBoss;
-  const mimicWake = wakeMimic(rareChest, player, floor, enemies, makeEnemyEntity, () => nextEntityId++);
-  rareChest = mimicWake.chest;
-  enemies = mimicWake.enemies;
+  const mimicWake = wakeMimic(f.rareChest, player, floor, f.enemies, makeEnemyEntity, () => nextEntityId++);
+  f.rareChest = mimicWake.chest;
+  f.enemies = mimicWake.enemies;
   if (mimicWake.woke) combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 30, text: msg("popup.mimic_wakes", "IT'S A MIMIC!"), color: "#ff5f6d", lifeMs: 900 });
-  rareChest = tryOpenChest(rareChest, player, input.interact && !state.interactWasDown, floor, pickups, makeGear, spawnLootBounce);
-  const newlySpawnedEnemies: Enemy[] = [];
-  const equippedWeaponKey = state.equippedGear.weapon?.baseKey;
+  f.rareChest = tryOpenChest(f.rareChest, player, input.interact && !state.interactWasDown, floor, pickups, makeGear, spawnLootBounce);
 
-  if (triggerSwing && player.attackCooldownMs <= 0) {
+  if (f.triggerSwing && player.attackCooldownMs <= 0) {
     const swing = getWeaponSwingSpec(state.equippedGear.weapon?.weaponType);
-    player.attackMs = isChargedSwing ? 210 : 155;
+    player.attackMs = f.isChargedSwing ? 210 : 155;
     player.attackCooldownMs = swing.cooldown;
-    player.lastSwingCharged = isChargedSwing;
+    player.lastSwingCharged = f.isChargedSwing;
 
-    if (isChargedSwing) {
+    if (f.isChargedSwing) {
       spawnHitSparks(particles, player.x + player.facingX * 20, player.y + player.facingY * 20, "#ffcf56", 12, 145);
       combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 26, text: msg("popup.charge_cleave", "2X CHARGE CLEAVE!"), color: "#ffcf56", lifeMs: 650 });
     }
 
-    const effectiveRange = isChargedSwing ? swing.range + 16 : swing.range;
-    const effectiveCone = isChargedSwing ? -0.35 : swing.coneDot;
+    const effectiveRange = f.isChargedSwing ? swing.range + 16 : swing.range;
+    const effectiveCone = f.isChargedSwing ? -0.35 : swing.coneDot;
 
     for (const prop of props) {
       if (prop.broken) continue;
       const dist = Math.hypot(prop.x - player.x, prop.y - player.y);
       if (dist <= effectiveRange + prop.radius) {
-        prop.health -= Math.max(10, Math.round(computed.totalAttack * (isChargedSwing ? 1.5 : 0.7)));
+        prop.health -= Math.max(10, Math.round(computed.totalAttack * (f.isChargedSwing ? 1.5 : 0.7)));
         spawnHitSparks(particles, prop.x, prop.y, prop.kind === "pipe-tree" ? "#63d2ff" : "#f5b971", 7, 95);
         if (prop.health <= 0) {
           prop.broken = true;
@@ -1773,7 +1739,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     }
 
     const swingRoom = { ...state.currentRoom, props }; // props broken by this swing no longer block it
-    enemies = enemies
+    f.enemies = f.enemies
       .map((enemy) => {
         if (enemy.burrowed || (enemy.kind === "flyer" && enemy.z > 10)) return enemy;
         const dx = enemy.x - player.x;
@@ -1787,29 +1753,29 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         if (enemy.kind !== "dummy" && swingBlockedByWall(player.x, player.y, enemy.x, enemy.y, enemy.kind === "boss" ? 20 : enemy.kind === "brute" ? 14 : 11, swingRoom)) return enemy;
 
         if (enemy.kind === "dummy") {
-          const dmg = Math.max(8, Math.round(computed.totalAttack * (isChargedSwing ? 2 : 1)));
+          const dmg = Math.max(8, Math.round(computed.totalAttack * (f.isChargedSwing ? 2 : 1)));
           const nextSpot = findDummyTeleportSpot(enemy.x, enemy.y, player.x, player.y);
           spawnHitSparks(particles, enemy.x, enemy.y, "#63d2ff", 14, 140);
-          lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 20, text: isChargedSwing ? msg("popup.charge_hit", `2X CHARGE -${dmg}!`, { dmg }) : `-${dmg}!`, color: isChargedSwing ? "#ffcf56" : "#63d2ff", lifeMs: 650 });
+          f.lastHitSound = { kind: "hit", seq: (f.lastHitSound?.seq ?? 0) + 1 };
+          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 20, text: f.isChargedSwing ? msg("popup.charge_hit", `2X CHARGE -${dmg}!`, { dmg }) : `-${dmg}!`, color: f.isChargedSwing ? "#ffcf56" : "#63d2ff", lifeMs: 650 });
 
-          if (isTraining && tutorialStep === 1 && !isChargedSwing) {
-            tutorialReps += 1;
-            if (tutorialReps >= 3) {
-              tutorialStep = 2;
-              tutorialReps = 0;
-              dummySpeech = msg("tutorial.dummy.step2_intro", `TCH... PURE LUCK. HOLD LEFT-CLICK FOR ${(CHARGE_FULL_MS / 1000).toFixed(1)}s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!`, { secs: (CHARGE_FULL_MS / 1000).toFixed(1) });
+          if (isTraining && f.tutorialStep === 1 && !f.isChargedSwing) {
+            f.tutorialReps += 1;
+            if (f.tutorialReps >= 3) {
+              f.tutorialStep = 2;
+              f.tutorialReps = 0;
+              f.dummySpeech = msg("tutorial.dummy.step2_intro", `TCH... PURE LUCK. HOLD LEFT-CLICK FOR ${(CHARGE_FULL_MS / 1000).toFixed(1)}s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!`, { secs: (CHARGE_FULL_MS / 1000).toFixed(1) });
             } else {
-              dummySpeech = msg("tutorial.dummy.step1_progress", `OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN (${tutorialReps}/3)!`, { reps: tutorialReps });
+              f.dummySpeech = msg("tutorial.dummy.step1_progress", `OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN (${f.tutorialReps}/3)!`, { reps: f.tutorialReps });
             }
-          } else if (isTraining && tutorialStep === 2 && isChargedSwing) {
-            tutorialReps += 1;
-            if (tutorialReps >= 3) {
-              tutorialStep = 3;
-              tutorialReps = 0;
-              dummySpeech = msg("tutorial.dummy.step3_intro", "STOP IT, I'M MADE OF BURLAP! PRESS SPACE TO DASH PAST ME (0/3)!");
+          } else if (isTraining && f.tutorialStep === 2 && f.isChargedSwing) {
+            f.tutorialReps += 1;
+            if (f.tutorialReps >= 3) {
+              f.tutorialStep = 3;
+              f.tutorialReps = 0;
+              f.dummySpeech = msg("tutorial.dummy.step3_intro", "STOP IT, I'M MADE OF BURLAP! PRESS SPACE TO DASH PAST ME (0/3)!");
             } else {
-              dummySpeech = msg("tutorial.dummy.step2_progress", `OUCH!! QUIT SWINGING SO HARD! DO THAT 2X CHARGE AGAIN (${tutorialReps}/3)!`, { reps: tutorialReps });
+              f.dummySpeech = msg("tutorial.dummy.step2_progress", `OUCH!! QUIT SWINGING SO HARD! DO THAT 2X CHARGE AGAIN (${f.tutorialReps}/3)!`, { reps: f.tutorialReps });
             }
           }
           return { ...enemy, x: nextSpot.x, y: nextSpot.y, hitFlashMs: 160 };
@@ -1823,35 +1789,35 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
 
         const crit = dice.roll() < 0.18;
         const bruteArmorFactor = enemy.kind === "brute" ? 0.78 : 1;
-        const chargeMult = isChargedSwing ? 2.0 : 1.0;
+        const chargeMult = f.isChargedSwing ? 2.0 : 1.0;
         const finalDamage = Math.max(4, Math.round(computed.totalAttack * swing.damageMult * chargeMult * bruteArmorFactor * (crit ? 1.5 : 1)));
-        const push = (enemy.kind === "boss" ? swing.knockback * 0.2 : swing.knockback) * (isChargedSwing ? 1.45 : 1);
+        const push = (enemy.kind === "boss" ? swing.knockback * 0.2 : swing.knockback) * (f.isChargedSwing ? 1.45 : 1);
         const pushed = moveCharacter(enemy.x, enemy.y, toEnemy.x * push, toEnemy.y * push, state.currentRoom, enemy.kind === "boss" ? 20 : 12);
         const nextHp = enemy.health - finalDamage;
-        hitstopMs = enemy.kind === "boss" ? 26 : isChargedSwing ? 22 : 14;
-        lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-        spawnHitSparks(particles, enemy.x, enemy.y, isChargedSwing || crit ? "#ffcf56" : "#ff6b6b", isChargedSwing ? 11 : 6, 140);
-        combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 18, text: (isChargedSwing ? "2X -" : crit ? "CRIT -" : "-") + finalDamage, color: isChargedSwing || crit ? "#ffcf56" : "#ffffff", lifeMs: 650 });
+        f.hitstopMs = enemy.kind === "boss" ? 26 : f.isChargedSwing ? 22 : 14;
+        f.lastHitSound = { kind: "hit", seq: (f.lastHitSound?.seq ?? 0) + 1 };
+        spawnHitSparks(particles, enemy.x, enemy.y, f.isChargedSwing || crit ? "#ffcf56" : "#ff6b6b", f.isChargedSwing ? 11 : 6, 140);
+        combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 18, text: (f.isChargedSwing ? "2X -" : crit ? "CRIT -" : "-") + finalDamage, color: f.isChargedSwing || crit ? "#ffcf56" : "#ffffff", lifeMs: 650 });
 
         const enemyRecordKey = enemy.kind === "boss" ? `boss-${floor}` : enemy.kind;
         if (nextHp <= 0) {
-          kills += 1;
-          profile = recordEnemyKillTelemetry(profile, enemyRecordKey, equippedWeaponKey);
+          f.kills += 1;
+          f.profile = recordEnemyKillTelemetry(f.profile, enemyRecordKey, equippedWeaponKey);
           const isBoss = enemy.kind === "boss";
           player.stamina = Math.min(player.maxStamina, player.stamina + (isBoss ? 50 : 22));
-          lastKillSound = { isBoss, seq: (lastKillSound?.seq ?? 0) + 1 };
-          score += isBoss ? 1200 * floor : 95 + floor * 12;
+          f.lastKillSound = { isBoss, seq: (f.lastKillSound?.seq ?? 0) + 1 };
+          f.score += isBoss ? 1200 * floor : 95 + floor * 12;
           const leveled = addXP(player, isBoss ? BALANCE.rewards.bossXp + floor * BALANCE.rewards.bossXpPerFloor : BALANCE.rewards.killXp + floor * BALANCE.rewards.killXpPerFloor);
           player.xp = leveled.xp;
           player.level = leveled.level;
           player.xpToNext = leveled.xpToNext;
           if (leveled.unspentStatPoints > 0) {
-            profile = { ...profile, level: leveled.level, xp: leveled.xp, xpToNext: leveled.xpToNext, stats: { ...profile.stats, damagePoints: profile.stats.damagePoints + leveled.unspentStatPoints } };
+            f.profile = { ...f.profile, level: leveled.level, xp: leveled.xp, xpToNext: leveled.xpToNext, stats: { ...f.profile.stats, damagePoints: f.profile.stats.damagePoints + leveled.unspentStatPoints } };
           }
           spawnHitSparks(particles, enemy.x, enemy.y, isBoss ? "#ffcf56" : "#79f2cc", isBoss ? 26 : 12, 175);
 
           if (isBoss && enemy.bossSpec) {
-            dyingBoss = { spec: enemy.bossSpec, x: enemy.x, y: enemy.y, facing: enemy.facingX >= 0 ? 1 : -1, progress: 0 };
+            f.dyingBoss = { spec: enemy.bossSpec, x: enemy.x, y: enemy.y, facing: enemy.facingX >= 0 ? 1 : -1, progress: 0 };
             let droppedGoldTotal = 0;
             for (let c = 0; c < BALANCE.rewards.bossGoldPiles; c++) {
               const gAmt = Math.round((BALANCE.rewards.bossGold + floor * BALANCE.rewards.bossGoldPerFloor) * computed.goldMultiplier);
@@ -1863,16 +1829,16 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             const primaryRarity: GearRarity = floor >= 60 ? "Legendary" : floor >= 30 ? "Epic" : "Rare";
             spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 3, undefined, primaryRarity) });
             spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= FINAL_BOSS_FLOOR ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
+            f.profile = recordEnemyLootTelemetry(f.profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
           } else if (enemy.kind === "bandit") {
             const returnGold = enemy.stolenGold + Math.round((BALANCE.rewards.banditGold + floor * BALANCE.rewards.banditGoldPerFloor) * computed.goldMultiplier);
             const returnDiamonds = enemy.stolenDiamonds + (dice.roll() < BALANCE.rewards.banditGemChance ? 1 : 0);
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
+            f.profile = recordEnemyLootTelemetry(f.profile, enemyRecordKey, returnGold, returnDiamonds);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
             if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
           } else if (enemy.kind === "mimic") {
             const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce, enemy.lootRarity ?? MIMIC_LOOT_RARITY);
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
+            f.profile = recordEnemyLootTelemetry(f.profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
           } else if (!enemy.noLoot) {
             const gAmt = Math.round((BALANCE.rewards.killGold + Math.floor(floor * BALANCE.rewards.killGoldPerFloor)) * computed.goldMultiplier);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
@@ -1882,7 +1848,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
               droppedRarity = gearDrop.rarity;
               spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });
             }
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, gAmt, 0, droppedRarity);
+            f.profile = recordEnemyLootTelemetry(f.profile, enemyRecordKey, gAmt, 0, droppedRarity);
           }
           return null;
         }
@@ -1891,20 +1857,18 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
       .filter((e): e is Enemy => e !== null);
   }
 
-  let projectiles = state.projectiles
+  f.projectiles = f.projectiles
     .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
     .filter((proj) => shotSurvivesWalls(proj, state.currentRoom, player, isTraining, combatPopups, () => nextEntityId++))
     .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
 
-  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - BALANCE.enemyPowerScale.heroAttackStart) / BALANCE.enemyPowerScale.heroAttackPerStep);
-
-  enemies = enemies
+  f.enemies = f.enemies
     .map((enemy) => {
       if (enemy.burrowed) return enemy;
       if (enemy.kind === "dummy") {
-        if (isTraining && tutorialStep === 4 && !dummyGone && enemy.abilityCooldownMs <= 0) {
+        if (isTraining && f.tutorialStep === 4 && !f.dummyGone && enemy.abilityCooldownMs <= 0) {
           const aim = normalized(player.x - enemy.x, player.y - enemy.y, -1, 0);
-          projectiles.push({ id: nextEntityId++, x: enemy.x + aim.x * 16, y: enemy.y + aim.y * 16, vx: aim.x * 175, vy: aim.y * 175, damage: 5, lifeMs: 2800, color: "#63d2ff", isArrow: true });
+          f.projectiles.push({ id: nextEntityId++, x: enemy.x + aim.x * 16, y: enemy.y + aim.y * 16, vx: aim.x * 175, vy: aim.y * 175, damage: 5, lifeMs: 2800, color: "#63d2ff", isArrow: true });
           return { ...enemy, abilityCooldownMs: 1650, facingX: aim.x, facingY: aim.y };
         }
         return enemy;
@@ -1917,7 +1881,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 56 && player.invulnerableMs <= 0) {
             const dmg = enemyHitDamage(enemy.damage, enemyPowerScale, player.guarding ? 0.3 : 1, 8);
             player.health = Math.max(0, player.health - dmg);
-            if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "demodrone");
+            if (player.health <= 0) f.profile = recordEnemyDeathTelemetry(f.profile, "demodrone");
             combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: `-${dmg}`, color: "#ff5f6d", lifeMs: 650 });
           }
           return null;
@@ -1932,7 +1896,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
 
       if (enemy.kind === "boss" && enemy.bossSpec) {
         const arch = enemy.bossSpec.archetype;
-        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), room: state.currentRoom, onPlayerKilled: () => { profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`); } });
+        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles: f.projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), room: state.currentRoom, onPlayerKilled: () => { f.profile = recordEnemyDeathTelemetry(f.profile, `boss-${floor}`); } });
         if (earlyBoss) return earlyBoss;
         if (arch === "vanguard-70") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
@@ -1947,7 +1911,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         }
         if (arch === "smelter-80") {
           const nextSpawn = enemy.spawnTimerMs - deltaMs;
-          if (nextSpawn <= 0 && !canSpawnBurrower(enemies, newlySpawnedEnemies, 2)) return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
+          if (nextSpawn <= 0 && !canSpawnBurrower(f.enemies, newlySpawnedEnemies, 2)) return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
           if (nextSpawn <= 0) {
             for (let b = 0; b < 2; b++) {
               newlySpawnedEnemies.push(noLootEnemy(makeEnemyEntity(floor, nextEntityId++, "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false)));
@@ -1965,7 +1929,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
               const dmg = enemyHitDamage(enemy.damage, enemyPowerScale, player.guarding ? 0.3 : 1, 12);
               player.health = Math.max(0, player.health - dmg);
               player.invulnerableMs = 350;
-              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`);
+              if (player.health <= 0) f.profile = recordEnemyDeathTelemetry(f.profile, `boss-${floor}`);
               combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("boss.minotaur.hit", `M1-N0-74UR -${dmg}!`, { dmg }), color: "#ff26d4", lifeMs: 700 });
             }
             if (nextX <= 36 || nextX >= WORLD_WIDTH - 36 || nextY <= 46 || nextY >= WORLD_HEIGHT - 36) {
@@ -1980,15 +1944,15 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
           }
         }
-        const coreShot = thermalCoreShot(enemy, toward, enemyHitDamage(enemy.damage, enemyPowerScale, 0.9, 8), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
+        const coreShot = thermalCoreShot(enemy, toward, enemyHitDamage(enemy.damage, enemyPowerScale, 0.9, 8), { projectiles: f.projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
         if (coreShot) return coreShot;
         if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
           // Icicles show a shadow first and only hurt when they land (see icicle-strike.ts).
-          projectiles.push(...makeIcicleStrikes(player, enemyHitDamage(enemy.damage, enemyPowerScale, 0.85, 8), () => nextEntityId++));
+          f.projectiles.push(...makeIcicleStrikes(player, enemyHitDamage(enemy.damage, enemyPowerScale, 0.85, 8), () => nextEntityId++));
           combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: msg("boss.cryo.icicle_collapse", "ICICLE COLLAPSE!"), color: "#80deea", lifeMs: 750 });
           return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
         }
-        const swarmTurn = swarmBossTurn(enemy, { player, projectiles, combatPopups, newlySpawnedEnemies, enemies, floor, deltaMs, enemyPowerScale, nextId: () => nextEntityId++, makeEnemyEntity, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom) });
+        const swarmTurn = swarmBossTurn(enemy, { player, projectiles: f.projectiles, combatPopups, newlySpawnedEnemies, enemies: f.enemies, floor, deltaMs, enemyPowerScale, nextId: () => nextEntityId++, makeEnemyEntity, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom) });
         if (swarmTurn) return swarmTurn;
       }
 
@@ -2010,12 +1974,12 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
               const dmg = justGuarded ? 0 : enemyHitDamage(enemy.damage, enemyPowerScale, blocked ? 0.25 : 1, 4);
               if (dmg > 0) {
                 player.health = Math.max(0, player.health - dmg);
-                if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "flyer");
+                if (player.health <= 0) f.profile = recordEnemyDeathTelemetry(f.profile, "flyer");
               } else {
-                damageBlocked += Math.round(enemy.damage * enemyPowerScale);
+                f.damageBlocked += Math.round(enemy.damage * enemyPowerScale);
               }
               player.invulnerableMs = 260;
-              lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
+              f.lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (f.lastHitSound?.seq ?? 0) + 1 };
               combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? msg("popup.just_guard", "JUST GUARD!") : blocked ? msg("popup.guard_hit", `GUARD -${dmg}`, { dmg }) : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
             }
             spawnHitSparks(particles, land.x, land.y, "#63d2ff", 10, 125);
@@ -2044,7 +2008,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         return { ...enemy, x: moved.x, y: moved.y, z: nextZ, facingX: toward.x, facingY: toward.y };
       }
 
-      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (f) => { const n = Math.floor(carriedGold * f); carriedGold -= n; return n; }, takeGems: (f) => { const n = Math.floor(carriedDiamonds * f); carriedDiamonds -= n; return n; } });
+      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles: f.projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (share) => { const n = Math.floor(f.carriedGold * share); f.carriedGold -= n; return n; }, takeGems: (share) => { const n = Math.floor(f.carriedDiamonds * share); f.carriedDiamonds -= n; return n; } });
       if (mobResult !== undefined) return mobResult;
       const meleeReach = enemy.kind === "boss" ? BOSS_MELEE_REACH : enemy.kind === "brute" ? 42 : 36;
       if (enemy.windupMs > 0) {
@@ -2056,12 +2020,12 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             const dmg = justGuarded ? 0 : enemyHitDamage(enemy.damage, enemyPowerScale, blocked ? 0.25 : 1, 3);
             if (dmg > 0) {
               player.health = Math.max(0, player.health - dmg);
-              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
+              if (player.health <= 0) f.profile = recordEnemyDeathTelemetry(f.profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
             } else {
-              damageBlocked += Math.round(enemy.damage * enemyPowerScale);
+              f.damageBlocked += Math.round(enemy.damage * enemyPowerScale);
             }
             player.invulnerableMs = 240;
-            lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
+            f.lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (f.lastHitSound?.seq ?? 0) + 1 };
             combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? msg("popup.just_guard", "JUST GUARD!") : blocked ? msg("popup.guard_hit", `GUARD -${dmg}`, { dmg }) : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
           }
           return afterBossSwipe(enemy, { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 780 : 900 });
@@ -2077,9 +2041,9 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     })
     .filter((e): e is Enemy => e !== null);
 
-  if (newlySpawnedEnemies.length > 0) enemies = [...enemies, ...newlySpawnedEnemies];
+  if (newlySpawnedEnemies.length > 0) f.enemies = [...f.enemies, ...newlySpawnedEnemies];
 
-  projectiles = projectiles.filter((proj) => {
+  f.projectiles = f.projectiles.filter((proj) => {
     if (isIcicleStrike(proj)) {
       // Falling icicle: harmless while its shadow warns; when it lands, sparks, then a normal hit only if he is in the shadow.
       const strike = tickIcicleStrike(proj, deltaMs, player);
@@ -2089,16 +2053,16 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     } else if (Math.hypot(proj.x - player.x, proj.y - player.y) > PLAYER_RADIUS + 5) return true;
     if (player.invulnerableMs <= 0) {
       const blocked = player.guarding && player.stamina > 2;
-      if (blocked && isTraining && tutorialStep === 4 && !dummyGone) {
-        tutorialReps += 1;
-        if (tutorialReps >= 3) {
-          dummyGone = true;
-          dummySpeech = msg("tutorial.dummy.farewell", "UNBELIEVABLE! FINE, GO IN—BUT MARK MY WORDS... I'LL HAVE MY REVENGE!");
-          dummySpeechFadeMs = 2600;
-          enemies = [];
+      if (blocked && isTraining && f.tutorialStep === 4 && !f.dummyGone) {
+        f.tutorialReps += 1;
+        if (f.tutorialReps >= 3) {
+          f.dummyGone = true;
+          f.dummySpeech = msg("tutorial.dummy.farewell", "UNBELIEVABLE! FINE, GO IN—BUT MARK MY WORDS... I'LL HAVE MY REVENGE!");
+          f.dummySpeechFadeMs = 2600;
+          f.enemies = [];
           spawnHitSparks(particles, 465, WORLD_HEIGHT / 2, "#ffd54f", 24, 150);
         } else {
-          dummySpeech = msg("tutorial.dummy.step4_progress", `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${tutorialReps}/3)!`, { reps: tutorialReps });
+          f.dummySpeech = msg("tutorial.dummy.step4_progress", `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${f.tutorialReps}/3)!`, { reps: f.tutorialReps });
         }
       }
       const dmg = isTraining ? 0 : blocked ? (proj.guardChips ? Math.max(1, Math.round(proj.damage * BLOCKED_BULLET_DAMAGE_FACTOR)) : 0) : Math.max(3, Math.round(proj.damage));
@@ -2110,9 +2074,6 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     return false;
   });
 
-  const carriedGear = [...state.carriedGear];
-  const carriedTapes = [...state.carriedTapes];
-  const remainingPickups: LootPickup[] = [];
   for (const pk of pickups) {
     const nx = clamp(pk.x + pk.vx * seconds, 32, WORLD_WIDTH - 32);
     const ny = clamp(pk.y + pk.vy * seconds, 32, WORLD_HEIGHT - 32);
@@ -2123,19 +2084,19 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     const my = clamp(ny + toPlayer.y * magPull * seconds, 32, WORLD_HEIGHT - 32);
     if (Math.hypot(player.x - mx, player.y - my) <= PLAYER_RADIUS + 14) {
       if (pk.goldAmount) {
-        carriedGold += pk.goldAmount;
-        profile = { ...profile, totalGoldEarned: profile.totalGoldEarned + pk.goldAmount };
-        lastPickupSound = { kind: "gold", seq: (lastPickupSound?.seq ?? 0) + 1 };
+        f.carriedGold += pk.goldAmount;
+        f.profile = { ...f.profile, totalGoldEarned: f.profile.totalGoldEarned + pk.goldAmount };
+        f.lastPickupSound = { kind: "gold", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
         combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gold_pickup", `+${pk.goldAmount} GOLD`, { n: pk.goldAmount }), color: "#ffcf56", lifeMs: 600 });
       } else if (pk.diamondAmount) {
-        carriedDiamonds += pk.diamondAmount;
-        profile = { ...profile, totalDiamondsEarned: profile.totalDiamondsEarned + pk.diamondAmount };
-        lastPickupSound = { kind: "diamond", seq: (lastPickupSound?.seq ?? 0) + 1 };
+        f.carriedDiamonds += pk.diamondAmount;
+        f.profile = { ...f.profile, totalDiamondsEarned: f.profile.totalDiamondsEarned + pk.diamondAmount };
+        f.lastPickupSound = { kind: "diamond", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
         combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gem_pickup", `+${pk.diamondAmount} GEM`, { n: pk.diamondAmount }), color: "#63d2ff", lifeMs: 680 });
       } else if (pk.item) {
         carriedGear.push(pk.item);
-        profile = recordDiscoveredItem(profile, pk.item.baseKey, pk.item.count);
-        lastPickupSound = { kind: "gear", seq: (lastPickupSound?.seq ?? 0) + 1 };
+        f.profile = recordDiscoveredItem(f.profile, pk.item.baseKey, pk.item.count);
+        f.lastPickupSound = { kind: "gear", seq: (f.lastPickupSound?.seq ?? 0) + 1 };
         combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 24, text: pk.item.name, color: "#79f2cc", lifeMs: 750 });
       }
     } else {
@@ -2147,18 +2108,18 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     // The frame just played goes to settleRun, which works out what a death keeps (src/lib/settle.ts).
     const deathFrame: DeepSignalRun = {
       ...state,
-      profile,
+      profile: f.profile,
       player,
-      enemies,
-      projectiles,
+      enemies: f.enemies,
+      projectiles: f.projectiles,
       combatPopups,
       particles,
       pickups: remainingPickups,
       carriedGear,
-      carriedGold,
-      kills,
-      score,
-      damageBlocked,
+      carriedGold: f.carriedGold,
+      kills: f.kills,
+      score: f.score,
+      damageBlocked: f.damageBlocked,
       attackWasDown: input.attack,
       dodgeWasDown: input.dodge,
       interactWasDown: input.interact,
@@ -2166,27 +2127,27 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     return settleRun(deathFrame, "death", recordDiscoveredItem);
   }
 
-  const roomCleared = enemies.length === 0;
+  const roomCleared = f.enemies.length === 0;
   let lastBossEvent = state.lastBossEvent;
   let pendingBossLore = state.pendingBossLore;
   let nextStatus: RunStatus = isTraining ? "training" : "playing";
 
   if (isTraining) {
     if (roomCleared) {
-      message = msg("training.lab_doors_open", "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!");
-      if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile });
+      f.message = msg("training.lab_doors_open", "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!");
+      if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile: f.profile });
     }
   } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec && state.lastBossEvent?.bossFloor !== floor) {
     const spec = state.currentRoom.bossSpec;
     const nextLink = floor + 1;
-    const unlockedLinks = profile.unlockedSignalLinks.includes(nextLink) ? profile.unlockedSignalLinks : [...profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
+    const unlockedLinks = f.profile.unlockedSignalLinks.includes(nextLink) ? f.profile.unlockedSignalLinks : [...f.profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
     const loreTape = SIGNAL_TAPES_DB.find((t) => t.floorFound === floor) ?? null;
-    const updatedTapes = loreTape && !profile.decodedTapes.includes(loreTape.id) ? [...profile.decodedTapes, loreTape.id] : profile.decodedTapes;
-    profile = { ...profile, unlockedSignalLinks: unlockedLinks, decodedTapes: updatedTapes, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: nextLink };
+    const updatedTapes = loreTape && !f.profile.decodedTapes.includes(loreTape.id) ? [...f.profile.decodedTapes, loreTape.id] : f.profile.decodedTapes;
+    f.profile = { ...f.profile, unlockedSignalLinks: unlockedLinks, decodedTapes: updatedTapes, deepestFloor: Math.max(f.profile.deepestFloor, floor), lastBattledFloor: nextLink };
     const event: BossEvent = { bossFloor: floor, bossName: spec.name, bossTitle: spec.title, abilityLabel: spec.abilityLabel, subtitle: `SIGNAL LINK F${String(nextLink).padStart(2, "0")} SYNCHRONIZED`, unlockedLink: nextLink, bossSpec: spec, loreTape, timestamp: Date.now() };
     lastBossEvent = event;
     pendingBossLore = event;
-    nextStatus = dyingBoss ? "boss-dying" : "boss-lore";
+    nextStatus = f.dyingBoss ? "boss-dying" : "boss-lore";
   } else if (roomCleared && player.x >= WORLD_WIDTH - 92) {
     nextStatus = state.currentRoom.isFinalBoss && !state.overdriveMode ? "victory-ending" : "floor-clear";
   }
@@ -2194,38 +2155,38 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   return {
     ...state,
     status: nextStatus,
-    tutorialStep,
-    tutorialReps,
-    dummySpeech,
-    dummySpeechFadeMs,
-    dummyGone,
-    doorOpenProgress,
+    tutorialStep: f.tutorialStep,
+    tutorialReps: f.tutorialReps,
+    dummySpeech: f.dummySpeech,
+    dummySpeechFadeMs: f.dummySpeechFadeMs,
+    dummyGone: f.dummyGone,
+    doorOpenProgress: f.doorOpenProgress,
     doorSlamFlashMs,
-    dyingBoss,
-    currentRoom: { ...state.currentRoom, props, rareChest },
-    profile: { ...profile, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
+    dyingBoss: f.dyingBoss,
+    currentRoom: { ...state.currentRoom, props, rareChest: f.rareChest },
+    profile: { ...f.profile, deepestFloor: Math.max(f.profile.deepestFloor, floor), lastBattledFloor: floor },
     player,
-    enemies,
-    projectiles,
+    enemies: f.enemies,
+    projectiles: f.projectiles,
     combatPopups,
     particles,
-    hitstopMs,
+    hitstopMs: f.hitstopMs,
     shakeMs,
-    lastHitSound,
-    lastKillSound,
-    lastPickupSound,
+    lastHitSound: f.lastHitSound,
+    lastKillSound: f.lastKillSound,
+    lastPickupSound: f.lastPickupSound,
     pickups: remainingPickups,
     carriedGear,
     carriedTapes,
-    carriedGold,
-    carriedDiamonds,
-    kills,
-    score,
-    damageBlocked,
+    carriedGold: f.carriedGold,
+    carriedDiamonds: f.carriedDiamonds,
+    kills: f.kills,
+    score: f.score,
+    damageBlocked: f.damageBlocked,
     roomCleared,
     lastBossEvent,
     pendingBossLore,
-    message: isTraining ? message : roomCleared ? msg("sector.clear", "SECTOR CLEAR — Move right into the Extraction Lift!") : message,
+    message: isTraining ? f.message : roomCleared ? msg("sector.clear", "SECTOR CLEAR — Move right into the Extraction Lift!") : f.message,
     attackWasDown: input.attack,
     dodgeWasDown: input.dodge,
     interactWasDown: input.interact,
