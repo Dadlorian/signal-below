@@ -771,7 +771,7 @@ export function methodBox() {
 </ol><p class="small dim">Why it is fair: same seeds = the same games, and one change = one cause. Like a science experiment with one variable. The measures come from the Field Test's own sources (Isaksen 2018 for danger per floor; Flow, via Chen, for too hard / flow / too easy; Crawford for progress over time; Game Balance Concepts for level-up rhythm; a327ex and de Mesentier Silva for rewards).</p></div>`;
 }
 
-const EXPECT_WORD = { yes: ["up", "Yes, it came true"], no: ["down", "No, it went the other way"], same: ["same", "It did not move"], barely: ["same", "Barely moved: too small to count"], cant: ["same", "Can't check this one automatically"] };
+const EXPECT_WORD = { yes: ["up", "Yes, it came true"], no: ["down", "No, it went the other way"], same: ["same", "It did not move"], barely: ["same", "Barely moved"], cant: ["same", "Can't check this one automatically"] };
 
 /**
  * before/after field.json of an idea -> one page.
@@ -806,7 +806,7 @@ ${quickBanner(o.mode, before)}
       A(`<tr><td>${esc(e.said)}</td><td>${esc(e.measure ?? "-")}</td><td class="r">${esc(e.before ?? "-")}</td><td class="r">${esc(e.after ?? "-")}</td><td><span class="${cls}">${word}</span>${e.few ? ` <span class="few">few tries</span>` : ""}${luck}</td></tr>`);
       if (e.verdict === "cant" && e.why) A(`<tr><td colspan="5" class="small dim" style="white-space:normal;padding-top:0">Why: ${esc(e.why.replace(/^can't check this one automatically[:,]?\s*/, "").replace(/^\((.*)\)\.?\s*/, "$1. "))}</td></tr>`);
     }
-    A(`</table></div><p class="small dim">"Few tries" = fewer than ${FEW} tries behind the number, so luck can swing it.${o.mode === "quick" ? ` "1 seed: could be luck" = quick mode plays each bot player only once, so even a big move can be luck. Run it without --quick (3 seeds each, more players) before you decide.` : ""}</p>
+    A(`</table></div><p class="small dim">"Barely moved" = it changed by 2 points or less (5% for other numbers): too small to count as yes or no. "Few tries" = fewer than ${FEW} tries behind the number, so luck can swing it.${o.mode === "quick" ? ` "1 seed: could be luck" = quick mode plays each bot player only once, so even a big move can be luck. Run it without --quick (3 seeds each, more players) before you decide.` : ""}</p>
 <p class="small dim"><b>Surprised by a result?</b> Good: that is what pre-testing is for. Three things to check: (1) run it without --quick, in case it was luck; (2) look at the danger bars floor by floor below; (3) if the bots now get deeper, they also reach harder floors, so the deadliest floor can get deadlier even when the game got easier.</p>`);
   }
   A(`<h2>Measures</h2>`);
