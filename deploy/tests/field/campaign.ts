@@ -167,7 +167,7 @@ export function runCampaign(persona: PersonaName, skill: SkillName, seed: number
           ev("victory", { snap: snap(state.profile) });
           outcome = "victory"; break;
         }
-        const choice = P.onFloorClear(state, startFloor);
+        const choice = P.onFloorClear(state, startFloor, startSnap.deepest);
         if (choice === "descend") {
           const b = state;
           state = atFloorClear(state, "descend");

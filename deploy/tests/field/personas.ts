@@ -30,8 +30,9 @@ export interface Persona {
   builtOn: string;
   /** a fresh bot for one run (bots keep closure memory) */
   makeBot(): Bot;
-  /** DESCEND or EXTRACT at a floor-clear. `startFloor` = the floor this run started on. */
-  onFloorClear(run: any, startFloor: number): "descend" | "extract";
+  /** DESCEND or EXTRACT at a floor-clear. `startFloor` = the floor this run started on, `startDeepest` = the deepest
+   *  floor the profile had reached when this run started. */
+  onFloorClear(run: any, startFloor: number, startDeepest: number): "descend" | "extract";
   /** between runs: returns the new run state and the actions that changed something */
   town(state: any): { state: any; actions: TownAction[] };
 }
@@ -145,13 +146,17 @@ export const PERSONA_DEFS: Record<PersonaName, Persona> = {
   collector: {
     name: "collector", builtOn: "careful",
     makeBot: collectorBot,
-    onFloorClear: (run) => (run.carriedGear.length >= 3 || run.carriedGold >= lowestUpgradeCost(run) ? "extract" : "descend"),
+    // banks the haul once it has beaten its own best floor (integrator change: banking at the first full bag, as first
+    // written, extracted on floor 1-3 every run, because links only unlock after bosses, so it never got past floor 4)
+    onFloorClear: (run, _start, startDeepest) => (lowHp(run) || (run.roomIndex + 1 > startDeepest && (run.carriedGear.length >= 3 || run.carriedGold >= lowestUpgradeCost(run))) ? "extract" : "descend"),
     town(state) { const actions: TownAction[] = []; state = equipBest(state, actions); state = spreadGold(state, actions); return { state, actions }; },
   },
   grinder: {
     name: "grinder", builtOn: "careful",
     makeBot: () => careful("grinder", () => "descend"),
-    onFloorClear: (run, startFloor) => (run.roomIndex + 1 >= startFloor + 2 ? "extract" : "descend"),
+    // pushes ONE floor past its own best (and at least 2 past the start), then banks. Integrator change: "2 floors past
+    // the start" alone kept it on floors 1-3 for ever (links only unlock after bosses), so it never got past floor 4.
+    onFloorClear: (run, startFloor, startDeepest) => (run.roomIndex + 1 >= Math.max(startFloor + 2, startDeepest + 1) ? "extract" : "descend"),
     town(state) { const actions: TownAction[] = []; state = equipBest(state, actions); state = spreadGold(state, actions); state = sellCommons(state, actions); return { state, actions }; },
   },
   masher: {

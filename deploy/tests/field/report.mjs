@@ -72,7 +72,8 @@ function strip(m) {
 function topMoments(m, n = 5) {
   const real = m.warnings.filter((w) => !w.info && w.id !== "M8" && w.id !== "M10" && w.id !== "M9");
   const g = new Map();
-  for (const w of real) { const k = `${w.id}|${w.floor ?? ""}|${w.text}`; const e = g.get(k) || { ...w, who: new Set() }; e.who.add(`${w.persona}/${w.skill}`); g.set(k, e); }
+  // same warning on the same floor = one moment, even when the numbers differ per player (the first one's text is shown)
+  for (const w of real) { const k = `${w.id}|${w.floor ?? ""}|${String(w.text).replace(/\d+(\.\d+)?/g, "#")}`; const e = g.get(k) || { ...w, who: new Set() }; e.who.add(`${w.persona}/${w.skill}`); g.set(k, e); }
   const total = Object.keys(m.groups).length;
   return [...g.values()].sort((a, b) => b.who.size - a.who.size || (b.often ?? 0) - (a.often ?? 0) || (a.floor ?? 999) - (b.floor ?? 999)).slice(0, n).map((e) => ({ ...e, whoN: e.who.size, total }));
 }
@@ -97,7 +98,7 @@ export function renderReport(m, meta = {}) {
   const dead = real.map((g) => g.M5.longestDeadRun).filter(Boolean).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
   const gap = med(pool((g) => g.M5.longestGapMin));
   L.push("", "BIG PICTURE (hints from simulated play)");
-  L.push(dots("How far a new player gets", fl(o.newFurthest)) + (o.goodFurthest != null ? `   good player: ${fl(o.goodFurthest)}` : ""));
+  L.push(dots("How far a new player gets", o.newFurthest == null && !full ? "not in --quick" : fl(o.newFurthest)) + (o.goodFurthest != null ? `   good player: ${fl(o.goodFurthest)}` : ""));
   if (early != null) L.push(dots("Level-ups", `${early} min early${late != null ? `, ${late} min by lv ${lateLv}` : ""} (${smooth})`.replace(" near level", ", level")));
   if (hardest) L.push(dots("Hardest floor (not a boss)", `${hardest.f} (${Math.round(hardest.h * 100)} in 100 tries end in death)`));
   L.push(dots("Longest stretch with nothing new", dead ? `floors ${dead[0]}-${dead[1]}` : gap != null ? `about ${gap} game-min` : "none found"));

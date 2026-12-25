@@ -28,7 +28,7 @@ function findVitestOnHost() {
 }
 
 /**
- * job = { src, only: string[] (globs relative to deploy/tests), outDir, label, runs, floors, seed, contained, toolsDir }
+ * job = { src, only: string[] (globs relative to deploy/tests), outDir, label, runs, floors, seed, contained, toolsDir, env?, memory? }
  * returns { status, error? }  (status = Vitest's exit code; the verdict comes from the results file, not from this)
  */
 export function runVitest(job) {
@@ -38,6 +38,7 @@ export function runVitest(job) {
     ...(job.runs != null ? { GAUNTLET_RUNS: String(job.runs) } : {}),
     ...(job.floors != null ? { GAUNTLET_FLOORS: String(job.floors) } : {}),
     ...(job.seed != null ? { GAUNTLET_SEED: String(job.seed) } : {}),
+    ...(job.env ?? {}), // extra variables for one command only (field: FIELD_*); none for the other commands
   };
   fs.mkdirSync(job.outDir, { recursive: true });
   if (!job.contained) {
@@ -58,7 +59,7 @@ export function runVitest(job) {
     const user = typeof process.getuid === "function" ? ["-u", `${process.getuid()}:${process.getgid()}`] : [];
     const args = [
       "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-      ...user, "--tmpfs", "/tmp", "--memory", "2g", "--pids-limit", "512",
+      ...user, "--tmpfs", "/tmp", "--memory", job.memory || "2g", "--pids-limit", "512",
       "-e", "HOME=/tmp", "-e", "CI=1", "-e", "FORCE_COLOR=0", "-e", "GAME_SRC=/w/game", "-e", "GAUNTLET_OUT=/w/out",
       ...Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
       "-v", `${job.src}:/w/game:ro`, "-v", `${stage}:/w/tests:ro`, "-v", `${tools}:/w/tests/node_modules:ro`, "-v", `${job.outDir}:/w/out`,

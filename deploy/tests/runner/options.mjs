@@ -3,11 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AREA_IDS } from "../map/areas.mjs";
+import { ALL_PERSONAS, SKILLS } from "../field/jobs.mjs";
 
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
 export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
-export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "help"];
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "help", "field"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test                 rules checks (all 6 areas)
@@ -18,16 +19,18 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
   node gauntlet.mjs laws                 the five engine laws: which areas keep them (grid)
   node gauntlet.mjs all                  test + reach + feel (+ the laws grid)
-  node gauntlet.mjs help [area|laws|feel|reach|open|add]   what everything does, in plain words
+  node gauntlet.mjs help [area|laws|feel|field|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
-Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
+  node gauntlet.mjs field [--quick]      bots play whole campaigns: how the game plays (hints, not proof)
+Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet
+Field flags: --quick  --seeds N  --persona ${ALL_PERSONAS.join("|")}  --skill ${SKILLS.join("|")}`;
 
 function readLocal() {
   try { return JSON.parse(fs.readFileSync(path.join(TESTS_DIR, "gauntlet.local.json"), "utf8")); } catch { return {}; }
 }
 
 export function parseOptions(argv) {
-  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null };
+  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null, quick: false, seeds: null, persona: null, skill: null };
   const local = readLocal();
   const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) { o.error = `${flag} needs a whole number (got "${v}")`; return null; } return n; };
   const val = (i, flag) => { if (i + 1 >= argv.length) { o.error = `${flag} needs a value`; return ""; } return argv[i + 1]; };
@@ -43,6 +46,10 @@ export function parseOptions(argv) {
     else if (a === "--seed") o.seed = num(a, val(i++, a));
     else if (a === "--ref") o.ref = val(i++, a);
     else if (a === "--src") o.src = val(i++, a);
+    else if (a === "--quick") o.quick = true;
+    else if (a === "--seeds") o.seeds = num(a, val(i++, a));
+    else if (a === "--persona") o.persona = val(i++, a);
+    else if (a === "--skill") o.skill = val(i++, a);
     else if (a.startsWith("--")) o.error = `I don't know the flag ${a}`;
     else if (!o.cmd) o.cmd = a;
     else o.positional.push(a);
@@ -52,6 +59,10 @@ export function parseOptions(argv) {
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
     else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
+    else if (o.cmd !== "field" && (o.quick || o.seeds !== null || o.persona !== null || o.skill !== null)) o.error = "--quick, --seeds, --persona and --skill only work with: field";
+    else if (o.persona !== null && !ALL_PERSONAS.includes(o.persona)) o.error = `--persona must be one of: ${ALL_PERSONAS.join(", ")} (got "${o.persona}")`;
+    else if (o.skill !== null && !SKILLS.includes(o.skill)) o.error = `--skill must be one of: ${SKILLS.join(", ")} (got "${o.skill}")`;
+    else if (o.seeds === 0) o.error = "--seeds needs at least 1";
     else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";
   }

@@ -188,7 +188,7 @@ function groupMetrics(traces) {
     return { maxRuns, maxMs, total: t.end?.t || 1, curve };
   });
   const progress = { plateauRuns: median(plats.map((p) => p.maxRuns)), plateauShare: round(median(plats.map((p) => p.maxMs / p.total))), curve: plats[0]?.curve ?? [] };
-  if (progress.plateauShare > T.plateauShare || progress.plateauRuns >= T.plateauRuns) W("M7", `Progress stalls: ${progress.plateauRuns} runs in a row without reaching a new floor (${Math.round(progress.plateauShare * 100)}% of the playtime).`, SRC.crawford, null, { often: progress.plateauShare });
+  if (progress.plateauShare > T.plateauShare || progress.plateauRuns >= T.plateauRuns) W("M7", `Progress stalls: about ${Math.round(progress.plateauRuns)} runs in a row without reaching a new floor (${Math.round(progress.plateauShare * 100)}% of the playtime).`, SRC.crawford, null, { often: progress.plateauShare });
 
   // M8 in-run vs carried power (info only)
   const inRun = [], carried = [];

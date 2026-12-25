@@ -108,6 +108,21 @@ const TOPICS = {
     "  Same seed = same numbers, so you can change something and compare: npm run compare",
     "  Careful: a bot that gets stuck looks like a hard floor, and bots can't tell if it's fun.",
   ],
+  field: [
+    "FIELD TEST  (node gauntlet.mjs field, run inside deploy/tests; npm run field there too)",
+    "  Bot players play WHOLE campaigns, from a fresh save, run after run, carrying gold, levels and gear",
+    "  like a real player. Four styles: rusher (always deeper), careful (backs off when hurt), collector",
+    "  (grabs loot, opens chests), grinder (banks often). Each plays as a 'new' or a 'good' player",
+    "  (slower reactions and worse aim for 'new'). A button-masher is the baseline.",
+    "  The report shows hints, not proof: how hard each floor is, how often levels come, how often",
+    "  something new turns up, and moments a player might quit. Each hint names the study it comes from.",
+    "    --quick         4 players, 1 seed (under a minute). Default: full, 9 players x 3 seeds",
+    "    --seeds N       how many seeds          --seed N   the first seed (default 2000)",
+    "    --persona NAME  only one style (rusher, careful, collector, grinder, masher)",
+    "    --skill new|good  only one skill level",
+    "  Written to out/field.txt and out/field.json (same seed = same field.json). Not part of 'all'.",
+    "  Bots can't feel fun: ask real players too.",
+  ],
   reach: [
     "REACHABILITY  (npm run reach)",
     "  Plays thousands of seeded drops and runs and asks: can a player EVER meet each item, enemy kind, boss,",
@@ -138,5 +153,5 @@ export function printHelp(topic, extra = []) {
   }
   if (t === "laws") return console.log(LAWS_PAGE(checks));
   if (TOPICS[t]) return console.log(TOPICS[t].join("\n"));
-  console.log(`I don't know the help topic "${t}". Try: npm run help   or   npm run help -- gear   (world, controls, combat, rewards, gear, profile, laws, feel, reach, open, add)`);
+  console.log(`I don't know the help topic "${t}". Try: npm run help   or   npm run help -- gear   (world, controls, combat, rewards, gear, profile, laws, feel, field, reach, open, add)`);
 }

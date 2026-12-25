@@ -37,8 +37,8 @@ built on the existing bots in `bots/bots.ts` (imported, not copied):
 |-----------|--------------------------|-----------------------------------------------------------------|--------------------------------------------------|--------------------------------------------------|
 | rusher    | `deep-diver` (careful walk) | fights straight through, never goes for pickups or chests on purpose | always DESCEND                                    | EQUIP BEST, then upgrade weapon with all gold     |
 | careful   | `careful`                 | guards, backs off below 35% HP                                  | EXTRACT below 35% HP, else DESCEND                | EQUIP BEST, spread gold over the lowest slots     |
-| collector | `careful` walk + loot goal | when no enemy is within 120 px: walks to pickups, breaks props, opens the chest (E) | EXTRACT when the haul has 3+ gear items or gold >= one upgrade, else DESCEND | EQUIP BEST, spread gold                          |
-| grinder   | `careful`                 | as careful                                                      | EXTRACT after 2 floors past the start floor       | EQUIP BEST, spread gold, sells Common stacks when the vault has over 200 stacks |
+| collector | `careful` walk + loot goal | when no enemy is within 120 px: walks to pickups, breaks props, opens the chest (E) | EXTRACT below 35% HP, or once past its own best floor when the haul has 3+ gear items or gold >= one upgrade, else DESCEND | EQUIP BEST, spread gold                          |
+| grinder   | `careful`                 | as careful                                                      | EXTRACT at max(start floor + 2, own best floor + 1) | EQUIP BEST, spread gold, sells Common stacks when the vault has over 200 stacks |
 | baseline `masher` | `masher`         | mashes attack, walks at the nearest enemy                       | always DESCEND                                    | EQUIP BEST only                                   |
 
 The baseline exists for the Politowski et al. (2023) check: if mashing does better than playing carefully,
@@ -151,3 +151,16 @@ Bots can't feel fun. These are hints from simulated play, measured; ask real pla
 Exit code: 0 when the traces were made (warnings are not failures); 2 when no trace came back.
 Check before merging: `test`, `feel`, `all` and `selftest` print the same as on `main`. `field --quick`
 on the same seed gives a byte-identical `out/field.json` twice.
+
+## 8. Integrator notes (wiring, 2026-12-24)
+
+- Personas changed after the first measurements: collector and grinder, as first written, never got past floor 4.
+  Links unlock only after bosses, so "2 floors past the start" and "bank at the first full bag" kept them on
+  floors 1-3 for ever. Now both push past their own best floor before they bank (table above).
+  `onFloorClear` gets a third argument, the deepest floor at run start.
+- Parallel play: instead of one file per persona, `field/lanes/lane-01..12.test.ts` are 12 identical workers.
+  Each one claims the next campaign from the list in `field/jobs.mjs` by making a folder (mkdir is atomic), so
+  a long campaign never holds the others up. Which lane plays a campaign never changes its trace.
+- The container for `field` gets 6g of memory (12 workers each hold a copy of the game); every other
+  command keeps 2g. `job.env` carries the FIELD_* variables; the other commands pass none.
+- `field` also runs `field/metrics.test.ts` and prints "Field Test's own checks: N of 15 ok".

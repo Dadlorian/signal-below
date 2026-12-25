@@ -12,6 +12,7 @@ import { printHelp } from "./runner/help.mjs";
 import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
 import { scanShape } from "./shape/scan.mjs";
+import { runField } from "./runner/field.mjs";
 
 const o = parseOptions(process.argv.slice(2));
 setNoColor(o.noColor);
@@ -65,6 +66,13 @@ if (o.cmd === "compare") {
   const ra = execute(A, only, `A-${A.label}`); if (ra.fatal) process.exit(ra.fatal);
   const rb = execute(B, only, `B-${B.label}`); if (rb.fatal) process.exit(rb.fatal);
   process.exit(printCompare(ra.data, rb.data, wa, wb));
+}
+
+// field: whole campaigns, our own metrics and report (not part of "all")
+if (o.cmd === "field") {
+  const src = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
+  if (src.error) { console.error(`Gauntlet: ${src.error}`); process.exit(2); }
+  process.exit(runField(o, src, outDir));
 }
 
 const only = existing(INCLUDE[o.cmd]);

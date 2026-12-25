@@ -18,6 +18,7 @@
     "test:gear": "node gauntlet.mjs test --area gear",
     "test:profile": "node gauntlet.mjs test --area profile",
     "feel": "node gauntlet.mjs feel",
+    "field": "node gauntlet.mjs field",
     "reach": "node gauntlet.mjs reach",
     "compare": "node gauntlet.mjs compare",
     "open": "node gauntlet.mjs open",
