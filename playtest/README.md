@@ -4,6 +4,150 @@ Bots play **The Signal Below** for hours in a few seconds, and the Field Test te
 which floors are deadly, when level-ups come, where nothing new turns up, where a player might quit.
 They are **hints, not proof**. Bots cannot feel fun, so ask real players too.
 
+> **New here? Read "Start here" first** (the next part). It tells the story of how this lab was made, shows you a
+> map of your game, and walks you through 6 levels, from "press run" to "build your own world". Everything after
+> "Start here" is the reference: come back to it when you need the details.
+
+---
+
+## Start here
+
+### Where this came from (the story so far)
+
+Your game got big: 100 floors, bosses, gear, a vault, a whole world. In December 2026 Dad and Claude did a big
+check-up of it:
+
+1. **A game report.** Six reviewers read the whole game and found 63 things to look at, from small (a label that
+   gets cut off) to big (gear in your pack disappearing when the vault is full).
+2. **Six roots.** Most of those 63 things grew from a few root causes: numbers spread over many files, the same
+   maths copied in many places, one giant 640-line function, and no single place that decides what you keep when a
+   run ends. Fix a root and many problems go away together.
+3. **Core fixes that change nothing you can feel.** The engine was tidied up so that each job has one home (the
+   map below). To prove it plays **exactly** the same, three robot checks had to match the old game perfectly:
+   - the **golden recording**: 8 scripted runs, compared frame by frame;
+   - the **replay test**: 1,500 random runs with random button-mashing, every frame compared;
+   - the **Field Test**: 27 bot campaigns (43 hours of game time), every number compared.
+
+   All three matched. Same numbers, same luck, same timing, same saves. That became version **6.1.1**.
+4. **This lab.** The Field Test was so useful that it became this folder: **your** place to test how the game
+   plays, and to try design ideas *before* anyone writes code.
+
+So you start with: a game that plays the way you made it, but is much easier to change safely, and a lab that
+shows you what a change would do.
+
+### A map of your game (where things live now)
+
+Think of the game like a restaurant. Each part has **one job**:
+
+| Part | Its job | Where it is (in the game folder `src/`) |
+|---|---|---|
+| **Recipe book** | all the balance numbers: enemy health and hits, boss health, hero growth, rewards, costs (94 numbers, each with a note) | `config/balance.yaml` (the allowed range of each number is in `config/balance.ts`) |
+| **Words** | names, lore, items, messages, screen text | `config/*.yaml` (bosses, enemies, items, sectors, suits, tapes, ui, messages) |
+| **Cook** | the rules: one frame of the game, step by step | `lib/deep-signal-engine.ts`, which calls the small **systems** in `lib/rules/systems/` (player, swing, chest, enemies, boss-turn, shots, pickups, room-end ...) |
+| **Shared tools** | maths used in many places, written once | `lib/rules/walls.ts`, `lib/rules/damage.ts`, `lib/dice.ts` (every random roll) |
+| **Manager** | what you keep when a run ends (extract, victory, death, descend) | `lib/settle.ts` |
+| **Status list** | which game state can follow which (title, playing, escaped, defeated ...) | `lib/run-status.ts` |
+| **Save door** | every save and load goes through one place | `lib/deep-signal-store.ts` |
+| **Dining room** | the screen: draws everything, sends button presses | `components/BuriedComplexGame.tsx` |
+
+The lab reads the **recipe book**. That is why an idea file can say "floor 50 boss health 5440" and the bots
+play that version, without touching the code.
+
+### The lab in one picture
+
+```
+   players/  (HOW bots play)        areas/  (WHERE and HOW LONG)        ideas/  (WHAT to change)
+          \                               |                                   /
+           \______________________  the Field Test  _________________________/
+                                          |
+                    bots play whole campaigns, same seeds every time
+                                          |
+                         measures/  (WHAT to count: danger, flow, rhythm ...)
+                                          |
+          reports/:  text report  +  picture report (.html)  +  the viewer (index.html)
+```
+
+### Your path: 6 levels
+
+Do them in order. Each level takes about 10-20 minutes. Every command is run from the **top folder of the repo**
+(the one that has `playtest/` in it). On your laptop you can also use `npm run playtest -- <words>` from the game
+folder (see "Run it" below).
+
+**Level 1: run it and read it**
+```
+node playtest/playtest.mjs quick
+```
+Wait about 10 seconds. At the end it prints two paths: `Picture report:` and `Viewer:`. Open the picture report in
+your browser (double-click it). Read the four questions: **How dangerous is it? Is the flow too hard or too easy?
+Progress over time? What's the rhythm?** Then look at **What to test next** at the bottom.
+*Goal: say one thing about your game you didn't know before.*
+
+**Level 2: run the big one**
+```
+node playtest/playtest.mjs
+```
+About a minute. 27 campaigns, 3 seeds each, new and good players. Compare it with the quick one: which numbers
+changed? (Quick is a first look; full is surer. When they disagree, trust full.)
+*Goal: find the hardest boss and the longest wait for a level-up.*
+
+**Level 3: test a ready-made idea**
+```
+node playtest/playtest.mjs idea easier-floor-50
+```
+Open `playtest/ideas/easier-floor-50.yaml` first: it is 10 lines. Then open the before vs after page it makes.
+Read the arrows, the charts, and **Did your guess come true?** Notice: some measures got better and some got
+**worse**. That trade-off is the whole point: now you know it before coding.
+*Goal: decide if you would keep this idea, and say why.*
+
+**Level 4: your own idea**
+```
+node playtest/playtest.mjs new idea my-first-idea
+```
+Follow **How to test an idea (5 steps)** below. Use **Which setting moves what?** to find the setting.
+Change **one** setting, write your guess under `expect:`, run it with `--quick`, then without.
+*Goal: one idea, one change, one guess, one decision (keep / tweak / drop).*
+
+**Level 5: your own player type and field trip**
+```
+node playtest/playtest.mjs new player sneaky --from collector
+node playtest/playtest.mjs try sneaky
+node playtest/playtest.mjs new area my-boss-test --from boss-50
+node playtest/playtest.mjs run my-boss-test --quick
+```
+A player is a strategy (when to bank, how to spend gold). A field trip is a test setup (start floor, hero, who
+plays, when to stop). See **Add a player type** and **Add a field trip** below.
+*Goal: a player that plays the way **you** play, sent on a trip to the boss you find hardest.*
+
+**Level 6: build your own world**
+Now you can grow the lab in any direction:
+- **New measures** for what *you* care about ("how often does a chest give gear I actually wear?"). See **Add a measure**.
+- **A test for every new feature.** Before you add a new boss or item tier, make a field trip that starts just
+  before it, so you can see how it plays the moment it exists.
+- **A set of ideas.** Keep one idea file per change you're thinking about. The viewer keeps every result, so you
+  build up your own design notebook.
+- **Your own player gallery.** Copy how your friends play: the rusher friend, the collector friend. Real players
+  are different, and the lab can play like each of them.
+
+### From a good idea to the real game
+
+The lab never changes your game. When an idea wins, this is how it goes in:
+
+1. **Full run** of the idea (not quick), and you've read the page, including what got worse.
+2. **Play it yourself.** Change the number in a copy, or ask Dad to put it on the test copy of the site. Bots can't feel fun.
+3. **Change the real number** in `src/config/balance.yaml` (only the setting from your idea).
+4. **Check nothing broke:** `npm run gauntlet` from the game folder (or `cd deploy/tests` then `node gauntlet.mjs all`).
+   The rules checks must still pass.
+5. **Compare:** `node playtest/playtest.mjs compare` shows your game now vs `main` (the last version saved in git).
+   It should look like your idea page.
+6. **Ask Dad** to put it live. Write in the commit what you changed and why (the idea name is a good start).
+
+Bigger changes (a new enemy, a new boss attack, new code) follow the same idea: make a field trip for it, run the
+lab before and after, and let the robot checks (`npm run gauntlet`) catch anything that broke.
+
+---
+
+## Reference
+
 This folder is yours. You add things by dropping one file in a folder:
 
 | folder | what goes in it | example |
@@ -17,10 +161,7 @@ This folder is yours. You add things by dropping one file in a folder:
 
 Your game code is never changed by any of this.
 
-Three words used below: a **run** is one dive (DEPLOY until you extract or die). A **campaign** is one bot
-playing many runs in a row from one save, like a real player over days. A **trace** is the diary the Field
-Test writes for one campaign (every run, floor, death, level-up and loot). `NaN` means "not a number": what
-you get when you do sums with something that is not there.
+New words (run, campaign, seed, trace, flow ...) are explained in **Words you will see** at the end.
 
 ## Run it
 
@@ -336,3 +477,25 @@ A **CHECK** line means the file loads and runs, but something looks wrong (a fie
   comes from your change.
 - Every number is a hint. If a hint surprises you, play that floor yourself.
 - Write down where an idea comes from in `why`. "my own idea" is a fine answer.
+- Quick first, full before you decide.
+- Read what got **worse**, not only what got better. Every change is a trade.
+- Keep your idea files even when you drop the idea: the viewer remembers the result, and a dropped idea can come
+  back later with a smaller number.
+
+## Words you will see
+
+| word | means |
+|---|---|
+| **run** | one dive: DEPLOY until you extract or die |
+| **campaign** | one bot playing many runs in a row from one save, like a real player over days |
+| **seed** | the starting number for the dice. Same seed = same luck = the same game, so a test is fair |
+| **quick / full** | quick: 4 players, 1 seed each (a first look). full: more players, 3 seeds each (surer) |
+| **trace** | the diary of one campaign: every run, floor, death, level-up, loot |
+| **measure** | one number worked out from the traces (deaths per try, minutes per level-up ...) |
+| **flow** | the zone where the challenge fits the player: not too easy (boring), not too hard (stressful) |
+| **close call** | the hero dropped under 15% health and still cleared the floor: the exciting moments |
+| **plateau** | many runs in a row with no new floor, no level-up and no new item: where a player might stop |
+| **golden recording** | a saved fingerprint of the game, frame by frame, used to prove a clean-up changed nothing |
+| **balance.yaml** | the recipe book: all the balance numbers of the game in one file |
+| **BROKEN / CHECK** | BROKEN: your file can't load or crashed. CHECK: it runs but something looks wrong |
+| `NaN` | "not a number": what you get when you do sums with something that is not there |
