@@ -17,30 +17,32 @@ export interface Bot {
 }
 export const newMem = (seed: number): Mem => ({ frame: 0, rnd: makeRandom(seed * 7919 + 13), lastX: -1, lastY: -1, stillMs: 0, sideStepMs: 0, sideSign: 1, dodgeUntil: 0, stuckCount: 0, freeMs: 0 });
 
-const EXIT_X = 628;               // the floor-clear lift: clear the room, then stand at x >= 628
-const norm = (x: number, y: number) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
+export const EXIT_X = 628;               // the floor-clear lift: clear the room, then stand at x >= 628
+export const norm = (x: number, y: number) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
 
-function nearest(run: any): { e: any; d: number } | null {
+export function nearest(run: any): { e: any; d: number } | null {
   let best: any = null, bd = Infinity;
   for (const e of run.enemies) { if (e.kind === "dummy") continue; const d = Math.hypot(e.x - run.player.x, e.y - run.player.y); if (d < bd) { bd = d; best = e; } }
   return best ? { e: best, d: bd } : null;
 }
-function nearestPickup(run: any): { x: number; y: number } | null {
+export function nearestPickup(run: any): { x: number; y: number } | null {
   let best: any = null, bd = Infinity;
   for (const p of run.pickups) { const d = Math.hypot(p.x - run.player.x, p.y - run.player.y); if (d < bd) { bd = d; best = p; } }
   return best;
 }
-function nearestShot(run: any): number {
+export function nearestShot(run: any): number {
   let bd = Infinity;
   for (const s of run.projectiles) bd = Math.min(bd, Math.hypot(s.x - run.player.x, s.y - run.player.y));
   return bd;
 }
 
-/** Shared walking: enemy first, then pickups, then the exit. Side-steps when stuck for 1 s. Returns the move and where it is looking. */
-function walk(run: any, mem: Mem, near: { e: any; d: number } | null, stopAt: number) {
+/** Shared walking: enemy first, then pickups, then the exit. Side-steps when stuck for 1 s. Returns the move and where it is looking.
+ *  `target` (used only by the Field Test collector) replaces "pickups, then the exit" when there is no enemy to walk at. */
+export function walk(run: any, mem: Mem, near: { e: any; d: number } | null, stopAt: number, target?: { x: number; y: number }) {
   const p = run.player;
   let tx: number, ty: number;
   if (near) { tx = near.e.x; ty = near.e.y; }
+  else if (target) { tx = target.x; ty = target.y; }
   else { const pk = nearestPickup(run); if (pk) { tx = pk.x; ty = pk.y; } else { tx = 690; ty = 200; } }
   const toward = norm(tx - p.x, ty - p.y);
   let mx = toward.x, my = toward.y;
@@ -57,9 +59,9 @@ function walk(run: any, mem: Mem, near: { e: any; d: number } | null, stopAt: nu
 }
 
 /** One tap = press this frame, release the next (the engine swings on release). */
-const tap = (mem: Mem) => mem.frame % 2 === 0;
+export const tap = (mem: Mem) => mem.frame % 2 === 0;
 
-function masher(): Bot {
+export function masher(): Bot {
   return {
     name: "masher",
     input(run, mem) {
@@ -73,7 +75,7 @@ function masher(): Bot {
   };
 }
 
-function careful(name: string, onClear: Bot["onFloorClear"]): Bot {
+export function careful(name: string, onClear: Bot["onFloorClear"]): Bot {
   return {
     name,
     input(run, mem) {
