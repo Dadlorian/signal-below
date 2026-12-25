@@ -1,6 +1,8 @@
 // check(): the one way to write a rule check. Sets the plain-words info the report prints.
 import { test } from "vitest";
 import { game, type Game } from "./game";
+import fs from "node:fs";
+import path from "node:path";
 
 // The six areas of the game rules. Names and taglines live only in map/areas.mjs (a wrong id here is a TypeScript error).
 export const AREA_IDS = ["world", "controls", "combat", "rewards", "gear", "profile"] as const;
@@ -17,6 +19,7 @@ export interface Check {
   open?: string;                          // known problem: must fail its own expect() -> "open"; if it passes -> "now-passes"
   law?: Law;                              // which engine law this check measures (1 state valid, 2 no editing inputs, 3 repeatable)
   needs?: string[];                       // exports the game version must have; missing -> "not-in-version", not a crash
+  needsFiles?: string[];                  // files (under the game's src) the version must have; missing -> "not-in-version"
   run: (g: Game) => void | Promise<void>;
 }
 
@@ -25,6 +28,8 @@ export function check(c: Check): void {
     const m = ctx.task.meta as any;
     Object.assign(m, { area: c.area, group: c.group ?? "rules", ifBroken: c.ifBroken, openNote: c.open, law: c.law });
     const miss = (c.needs ?? []).filter((n) => !game.has(n));
+    const src = process.env.GAME_SRC ?? "";
+    for (const f of c.needsFiles ?? []) if (!fs.existsSync(path.join(src, f))) miss.push(f);
     if (miss.length) { m.result = "not-in-version"; m.missing = miss; return; }
     try {
       await c.run(game);

@@ -1,5 +1,7 @@
 import type { CombatPopup, DeepSignalRun, Enemy, EnemyClassId, EnemyProjectile } from "./deep-signal-engine";
 import { msg } from "../config";
+import { enemyHitDamage } from "./rules/damage";
+import { clamp } from "./rules/numbers";
 
 // Tunable numbers for the floor 30 and floor 100 bosses.
 export const MATRIARCH_SPAWN_EVERY_MS = 3000;
@@ -32,10 +34,6 @@ export type SwarmBossContext = {
   move: (enemy: Enemy, tx: number, ty: number, seconds: number) => { x: number; y: number; flipStrafe: boolean }; // the engine's moveEnemyToPoint (walls and props block)
 };
 
-function clampTo(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
 // Walk toward the player until keepDistance, otherwise stand still. Uses the engine's movement so pillars and props block her.
 function walkToward(enemy: Enemy, ctx: SwarmBossContext, keepDistance: number): Enemy {
   const dx = ctx.player.x - enemy.x;
@@ -57,7 +55,7 @@ function matriarchTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
   if (living >= MATRIARCH_MAX_FLYERS) return { ...moved, spawnTimerMs: 500 };
   const count = Math.min(MATRIARCH_SPAWN_COUNT, MATRIARCH_MAX_FLYERS - living);
   for (let f = 0; f < count; f++) {
-    const fly = ctx.makeEnemyEntity(ctx.floor, ctx.nextId(), "flyer", clampTo(enemy.x - 24, 60, WORLD_W - 60), clampTo(enemy.y + (f === 0 ? -40 : 40), 50, WORLD_H - 50), f);
+    const fly = ctx.makeEnemyEntity(ctx.floor, ctx.nextId(), "flyer", clamp(enemy.x - 24, 60, WORLD_W - 60), clamp(enemy.y + (f === 0 ? -40 : 40), 50, WORLD_H - 50), f);
     ctx.newlySpawnedEnemies.push({ ...fly, noLoot: true });
   }
   ctx.combatPopups.push({ id: ctx.nextId(), x: enemy.x, y: enemy.y - 34, text: msg("boss.matriarch.spawn", `SPAWNED ${count} FLYERS!`, { n: count }), color: "#ffcf56", lifeMs: 800 });
@@ -87,7 +85,7 @@ function sovereignTurn(enemy: Enemy, ctx: SwarmBossContext): Enemy {
       y: enemy.y + ay * 18,
       vx: ax * SOVEREIGN_SHOT_SPEED,
       vy: ay * SOVEREIGN_SHOT_SPEED,
-      damage: Math.max(6, Math.round(enemy.damage * ctx.enemyPowerScale * SOVEREIGN_SHOT_DAMAGE_FACTOR)),
+      damage: enemyHitDamage(enemy.damage, ctx.enemyPowerScale, SOVEREIGN_SHOT_DAMAGE_FACTOR, 6),
       lifeMs: SOVEREIGN_SHOT_LIFE_MS,
       color: "#ff26d4",
       isArrow: true,

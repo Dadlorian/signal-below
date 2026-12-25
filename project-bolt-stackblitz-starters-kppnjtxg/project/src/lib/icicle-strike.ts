@@ -1,4 +1,6 @@
+import { dice } from "./dice";
 import type { EnemyProjectile } from "./deep-signal-engine";
+import { clamp } from "./rules/numbers";
 
 // Floor-50 CRYO SENTINEL: the stomp makes icicles fall from the ceiling.
 // Each icicle first shows a shadow on the ground (the warning), then lands.
@@ -22,8 +24,6 @@ const ICICLE_RING_COLOR = "#ff7043";
 const WORLD_W = 720; // same as WORLD_WIDTH in the engine
 const WORLD_H = 400; // same as WORLD_HEIGHT in the engine
 
-const clampNum = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-
 // True for an icicle that has not landed yet (all icicles are removed when they land).
 export function isIcicleStrike(proj: EnemyProjectile) {
   return proj.strikeMs !== undefined;
@@ -36,13 +36,13 @@ export function makeIcicleStrikes(target: { x: number; y: number }, damage: numb
     let x: number;
     let y: number;
     if (ic < ICICLE_AIMED_COUNT) {
-      x = clampNum(target.x + (Math.random() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_W - ICICLE_AIM_EDGE);
-      y = clampNum(target.y + (Math.random() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_H - ICICLE_AIM_EDGE);
+      x = clamp(target.x + (dice.roll() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_W - ICICLE_AIM_EDGE);
+      y = clamp(target.y + (dice.roll() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_H - ICICLE_AIM_EDGE);
     } else {
-      x = ICICLE_EDGE_X + Math.random() * (WORLD_W - ICICLE_EDGE_X * 2);
-      y = ICICLE_MIN_Y + Math.random() * (WORLD_H - ICICLE_BOTTOM_GAP - ICICLE_MIN_Y);
+      x = ICICLE_EDGE_X + dice.roll() * (WORLD_W - ICICLE_EDGE_X * 2);
+      y = ICICLE_MIN_Y + dice.roll() * (WORLD_H - ICICLE_BOTTOM_GAP - ICICLE_MIN_Y);
     }
-    const warnMs = ICICLE_WARN_MS + Math.random() * ICICLE_WARN_STAGGER_MS;
+    const warnMs = ICICLE_WARN_MS + dice.roll() * ICICLE_WARN_STAGGER_MS;
     strikes.push({
       id: nextId(),
       x,
@@ -72,7 +72,7 @@ export function tickIcicleStrike(proj: EnemyProjectile, deltaMs: number, player:
 
 // 0 when the icicle starts falling, 1 when it lands.
 function fallProgress(proj: EnemyProjectile) {
-  return 1 - clampNum((proj.strikeMs ?? 0) / Math.max(1, proj.strikeMaxMs ?? 1), 0, 1);
+  return 1 - clamp((proj.strikeMs ?? 0) / Math.max(1, proj.strikeMaxMs ?? 1), 0, 1);
 }
 
 // Ground warning: a shadow that grows and gets darker, plus a thin ring showing the hit area.

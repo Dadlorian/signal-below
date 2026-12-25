@@ -3,6 +3,7 @@ import { deepSignalAudio } from "../lib/deep-signal-audio";
 import { game, ui, GAME_VERSION } from "../config";
 import { SLAM_RADIUS } from "../lib/boss-abilities-early";
 import { drawFallingIcicle, drawIcicleShadows, isIcicleStrike } from "../lib/icicle-strike";
+import { checkStatusMove } from "../lib/run-status";
 import {
   SURVEYOR_SKINS,
   drawAbandonedLabIntroScene,
@@ -1043,6 +1044,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
   const keysRef = useRef<KeyMap>({});
   const mouseLookRef = useRef<{ x: number; y: number; active: boolean }>({ x: 1, y: 0, active: false });
   const runStateRef = useRef<DeepSignalRun>(runState);
+  checkStatusMove(runStateRef.current.status, runState.status); // console note only, changes nothing
   runStateRef.current = runState;
 
   const showToast = (msg: string, ms = 2400) => {

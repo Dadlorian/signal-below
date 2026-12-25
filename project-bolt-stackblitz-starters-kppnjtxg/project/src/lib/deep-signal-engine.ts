@@ -17,16 +17,24 @@ import {
   type WeaponArchetype,
 } from "./deep-signal-store";
 import { getSkinTheme } from "./Pixel-skins";
-import { tryOpenChest, keepSomeLoot } from "./chest-loot";
-import { MIMIC_CHANCE, MIMIC_LOOT_RARITY, wakeMimic, dropMimicLoot } from "./mimic";
-import { runMobAbility } from "./mob-abilities";
-import { runEarlyBossAbility } from "./boss-abilities-early";
-import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
-import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
-import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
-import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
+import { settleRun } from "./settle";
+import { MIMIC_CHANCE } from "./mimic";
+import { resetBossSwipes } from "./boss-abilities-late";
+import { dice } from "./dice";
+import { touchesWall } from "./rules/walls";
+import { clamp } from "./rules/numbers";
+import { openFrame, tickClock } from "./rules/systems/frame";
+import { aimPlayer, dodge, guard, movePlayer, readAttackButton, tickPlayerTimers } from "./rules/systems/player";
+import { burrowerAmbush, tickEnemyTimers } from "./rules/systems/enemy-clock";
+import { openChest } from "./rules/systems/chest";
+import { swingWeapon } from "./rules/systems/swing";
+import { moveShots, shotsHitPlayer } from "./rules/systems/shots";
+import { enemyTurns } from "./rules/systems/enemies";
+import { collectPickups } from "./rules/systems/pickups";
+import { deathCheck, finishStep } from "./rules/systems/room-end";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
+import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
 
 export {
 
@@ -433,24 +441,14 @@ export function getBossSpecForFloor(floor: number): BossSpec {
 }
 
 export function getBossMaxHpForFloor(floor: number): number {
-  const table: Record<number, number> = {
-    10: 650,
-    20: 1450,
-    30: 2600,
-    40: 4200,
-    50: 6400,
-    60: 9200,
-    70: 12800,
-    80: 17200,
-    90: 22500,
-    100: 30000,
-  };
+  const table: Readonly<Record<number, number>> = BALANCE.bossHealth;
+  const B = BALANCE.boss;
   if (table[floor]) return table[floor]!;
   if (floor > 100) {
-    const extraTiers = Math.max(0, Math.floor((floor - 110) / 10));
-    return Math.round(38000 * Math.pow(1.26, extraTiers));
+    const extraTiers = Math.max(0, Math.floor((floor - B.overdriveFirstFloor) / 10));
+    return Math.round(B.overdriveHealth * Math.pow(B.overdriveGrowth, extraTiers));
   }
-  return Math.round(650 * Math.pow(1.24, Math.floor(floor / 10)));
+  return Math.round(B.healthBetween * Math.pow(B.healthBetweenGrowth, Math.floor(floor / 10)));
 }
 
 export type EnemyClassId =
@@ -906,10 +904,6 @@ export const RARITY_RANK: Record<GearRarity, number> = {
 
 let nextEntityId = 1;
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
 function normalized(x: number, y: number, fallbackX = 1, fallbackY = 0) {
   const length = Math.hypot(x, y);
   if (length < 0.001) return { x: fallbackX, y: fallbackY };
@@ -921,20 +915,12 @@ function rectOverlaps(ax: number, ay: number, aw: number, ah: number, bx: number
 }
 
 function collidesWithBlocker(x: number, y: number, room: RoomDefinition, radius = PLAYER_RADIUS) {
-  const hitsWall = room.blockers.some(
-    (blocker) =>
-      x + radius > blocker.x &&
-      x - radius < blocker.x + blocker.width &&
-      y + radius > blocker.y &&
-      y - radius < blocker.y + blocker.height,
-  );
-  if (hitsWall) return true;
-  return room.props.some((prop) => !prop.broken && Math.hypot(x - prop.x, y - prop.y) < radius + prop.radius);
+  return touchesWall(x, y, room, radius);
 }
 
 function rollRarity(floor: number, minRarity?: GearRarity): GearRarity {
   const bonus = Math.min(44, floor * 0.5);
-  const roll = Math.random() * 100 + bonus;
+  const roll = dice.roll() * 100 + bonus;
   let rolled: GearRarity = "Common";
   if (roll > 122) rolled = "Legendary";
   else if (roll > 102) rolled = "Epic";
@@ -966,13 +952,13 @@ export function makeGearFromBlueprint(bp: CatalogBlueprint, floor = 1): GearItem
 }
 
 export function makeGear(floor: number, forcedSlot?: GearSlot, forcedRarity?: GearRarity): GearItem {
-  const slot = forcedSlot ?? ALL_GEAR_SLOTS.at(Math.floor(Math.random() * ALL_GEAR_SLOTS.length))!;
+  const slot = forcedSlot ?? ALL_GEAR_SLOTS.at(Math.floor(dice.roll() * ALL_GEAR_SLOTS.length))!;
   const rarity = forcedRarity ?? rollRarity(floor);
   const allCandidates = FULL_ITEM_CATALOG.filter((b) => b.slot === slot && b.rarity === rarity);
   // Extras with a floor range only drop inside it; with none left, fall back to the full list.
   const fitting = allCandidates.filter((b) => (b.minFloor === undefined || floor >= b.minFloor) && (b.maxFloor === undefined || floor <= b.maxFloor));
   const candidates = fitting.length > 0 ? fitting : allCandidates;
-  const picked = candidates.at(Math.floor(Math.random() * candidates.length))!;
+  const picked = candidates.at(Math.floor(dice.roll() * candidates.length))!;
   return makeGearFromBlueprint(picked, floor);
 }
 
@@ -1022,8 +1008,8 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
         width = 52;
         height = 52;
       }
-      const bx = 185 + Math.floor(Math.random() * (WORLD_WIDTH - 365 - width));
-      const by = 60 + Math.floor(Math.random() * (WORLD_HEIGHT - 120 - height));
+      const bx = 185 + Math.floor(dice.roll() * (WORLD_WIDTH - 365 - width));
+      const by = 60 + Math.floor(dice.roll() * (WORLD_HEIGHT - 120 - height));
       const hitsOther = blockers.some((existing) => rectOverlaps(bx, by, width, height, existing.x, existing.y, existing.width, existing.height, 48));
       if (hitsOther) continue;
       blockers.push({ x: bx, y: by, width, height, shape });
@@ -1037,8 +1023,8 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
   for (let p = 0; p < propCount; p++) {
     const kind = propKinds.at((floor + p) % propKinds.length)!;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const px = 140 + Math.floor(Math.random() * (WORLD_WIDTH - 250));
-      const py = 56 + Math.floor(Math.random() * (WORLD_HEIGHT - 112));
+      const px = 140 + Math.floor(dice.roll() * (WORLD_WIDTH - 250));
+      const py = 56 + Math.floor(dice.roll() * (WORLD_HEIGHT - 112));
       const blocked = blockers.some((b) => rectOverlaps(px - 22, py - 22, 44, 44, b.x, b.y, b.width, b.height, 14));
       const nearOtherProp = props.some((other) => Math.hypot(px - other.x, py - other.y) < 42);
       const nearSpawn = Math.hypot(px - 74, py - WORLD_HEIGHT / 2) < 95;
@@ -1051,14 +1037,14 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
   }
 
   let rareChest: RareChest | null = null;
-  if (Math.random() < (isBossFloor ? 0.45 : 0.22)) {
+  if (dice.roll() < (isBossFloor ? 0.45 : 0.22)) {
     for (let attempt = 0; attempt < 30; attempt++) {
-      const cx = 220 + Math.floor(Math.random() * (WORLD_WIDTH - 320));
-      const cy = 62 + Math.floor(Math.random() * (WORLD_HEIGHT - 124));
+      const cx = 220 + Math.floor(dice.roll() * (WORLD_WIDTH - 320));
+      const cy = 62 + Math.floor(dice.roll() * (WORLD_HEIGHT - 124));
       const blocked = blockers.some((b) => rectOverlaps(cx - 18, cy - 18, 36, 36, b.x, b.y, b.width, b.height, 26));
       const hitsProp = props.some((pr) => Math.hypot(cx - pr.x, cy - pr.y) < 36);
       if (!blocked && !hitsProp) {
-        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare"), isMimic: Math.random() < MIMIC_CHANCE };
+        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare"), isMimic: dice.roll() < MIMIC_CHANCE };
         break;
       }
     }
@@ -1089,8 +1075,8 @@ function findClearEnemySpawn(room: RoomDefinition, radius: number, minX: number,
     if (!collidesWithBlocker(startX, preferredY, room, radius + 8)) return { x: startX, y: preferredY };
   }
   for (let attempt = 0; attempt < 50; attempt++) {
-    const x = minX + Math.floor(Math.random() * Math.max(1, maxX - minX));
-    const y = 52 + Math.floor(Math.random() * (WORLD_HEIGHT - 104));
+    const x = minX + Math.floor(dice.roll() * Math.max(1, maxX - minX));
+    const y = 52 + Math.floor(dice.roll() * (WORLD_HEIGHT - 104));
     if (Math.hypot(x - 74, y - WORLD_HEIGHT / 2) > 190 && !collidesWithBlocker(x, y, room, radius + 8)) return { x, y };
   }
   for (let y = 56; y <= WORLD_HEIGHT - 56; y += 24) {
@@ -1136,23 +1122,18 @@ function weaponForEnemyClass(kind: EnemyClassId): WeaponArchetype {
 const FLANK_SLOTS = Array.of(0, -0.95, 0.95, -1.75, 1.75, 2.5, -2.5, 3.14);
 
 function getEarlyDamageFactor(floor: number): number {
-  if (floor <= 20) return 0.85;
-  if (floor <= 50) return 0.85 + ((floor - 20) / 30) * 0.25;
-  return 1.1 + (floor - 50) * 0.022;
+  const F = BALANCE.enemyDamageFactor;
+  if (floor <= F.earlyUntilFloor) return F.early;
+  if (floor <= F.middleUntilFloor) return F.early + ((floor - F.earlyUntilFloor) / F.middleFloors) * F.middleRise;
+  return F.late + (floor - F.middleUntilFloor) * F.latePerFloor;
 }
 
 function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: number, y: number, index = 0, burrowed = false): Enemy {
-  const standardScale = 1 + (floor - 1) * 0.16;
+  const standardScale = 1 + (floor - 1) * BALANCE.enemyGrowth.healthPerFloor;
+  const hpTable: Readonly<Record<string, number>> = BALANCE.enemyHealth;
   const baseHp =
     kind === "dummy" ? 9999 :
-    kind === "brute" ? 86 :
-    kind === "phaser" ? 54 :
-    kind === "archer" ? 44 :
-    kind === "flyer" ? 42 :
-    kind === "burrower" ? 52 :
-    kind === "mimic" ? 70 :
-    kind === "demodrone" ? 36 :
-    kind === "bandit" ? 48 : 44;
+    Object.prototype.hasOwnProperty.call(hpTable, kind) ? hpTable[kind]! : hpTable.stalker!;
   const hp = kind === "dummy" ? 9999 : Math.round(baseHp * standardScale);
   const baseSpeed =
     kind === "dummy" ? 0 :
@@ -1164,16 +1145,11 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     kind === "archer" ? 96 :
     kind === "phaser" ? 92 :
     kind === "brute" ? 72 : 102;
+  const dmgTable: Readonly<Record<string, number>> = BALANCE.enemyDamage;
   const baseDamage =
     kind === "dummy" ? 6 :
-    kind === "demodrone" ? 28 :
-    kind === "brute" ? 20 :
-    kind === "phaser" ? 16 :
-    kind === "burrower" ? 15 :
-    kind === "mimic" ? 18 :
-    kind === "archer" ? 14 :
-    kind === "flyer" ? 15 :
-    kind === "bandit" ? 0 : 13;
+    kind === "bandit" ? 0 :
+    Object.prototype.hasOwnProperty.call(dmgTable, kind) ? dmgTable[kind]! : dmgTable.stalker!;
 
   return {
     id,
@@ -1185,7 +1161,7 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     health: hp,
     maxHealth: hp,
     speed: kind === "dummy" ? 0 : Math.min(182, baseSpeed + floor * 0.4),
-    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * 0.055) * getEarlyDamageFactor(floor)),
+    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * BALANCE.enemyGrowth.damagePerFloor) * getEarlyDamageFactor(floor)),
     flankAngle: FLANK_SLOTS.at(index % FLANK_SLOTS.length) ?? 0,
     windupMs: 0,
     maxWindupMs: kind === "brute" ? 560 : 420,
@@ -1240,7 +1216,7 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
       health: bossHp,
       maxHealth: bossHp,
       speed: spec.archetype === "vanguard-70" ? 0 : spec.archetype === "matriarch-30" ? 62 : Math.min(138, 76 + floor * 0.4),
-      damage: isPassiveSummoner ? 0 : Math.round((room.isFinalBoss ? 36 : 24) * (1 + (floor - 1) * 0.06) * getEarlyDamageFactor(floor)),
+      damage: isPassiveSummoner ? 0 : Math.round((room.isFinalBoss ? BALANCE.boss.finalBossDamage : BALANCE.boss.damage) * (1 + (floor - 1) * BALANCE.boss.damagePerFloor) * getEarlyDamageFactor(floor)),
       flankAngle: 0,
       windupMs: 0,
       maxWindupMs: 560,
@@ -1298,7 +1274,7 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
     }
   }
 
-  if (!room.isBossFloor && Math.random() < 0.28) {
+  if (!room.isBossFloor && dice.roll() < 0.28) {
     const bSpawn = findClearEnemySpawn(room, 12, 320, WORLD_WIDTH - 95);
     enemies.push(makeEnemyEntity(floor, floor * 1000 + 99, "bandit", bSpawn.x, bSpawn.y, 0));
   }
@@ -1333,13 +1309,14 @@ export function computePlayerMaxStats(level: number, stats: SurveyorStats, equip
     bonusAgi += eff.agility;
   }
   const skin = activeSkinId ? getSkinTheme(activeSkinId) : null;
-  const baseHp = 180 + (level - 1) * 14 + stats.healthPoints * 22 + bonusHp;
-  const baseAtk = 16 + (level - 1) * 2 + stats.damagePoints * 5 + bonusAtk;
+  const H = BALANCE.hero;
+  const baseHp = H.health + (level - 1) * H.healthPerLevel + stats.healthPoints * H.healthPerPoint + bonusHp;
+  const baseAtk = H.attack + (level - 1) * H.attackPerLevel + stats.damagePoints * H.attackPerPoint + bonusAtk;
   return {
     maxHealth: Math.round(baseHp * (1 + (skin?.healthPct ?? 0))),
-    maxStamina: 65 + stats.agilityPoints * 5 + Math.round(bonusStamina * 0.25) + (skin?.staminaBonus ?? 0),
+    maxStamina: H.stamina + stats.agilityPoints * H.staminaPerPoint + Math.round(bonusStamina * H.staminaFromGuard) + (skin?.staminaBonus ?? 0),
     totalAttack: Math.round(baseAtk * (1 + (skin?.attackPct ?? 0))),
-    moveSpeedBonus: Math.min(140, stats.agilityPoints * 5 + bonusAgi + (skin?.speedBonus ?? 0)),
+    moveSpeedBonus: Math.min(H.speedBonusCap, stats.agilityPoints * H.speedPerPoint + bonusAgi + (skin?.speedBonus ?? 0)),
     goldMultiplier: 1 + (skin?.goldPct ?? 0),
   };
 }
@@ -1374,8 +1351,8 @@ function makePlayerForProfile(profile: SurveyorProfile) {
 }
 
 function generateDiamondShopOffers(floor: number): ShopOffer[] {
-  const mysteryCost = 3 + Math.floor(Math.random() * 10);
-  const featuredSlot: GearSlot = ALL_GEAR_SLOTS.at(Math.floor(Math.random() * ALL_GEAR_SLOTS.length))!;
+  const mysteryCost = 3 + Math.floor(dice.roll() * 10);
+  const featuredSlot: GearSlot = ALL_GEAR_SLOTS.at(Math.floor(dice.roll() * ALL_GEAR_SLOTS.length))!;
   const featuredItem = makeGear(floor + 3, featuredSlot, floor >= 25 ? "Legendary" : "Epic");
   return [
     { id: "shop-stim", kind: "stim", label: "Nanite Repair Stim", description: "Restores 100% HP & Stamina immediately.", diamondCost: 2, purchased: false },
@@ -1496,8 +1473,8 @@ export function advanceCutscene(state: DeepSignalRun, dtMs: number): DeepSignalR
   if (state.status === "boss-dying" && state.dyingBoss) {
     const nextProgress = state.dyingBoss.progress + dtMs / 1750;
     const particles = [...state.particles];
-    if (Math.random() < 0.75) {
-      spawnHitSparks(particles, state.dyingBoss.x + (Math.random() - 0.5) * 36, state.dyingBoss.y - 24 * (1 - Math.min(1, nextProgress)), state.dyingBoss.spec.glowColor, 3, 75);
+    if (dice.roll() < 0.75) {
+      spawnHitSparks(particles, state.dyingBoss.x + (dice.roll() - 0.5) * 36, state.dyingBoss.y - 24 * (1 - Math.min(1, nextProgress)), state.dyingBoss.spec.glowColor, 3, 75);
     }
     if (nextProgress >= 1) {
       return {
@@ -1565,7 +1542,7 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
     xp -= xpToNext;
     level += 1;
     unspentStatPoints += 1;
-    xpToNext = Math.round(xpToNext * 1.22 + 25);
+    xpToNext = Math.round(xpToNext * BALANCE.hero.xpGrowth + BALANCE.hero.xpGrowthAdd);
   }
   return { xp, level, xpToNext, unspentStatPoints };
 }
@@ -1597,16 +1574,16 @@ function recordEnemyDeathTelemetry(profile: SurveyorProfile, killerKey: string):
 
 function spawnHitSparks(particles: VisualParticle[], x: number, y: number, color: string, count = 6, speed = 115) {
   for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-    const spd = speed * (0.55 + Math.random() * 0.7);
-    particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + Math.random() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
+    const angle = (Math.PI * 2 * i) / count + (dice.roll() - 0.5) * 0.6;
+    const spd = speed * (0.55 + dice.roll() * 0.7);
+    particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + dice.roll() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
   }
 }
 
 function spawnLootBounce(pickups: LootPickup[], x: number, y: number, payload: { item?: GearItem; tapeId?: string; goldAmount?: number; diamondAmount?: number }) {
-  const angle = Math.random() * Math.PI * 2;
-  const speed = 42 + Math.random() * 68;
-  pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + Math.random() * 75, ...payload });
+  const angle = dice.roll() * Math.PI * 2;
+  const speed = 42 + dice.roll() * 68;
+  pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + dice.roll() * 75, ...payload });
 }
 
 function findDummyTeleportSpot(currentX: number, currentY: number, playerX: number, playerY: number) {
@@ -1617,647 +1594,70 @@ function findDummyTeleportSpot(currentX: number, currentY: number, playerX: numb
   return { x: 465, y: WORLD_HEIGHT / 2 };
 }
 
+// Engine helpers the step's systems use (src/lib/rules/systems/). They are handed over in
+// the frame, so the system files only need types from this file.
+const ENGINE_TOOLS = {
+  nextId: () => nextEntityId++,
+  CHARGE_FULL_MS,
+  computePlayerMaxStats,
+  normalized,
+  moveCharacter,
+  spawnHitSparks,
+  spawnLootBounce,
+  makeGear,
+  makeEnemyEntity,
+  WORLD_WIDTH,
+  WORLD_HEIGHT,
+  FINAL_BOSS_FLOOR,
+  getWeaponSwingSpec,
+  findClearEnemySpawn,
+  findDummyTeleportSpot,
+  addXP,
+  recordEnemyKillTelemetry,
+  recordEnemyLootTelemetry,
+  PLAYER_RADIUS,
+  JUST_GUARD_WINDOW_MS,
+  BOSS_MELEE_REACH,
+  collidesWithBlocker,
+  moveEnemyToPoint,
+  recordEnemyDeathTelemetry,
+  recordDiscoveredItem,
+  skipTrainingTutorial,
+  SIGNAL_TAPES_DB,
+};
+export type EngineTools = typeof ENGINE_TOOLS;
+
+// One game step (one drawn frame). The work is done by the systems in src/lib/rules/systems/,
+// called in this exact order (the order is part of how the game plays: keep it).
 export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs: number): DeepSignalRun {
   if (state.status !== "playing" && state.status !== "training") return state;
-  const isTraining = state.status === "training";
-  const deltaMs = Math.min(50, Math.max(0, dtMs));
-  let hitstopMs = Math.max(0, state.hitstopMs - deltaMs);
-  const shakeMs = Math.max(0, state.shakeMs - deltaMs);
-  let lastHitSound = state.lastHitSound;
-  let lastKillSound = state.lastKillSound;
-  let lastPickupSound = state.lastPickupSound;
-  const doorSlamFlashMs = Math.max(0, state.doorSlamFlashMs - deltaMs);
-  const combatPopups = state.combatPopups.map((p) => ({ ...p, y: p.y - 0.025 * deltaMs, lifeMs: p.lifeMs - deltaMs })).filter((p) => p.lifeMs > 0);
-  const particles = state.particles
-    .map((pt) => {
-      const s = deltaMs / 1000;
-      const nz = Math.max(0, pt.z + pt.vz * s);
-      return { ...pt, x: pt.x + pt.vx * s, y: pt.y + pt.vy * s, z: nz, vz: nz > 0 ? pt.vz - 460 * s : 0, lifeMs: pt.lifeMs - deltaMs };
-    })
-    .filter((pt) => pt.lifeMs > 0);
+  const clock = tickClock(state, dtMs);
+  if (clock.hitstopMs > 0) return { ...state, hitstopMs: clock.hitstopMs, shakeMs: clock.shakeMs, doorSlamFlashMs: clock.doorSlamFlashMs, combatPopups: clock.combatPopups, particles: clock.particles };
 
-  if (hitstopMs > 0) return { ...state, hitstopMs, shakeMs, doorSlamFlashMs, combatPopups, particles };
+  const f = openFrame(state, input, clock, ENGINE_TOOLS);
+  const { deltaMs } = f;
 
-  const seconds = deltaMs / 1000;
-  const floor = state.roomIndex + 1;
-  let tutorialStep = state.tutorialStep;
-  let tutorialReps = state.tutorialReps;
-  let dummySpeech = state.dummySpeech;
-  let dummySpeechFadeMs = state.dummySpeechFadeMs > 0 ? Math.max(0, state.dummySpeechFadeMs - deltaMs) : 0;
-  let dummyGone = state.dummyGone;
-  let doorOpenProgress = dummyGone ? Math.min(1, state.doorOpenProgress + seconds * 1.4) : state.doorOpenProgress;
-
-  let profile = { ...state.profile, totalTimePlayedMs: state.profile.totalTimePlayedMs + deltaMs };
-  const computed = computePlayerMaxStats(state.player.level, state.player.stats, state.equippedGear, profile.slotUpgradeLevels, profile.activeSkin);
-  const player = { ...state.player, maxHealth: computed.maxHealth, maxStamina: computed.maxStamina, health: Math.min(computed.maxHealth, state.player.health) };
-
-  player.attackCooldownMs = Math.max(0, player.attackCooldownMs - deltaMs);
-  player.attackMs = Math.max(0, player.attackMs - deltaMs);
-  player.dodgeCooldownMs = Math.max(0, player.dodgeCooldownMs - deltaMs);
-  player.dodgeMs = Math.max(0, player.dodgeMs - deltaMs);
-  player.invulnerableMs = Math.max(0, player.invulnerableMs - deltaMs);
-
-  const hasLook = Math.hypot(input.lookX, input.lookY) > 0.1;
-  const hasMove = Math.hypot(input.moveX, input.moveY) > 0.1;
-  if (hasLook) {
-    const dir = normalized(input.lookX, input.lookY, player.facingX, player.facingY);
-    player.facingX = dir.x;
-    player.facingY = dir.y;
-  } else if (hasMove) {
-    const dir = normalized(input.moveX, input.moveY, player.facingX, player.facingY);
-    player.facingX = dir.x;
-    player.facingY = dir.y;
-  }
-
-  const dodgePressed = input.dodge && !state.dodgeWasDown;
-  if (dodgePressed && player.dodgeCooldownMs <= 0 && player.stamina >= 20) {
-    const dashDir = hasMove ? normalized(input.moveX, input.moveY) : { x: player.facingX, y: player.facingY };
-    player.vx = dashDir.x * 435;
-    player.vy = dashDir.y * 435;
-    player.dodgeMs = 210;
-    player.dodgeCooldownMs = 680;
-    player.invulnerableMs = 450;
-    player.stamina = Math.max(0, player.stamina - 20);
-    spawnHitSparks(particles, player.x, player.y, "#63d2ff", 8, 95);
-    combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: msg("popup.invincible_dash", "INVINCIBLE DASH"), color: "#63d2ff", lifeMs: 520 });
-    if (isTraining && tutorialStep === 3 && !dummyGone) {
-      tutorialReps += 1;
-      if (tutorialReps >= 3) {
-        tutorialStep = 4;
-        tutorialReps = 0;
-        dummySpeech = msg("tutorial.dummy.step4_intro", "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!");
-      } else {
-        dummySpeech = msg("tutorial.dummy.step3_progress", `GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH (${tutorialReps}/3)!`, { reps: tutorialReps });
-      }
-    }
-  }
-
-  const wantsGuard = input.guard && player.stamina > 3 && player.dodgeMs <= 0;
-  if (wantsGuard && !player.guarding) player.guardHeldMs = 0;
-  else if (wantsGuard) player.guardHeldMs += deltaMs;
-  player.guarding = wantsGuard;
-  player.stamina = player.guarding ? Math.max(0, player.stamina - 10 * seconds) : Math.min(player.maxStamina, player.stamina + 16 * seconds);
-
-  if (player.dodgeMs > 0) {
-    const moved = moveCharacter(player.x, player.y, player.vx * seconds, player.vy * seconds, state.currentRoom);
-    player.x = moved.x;
-    player.y = moved.y;
-  } else if (hasMove) {
-    const moveDir = normalized(input.moveX, input.moveY);
-    const speed = (178 + computed.moveSpeedBonus) * (player.guarding ? 0.62 : 1) * (player.chargeHoldMs > 180 ? 0.78 : 1);
-    const moved = moveCharacter(player.x, player.y, moveDir.x * speed * seconds, moveDir.y * speed * seconds, state.currentRoom);
-    player.x = moved.x;
-    player.y = moved.y;
-  }
-
-  let triggerSwing = false;
-  let isChargedSwing = false;
-  if (input.attack) {
-    player.chargeHoldMs = Math.min(CHARGE_FULL_MS + 400, player.chargeHoldMs + deltaMs);
-  } else if (state.attackWasDown && player.attackCooldownMs <= 0) {
-    triggerSwing = true;
-    isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
-    player.chargeHoldMs = 0;
-  } else if (!input.attack) {
-    player.chargeHoldMs = 0;
-  }
-
-  let enemies = state.enemies.map((e) => ({
-    ...e,
-    attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
-    abilityCooldownMs: Math.max(0, e.abilityCooldownMs - deltaMs),
-    stunMs: Math.max(0, e.stunMs - deltaMs),
-    hitFlashMs: Math.max(0, e.hitFlashMs - deltaMs),
-    groundedVulnerableMs: Math.max(0, e.groundedVulnerableMs - deltaMs),
-    stealEscapeTimerMs: e.stealEscapeTimerMs > 0 ? Math.max(0, e.stealEscapeTimerMs - deltaMs) : 0,
-    fuseMs: e.kind === "demodrone" ? Math.max(0, e.fuseMs - deltaMs) : e.fuseMs,
-  }));
-
-  const surfaceAlive = enemies.some((e) => !e.burrowed);
-  if (!surfaceAlive && enemies.some((e) => e.burrowed)) {
-    enemies = enemies.map((e) => {
-      if (!e.burrowed) return e;
-      spawnHitSparks(particles, e.x, e.y, "#90a4ae", 12, 130);
-      combatPopups.push({ id: nextEntityId++, x: e.x, y: e.y - 22, text: msg("popup.burrower_ambush", "BURROWER AMBUSH!"), color: "#cfd8dc", lifeMs: 750 });
-      return { ...e, burrowed: false };
-    });
-  }
-
-  const props = state.currentRoom.props.map((p) => ({ ...p }));
-  let rareChest = state.currentRoom.rareChest ? { ...state.currentRoom.rareChest } : null;
-  let kills = state.kills;
-  let score = state.score;
-  let damageBlocked = state.damageBlocked;
-  const pickups = [...state.pickups];
-  let carriedGold = state.carriedGold;
-  let carriedDiamonds = state.carriedDiamonds;
-  let message = state.message;
-  let dyingBoss = state.dyingBoss;
-  const mimicWake = wakeMimic(rareChest, player, floor, enemies, makeEnemyEntity, () => nextEntityId++);
-  rareChest = mimicWake.chest;
-  enemies = mimicWake.enemies;
-  if (mimicWake.woke) combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 30, text: msg("popup.mimic_wakes", "IT'S A MIMIC!"), color: "#ff5f6d", lifeMs: 900 });
-  rareChest = tryOpenChest(rareChest, player, input.interact && !state.interactWasDown, floor, pickups, makeGear, spawnLootBounce);
-  const newlySpawnedEnemies: Enemy[] = [];
-  const equippedWeaponKey = state.equippedGear.weapon?.baseKey;
-
-  if (triggerSwing && player.attackCooldownMs <= 0) {
-    const swing = getWeaponSwingSpec(state.equippedGear.weapon?.weaponType);
-    player.attackMs = isChargedSwing ? 210 : 155;
-    player.attackCooldownMs = swing.cooldown;
-    player.lastSwingCharged = isChargedSwing;
-
-    if (isChargedSwing) {
-      spawnHitSparks(particles, player.x + player.facingX * 20, player.y + player.facingY * 20, "#ffcf56", 12, 145);
-      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 26, text: msg("popup.charge_cleave", "2X CHARGE CLEAVE!"), color: "#ffcf56", lifeMs: 650 });
-    }
-
-    const effectiveRange = isChargedSwing ? swing.range + 16 : swing.range;
-    const effectiveCone = isChargedSwing ? -0.35 : swing.coneDot;
-
-    for (const prop of props) {
-      if (prop.broken) continue;
-      const dist = Math.hypot(prop.x - player.x, prop.y - player.y);
-      if (dist <= effectiveRange + prop.radius) {
-        prop.health -= Math.max(10, Math.round(computed.totalAttack * (isChargedSwing ? 1.5 : 0.7)));
-        spawnHitSparks(particles, prop.x, prop.y, prop.kind === "pipe-tree" ? "#63d2ff" : "#f5b971", 7, 95);
-        if (prop.health <= 0) {
-          prop.broken = true;
-          player.stamina = Math.min(player.maxStamina, player.stamina + 8);
-          if (Math.random() < 0.5) {
-            player.health = player.maxHealth;
-            spawnHitSparks(particles, player.x, player.y, "#69f0ae", 16, 130);
-            combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 22, text: msg("popup.full_heal", "100% FULL HEAL!"), color: "#69f0ae", lifeMs: 850 });
-          } else {
-            combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 14, text: msg("popup.stamina_boost", "+8 STA"), color: "#6fe3c1", lifeMs: 520 });
-          }
-          if (Math.random() < 0.72) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4)) * computed.goldMultiplier) });
-          if (Math.random() < 0.14) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
-        }
-      }
-    }
-
-    const swingRoom = { ...state.currentRoom, props }; // props broken by this swing no longer block it
-    enemies = enemies
-      .map((enemy) => {
-        if (enemy.burrowed || (enemy.kind === "flyer" && enemy.z > 10)) return enemy;
-        const dx = enemy.x - player.x;
-        const dy = enemy.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        const reach = enemy.kind === "boss" ? effectiveRange + 14 : effectiveRange;
-        if (dist > reach) return enemy;
-        const toEnemy = normalized(dx, dy, player.facingX, player.facingY);
-        const dot = player.facingX * toEnemy.x + player.facingY * toEnemy.y;
-        if (dist > 28 && dot < effectiveCone) return enemy;
-        if (enemy.kind !== "dummy" && swingBlockedByWall(player.x, player.y, enemy.x, enemy.y, enemy.kind === "boss" ? 20 : enemy.kind === "brute" ? 14 : 11, swingRoom)) return enemy;
-
-        if (enemy.kind === "dummy") {
-          const dmg = Math.max(8, Math.round(computed.totalAttack * (isChargedSwing ? 2 : 1)));
-          const nextSpot = findDummyTeleportSpot(enemy.x, enemy.y, player.x, player.y);
-          spawnHitSparks(particles, enemy.x, enemy.y, "#63d2ff", 14, 140);
-          lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 20, text: isChargedSwing ? msg("popup.charge_hit", `2X CHARGE -${dmg}!`, { dmg }) : `-${dmg}!`, color: isChargedSwing ? "#ffcf56" : "#63d2ff", lifeMs: 650 });
-
-          if (isTraining && tutorialStep === 1 && !isChargedSwing) {
-            tutorialReps += 1;
-            if (tutorialReps >= 3) {
-              tutorialStep = 2;
-              tutorialReps = 0;
-              dummySpeech = msg("tutorial.dummy.step2_intro", `TCH... PURE LUCK. HOLD LEFT-CLICK FOR ${(CHARGE_FULL_MS / 1000).toFixed(1)}s UNTIL YOU GLOW GOLD, THEN RELEASE (0/3)!`, { secs: (CHARGE_FULL_MS / 1000).toFixed(1) });
-            } else {
-              dummySpeech = msg("tutorial.dummy.step1_progress", `OW! HEY, THAT ACTUALLY HURT! LUCKY SHOT—LEFT-CLICK AGAIN (${tutorialReps}/3)!`, { reps: tutorialReps });
-            }
-          } else if (isTraining && tutorialStep === 2 && isChargedSwing) {
-            tutorialReps += 1;
-            if (tutorialReps >= 3) {
-              tutorialStep = 3;
-              tutorialReps = 0;
-              dummySpeech = msg("tutorial.dummy.step3_intro", "STOP IT, I'M MADE OF BURLAP! PRESS SPACE TO DASH PAST ME (0/3)!");
-            } else {
-              dummySpeech = msg("tutorial.dummy.step2_progress", `OUCH!! QUIT SWINGING SO HARD! DO THAT 2X CHARGE AGAIN (${tutorialReps}/3)!`, { reps: tutorialReps });
-            }
-          }
-          return { ...enemy, x: nextSpot.x, y: nextSpot.y, hitFlashMs: 160 };
-        }
-
-        if (enemy.kind === "boss" && enemy.bossSpec?.archetype === "vanguard-70") {
-          const blink = farBlinkSpot(() => findClearEnemySpawn(state.currentRoom, 22, 220, WORLD_WIDTH - 90), player.x, player.y);
-          spawnHitSparks(particles, enemy.x, enemy.y, "#d9a066", 14, 140);
-          enemy = { ...enemy, x: blink.x, y: blink.y };
-        }
-
-        const crit = Math.random() < 0.18;
-        const bruteArmorFactor = enemy.kind === "brute" ? 0.78 : 1;
-        const chargeMult = isChargedSwing ? 2.0 : 1.0;
-        const finalDamage = Math.max(4, Math.round(computed.totalAttack * swing.damageMult * chargeMult * bruteArmorFactor * (crit ? 1.5 : 1)));
-        const push = (enemy.kind === "boss" ? swing.knockback * 0.2 : swing.knockback) * (isChargedSwing ? 1.45 : 1);
-        const pushed = moveCharacter(enemy.x, enemy.y, toEnemy.x * push, toEnemy.y * push, state.currentRoom, enemy.kind === "boss" ? 20 : 12);
-        const nextHp = enemy.health - finalDamage;
-        hitstopMs = enemy.kind === "boss" ? 26 : isChargedSwing ? 22 : 14;
-        lastHitSound = { kind: "hit", seq: (lastHitSound?.seq ?? 0) + 1 };
-        spawnHitSparks(particles, enemy.x, enemy.y, isChargedSwing || crit ? "#ffcf56" : "#ff6b6b", isChargedSwing ? 11 : 6, 140);
-        combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 18, text: (isChargedSwing ? "2X -" : crit ? "CRIT -" : "-") + finalDamage, color: isChargedSwing || crit ? "#ffcf56" : "#ffffff", lifeMs: 650 });
-
-        const enemyRecordKey = enemy.kind === "boss" ? `boss-${floor}` : enemy.kind;
-        if (nextHp <= 0) {
-          kills += 1;
-          profile = recordEnemyKillTelemetry(profile, enemyRecordKey, equippedWeaponKey);
-          const isBoss = enemy.kind === "boss";
-          player.stamina = Math.min(player.maxStamina, player.stamina + (isBoss ? 50 : 22));
-          lastKillSound = { isBoss, seq: (lastKillSound?.seq ?? 0) + 1 };
-          score += isBoss ? 1200 * floor : 95 + floor * 12;
-          const leveled = addXP(player, isBoss ? 240 + floor * 32 : 24 + floor * 4);
-          player.xp = leveled.xp;
-          player.level = leveled.level;
-          player.xpToNext = leveled.xpToNext;
-          if (leveled.unspentStatPoints > 0) {
-            profile = { ...profile, level: leveled.level, xp: leveled.xp, xpToNext: leveled.xpToNext, stats: { ...profile.stats, damagePoints: profile.stats.damagePoints + leveled.unspentStatPoints } };
-          }
-          spawnHitSparks(particles, enemy.x, enemy.y, isBoss ? "#ffcf56" : "#79f2cc", isBoss ? 26 : 12, 175);
-
-          if (isBoss && enemy.bossSpec) {
-            dyingBoss = { spec: enemy.bossSpec, x: enemy.x, y: enemy.y, facing: enemy.facingX >= 0 ? 1 : -1, progress: 0 };
-            let droppedGoldTotal = 0;
-            for (let c = 0; c < 8; c++) {
-              const gAmt = Math.round((28 + floor * 5) * computed.goldMultiplier);
-              droppedGoldTotal += gAmt;
-              spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
-            }
-            const gemCount = 4 + Math.floor(floor / 12);
-            for (let g = 0; g < gemCount; g++) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
-            const primaryRarity: GearRarity = floor >= 60 ? "Legendary" : floor >= 30 ? "Epic" : "Rare";
-            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 3, undefined, primaryRarity) });
-            spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= FINAL_BOSS_FLOOR ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
-          } else if (enemy.kind === "bandit") {
-            const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
-            const returnDiamonds = enemy.stolenDiamonds + (Math.random() < 0.45 ? 1 : 0);
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
-            spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
-            if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
-          } else if (enemy.kind === "mimic") {
-            const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce, enemy.lootRarity ?? MIMIC_LOOT_RARITY);
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
-          } else if (!enemy.noLoot) {
-            const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
-            spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
-            let droppedRarity: GearRarity | undefined;
-            if (Math.random() < 0.42) {
-              const gearDrop = makeGear(floor);
-              droppedRarity = gearDrop.rarity;
-              spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });
-            }
-            profile = recordEnemyLootTelemetry(profile, enemyRecordKey, gAmt, 0, droppedRarity);
-          }
-          return null;
-        }
-        return { ...enemy, x: pushed.x, y: pushed.y, health: nextHp, hitFlashMs: 130, windupMs: enemy.kind === "boss" ? enemy.windupMs : 0 };
-      })
-      .filter((e): e is Enemy => e !== null);
-  }
-
-  let projectiles = state.projectiles
-    .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
-    .filter((proj) => shotSurvivesWalls(proj, state.currentRoom, player, isTraining, combatPopups, () => nextEntityId++))
-    .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
-
-  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - 25) / 150);
-
-  enemies = enemies
-    .map((enemy) => {
-      if (enemy.burrowed) return enemy;
-      if (enemy.kind === "dummy") {
-        if (isTraining && tutorialStep === 4 && !dummyGone && enemy.abilityCooldownMs <= 0) {
-          const aim = normalized(player.x - enemy.x, player.y - enemy.y, -1, 0);
-          projectiles.push({ id: nextEntityId++, x: enemy.x + aim.x * 16, y: enemy.y + aim.y * 16, vx: aim.x * 175, vy: aim.y * 175, damage: 5, lifeMs: 2800, color: "#63d2ff", isArrow: true });
-          return { ...enemy, abilityCooldownMs: 1650, facingX: aim.x, facingY: aim.y };
-        }
-        return enemy;
-      }
-
-      if (enemy.kind === "demodrone") {
-        if (enemy.fuseMs <= 0 || Math.hypot(player.x - enemy.x, player.y - enemy.y) <= PLAYER_RADIUS + 16) {
-          spawnHitSparks(particles, enemy.x, enemy.y, "#ff6d00", 20, 175);
-          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 24, text: msg("popup.detonated", "DETONATED!"), color: "#ff6d00", lifeMs: 700 });
-          if (Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 56 && player.invulnerableMs <= 0) {
-            const dmg = Math.max(8, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
-            player.health = Math.max(0, player.health - dmg);
-            if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "demodrone");
-            combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: `-${dmg}`, color: "#ff5f6d", lifeMs: 650 });
-          }
-          return null;
-        }
-      }
-
-      if (enemy.stunMs > 0) return enemy;
-      const dx = player.x - enemy.x;
-      const dy = player.y - enemy.y;
-      const dist = Math.hypot(dx, dy);
-      const toward = normalized(dx, dy, enemy.facingX, enemy.facingY);
-
-      if (enemy.kind === "boss" && enemy.bossSpec) {
-        const arch = enemy.bossSpec.archetype;
-        const earlyBoss = runEarlyBossAbility(enemy, { player, dist, toward, deltaMs, enemyPowerScale, projectiles, combatPopups, nextId: () => nextEntityId++, collidesWithBlocker: (x, y, r) => collidesWithBlocker(x, y, state.currentRoom, r), room: state.currentRoom, onPlayerKilled: () => { profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`); } });
-        if (earlyBoss) return earlyBoss;
-        if (arch === "vanguard-70") {
-          const nextSpawn = enemy.spawnTimerMs - deltaMs;
-          if (nextSpawn <= 0) {
-            for (let d = 0; d < 3; d++) {
-              newlySpawnedEnemies.push(makeEnemyEntity(floor, nextEntityId++, "demodrone", clamp(enemy.x - 24, 60, WORLD_WIDTH - 60), clamp(enemy.y + (d - 1) * 42, 50, WORLD_HEIGHT - 50), d));
-            }
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: msg("boss.riot.spawn_drones", "SPAWNED 3 DEMO-DRONES!"), color: "#ff6d00", lifeMs: 800 });
-            return { ...enemy, spawnTimerMs: 2000, facingX: toward.x, facingY: toward.y };
-          }
-          return { ...enemy, spawnTimerMs: nextSpawn, facingX: toward.x, facingY: toward.y };
-        }
-        if (arch === "smelter-80") {
-          const nextSpawn = enemy.spawnTimerMs - deltaMs;
-          if (nextSpawn <= 0 && !canSpawnBurrower(enemies, newlySpawnedEnemies, 2)) return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
-          if (nextSpawn <= 0) {
-            for (let b = 0; b < 2; b++) {
-              newlySpawnedEnemies.push(noLootEnemy(makeEnemyEntity(floor, nextEntityId++, "burrower", clamp(enemy.x - 28, 60, WORLD_WIDTH - 60), clamp(enemy.y + (b === 0 ? -40 : 40), 50, WORLD_HEIGHT - 50), b, false)));
-            }
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 34, text: msg("boss.minotaur.spawn_burrowers", "SPAWNED 2 BURROWERS!"), color: "#cfd8dc", lifeMs: 800 });
-            return { ...enemy, spawnTimerMs: 3000, facingX: toward.x, facingY: toward.y };
-          }
-          enemy = { ...enemy, spawnTimerMs: nextSpawn };
-        }
-        if (arch === "armory-90") {
-          if (enemy.specialType === "aegis-charge") {
-            const nextX = enemy.x + enemy.chargeDirX * 420 * seconds;
-            const nextY = enemy.y + enemy.chargeDirY * 420 * seconds;
-            if (Math.hypot(player.x - nextX, player.y - nextY) <= PLAYER_RADIUS + 20 && player.invulnerableMs <= 0) {
-              const dmg = Math.max(12, Math.round(enemy.damage * enemyPowerScale * (player.guarding ? 0.3 : 1)));
-              player.health = Math.max(0, player.health - dmg);
-              player.invulnerableMs = 350;
-              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, `boss-${floor}`);
-              combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("boss.minotaur.hit", `M1-N0-74UR -${dmg}!`, { dmg }), color: "#ff26d4", lifeMs: 700 });
-            }
-            if (nextX <= 36 || nextX >= WORLD_WIDTH - 36 || nextY <= 46 || nextY >= WORLD_HEIGHT - 36) {
-              spawnHitSparks(particles, nextX, nextY, "#ff26d4", 18, 160);
-              combatPopups.push({ id: nextEntityId++, x: nextX, y: nextY - 28, text: msg("boss.minotaur.wall_impact", "WALL IMPACT! STUNNED 2.0s!"), color: "#80d8ff", lifeMs: 950 });
-              return { ...enemy, x: clamp(nextX, 38, WORLD_WIDTH - 38), y: clamp(nextY, 48, WORLD_HEIGHT - 48), specialType: "none", stunMs: 2000, abilityCooldownMs: 2600 };
-            }
-            return { ...enemy, x: nextX, y: nextY };
-          }
-          if (enemy.abilityCooldownMs <= 0) {
-            combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: msg("boss.minotaur.protocol", "PROTOCOL M1-N0-74UR!"), color: "#ff26d4", lifeMs: 700 });
-            return { ...enemy, specialType: "aegis-charge", chargeDirX: toward.x, chargeDirY: toward.y, facingX: toward.x, facingY: toward.y };
-          }
-        }
-        const coreShot = thermalCoreShot(enemy, toward, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.9)), { projectiles, popups: combatPopups, nextId: () => nextEntityId++ });
-        if (coreShot) return coreShot;
-        if (arch === "cryo-50" && enemy.abilityCooldownMs <= 0 && enemy.specialWindupMs <= 0) {
-          // Icicles show a shadow first and only hurt when they land (see icicle-strike.ts).
-          projectiles.push(...makeIcicleStrikes(player, Math.max(8, Math.round(enemy.damage * enemyPowerScale * 0.85)), () => nextEntityId++));
-          combatPopups.push({ id: nextEntityId++, x: enemy.x, y: enemy.y - 32, text: msg("boss.cryo.icicle_collapse", "ICICLE COLLAPSE!"), color: "#80deea", lifeMs: 750 });
-          return { ...enemy, abilityCooldownMs: 3000, facingX: toward.x, facingY: toward.y };
-        }
-        const swarmTurn = swarmBossTurn(enemy, { player, projectiles, combatPopups, newlySpawnedEnemies, enemies, floor, deltaMs, enemyPowerScale, nextId: () => nextEntityId++, makeEnemyEntity, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom) });
-        if (swarmTurn) return swarmTurn;
-      }
-
-      if (enemy.kind === "flyer") {
-        if (enemy.groundedVulnerableMs > 0) {
-          return { ...enemy, z: 0 };
-        }
-        if (enemy.specialWindupMs > 0) {
-          const nextSpecial = enemy.specialWindupMs - deltaMs;
-          const progress = clamp(1 - nextSpecial / Math.max(1, enemy.maxSpecialWindupMs), 0, 1);
-          const swoopX = enemy.diveStartX + (enemy.aimTargetX - enemy.diveStartX) * progress;
-          const swoopY = enemy.diveStartY + (enemy.aimTargetY - enemy.diveStartY) * progress;
-          const swoopZ = Math.max(0, Math.round((1 - progress) * 36));
-          if (nextSpecial <= 0) {
-            const land = moveCharacter(enemy.aimTargetX, enemy.aimTargetY, 0, 0, state.currentRoom, 11, true);
-            if (Math.hypot(player.x - land.x, player.y - land.y) <= 34 && player.invulnerableMs <= 0) {
-              const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
-              const blocked = player.guarding && player.stamina > 2;
-              const dmg = justGuarded ? 0 : Math.max(4, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
-              if (dmg > 0) {
-                player.health = Math.max(0, player.health - dmg);
-                if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, "flyer");
-              } else {
-                damageBlocked += Math.round(enemy.damage * enemyPowerScale);
-              }
-              player.invulnerableMs = 260;
-              lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
-              combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? msg("popup.just_guard", "JUST GUARD!") : blocked ? msg("popup.guard_hit", `GUARD -${dmg}`, { dmg }) : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
-            }
-            spawnHitSparks(particles, land.x, land.y, "#63d2ff", 10, 125);
-            return { ...enemy, x: land.x, y: land.y, z: 0, specialWindupMs: 0, specialType: "none", groundedVulnerableMs: 1000, abilityCooldownMs: 2400 };
-          }
-          return { ...enemy, x: swoopX, y: swoopY, z: swoopZ, specialWindupMs: nextSpecial };
-        }
-        const targetZ = 36;
-        const nextZ = enemy.z < targetZ ? Math.min(targetZ, enemy.z + 90 * seconds) : targetZ;
-        if (dist <= 155 && enemy.abilityCooldownMs <= 0 && nextZ >= 28) {
-          return {
-            ...enemy,
-            z: nextZ,
-            specialType: "slam",
-            specialWindupMs: 440,
-            maxSpecialWindupMs: 440,
-            diveStartX: enemy.x,
-            diveStartY: enemy.y,
-            aimTargetX: player.x,
-            aimTargetY: player.y,
-            facingX: toward.x,
-            facingY: toward.y,
-          };
-        }
-        const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds * 0.72, state.currentRoom, true);
-        return { ...enemy, x: moved.x, y: moved.y, z: nextZ, facingX: toward.x, facingY: toward.y };
-      }
-
-      const mobResult = runMobAbility(enemy, { player, deltaMs, room: state.currentRoom, projectiles, popups: combatPopups, damageScale: enemyPowerScale, nextId: () => nextEntityId++, move: (e, tx, ty, sec) => moveEnemyToPoint(e, tx, ty, sec, state.currentRoom), isClear: (x, y, r) => !collidesWithBlocker(x, y, state.currentRoom, r), takeGold: (f) => { const n = Math.floor(carriedGold * f); carriedGold -= n; return n; }, takeGems: (f) => { const n = Math.floor(carriedDiamonds * f); carriedDiamonds -= n; return n; } });
-      if (mobResult !== undefined) return mobResult;
-      const meleeReach = enemy.kind === "boss" ? BOSS_MELEE_REACH : enemy.kind === "brute" ? 42 : 36;
-      if (enemy.windupMs > 0) {
-        const nextWindup = enemy.windupMs - deltaMs;
-        if (nextWindup <= 0) {
-          if (dist <= meleeReach + 8 && player.invulnerableMs <= 0 && enemy.damage > 0) {
-            const justGuarded = player.guarding && player.guardHeldMs <= JUST_GUARD_WINDOW_MS;
-            const blocked = player.guarding && player.stamina > 2;
-            const dmg = justGuarded ? 0 : Math.max(3, Math.round(enemy.damage * enemyPowerScale * (blocked ? 0.25 : 1)));
-            if (dmg > 0) {
-              player.health = Math.max(0, player.health - dmg);
-              if (player.health <= 0) profile = recordEnemyDeathTelemetry(profile, enemy.kind === "boss" ? `boss-${floor}` : enemy.kind);
-            } else {
-              damageBlocked += Math.round(enemy.damage * enemyPowerScale);
-            }
-            player.invulnerableMs = 240;
-            lastHitSound = { kind: blocked ? "parry" : "hurt", seq: (lastHitSound?.seq ?? 0) + 1 };
-            combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: justGuarded ? msg("popup.just_guard", "JUST GUARD!") : blocked ? msg("popup.guard_hit", `GUARD -${dmg}`, { dmg }) : `-${dmg}`, color: blocked ? "#63d2ff" : "#ff5f6d", lifeMs: 650 });
-          }
-          return afterBossSwipe(enemy, { ...enemy, windupMs: 0, attackCooldownMs: enemy.kind === "boss" ? 780 : 900 });
-        }
-        return { ...enemy, windupMs: nextWindup, facingX: toward.x, facingY: toward.y };
-      }
-
-      if (dist <= meleeReach && enemy.attackCooldownMs <= 0 && enemy.damage > 0) {
-        return { ...enemy, windupMs: enemy.maxWindupMs, facingX: toward.x, facingY: toward.y };
-      }
-      const moved = moveEnemyToPoint(enemy, player.x, player.y, seconds, state.currentRoom);
-      return { ...enemy, x: moved.x, y: moved.y, facingX: toward.x, facingY: toward.y, strafeSign: moved.flipStrafe ? -enemy.strafeSign : enemy.strafeSign };
-    })
-    .filter((e): e is Enemy => e !== null);
-
-  if (newlySpawnedEnemies.length > 0) enemies = [...enemies, ...newlySpawnedEnemies];
-
-  projectiles = projectiles.filter((proj) => {
-    if (isIcicleStrike(proj)) {
-      // Falling icicle: harmless while its shadow warns; when it lands, sparks, then a normal hit only if he is in the shadow.
-      const strike = tickIcicleStrike(proj, deltaMs, player);
-      if (strike === "warning") return true;
-      spawnHitSparks(particles, proj.x, proj.y, proj.color, 8, 120);
-      if (strike === "miss") return false;
-    } else if (Math.hypot(proj.x - player.x, proj.y - player.y) > PLAYER_RADIUS + 5) return true;
-    if (player.invulnerableMs <= 0) {
-      const blocked = player.guarding && player.stamina > 2;
-      if (blocked && isTraining && tutorialStep === 4 && !dummyGone) {
-        tutorialReps += 1;
-        if (tutorialReps >= 3) {
-          dummyGone = true;
-          dummySpeech = msg("tutorial.dummy.farewell", "UNBELIEVABLE! FINE, GO IN—BUT MARK MY WORDS... I'LL HAVE MY REVENGE!");
-          dummySpeechFadeMs = 2600;
-          enemies = [];
-          spawnHitSparks(particles, 465, WORLD_HEIGHT / 2, "#ffd54f", 24, 150);
-        } else {
-          dummySpeech = msg("tutorial.dummy.step4_progress", `WHAT?! HOW DID YOU BLOCK THAT?! STOP MAKING ME LOOK BAD (${tutorialReps}/3)!`, { reps: tutorialReps });
-        }
-      }
-      const dmg = isTraining ? 0 : blocked ? (proj.guardChips ? Math.max(1, Math.round(proj.damage * BLOCKED_BULLET_DAMAGE_FACTOR)) : 0) : Math.max(3, Math.round(proj.damage));
-      if (blocked && proj.guardChips && !isTraining) player.stamina = Math.max(0, player.stamina - BLOCKED_BULLET_STAMINA_COST);
-      if (dmg > 0) player.health = Math.max(0, player.health - dmg);
-      player.invulnerableMs = 220;
-      combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: isTraining ? msg("popup.blocked", "BLOCKED!") : blocked ? (proj.guardChips ? msg("popup.guard_hit", `GUARD -${dmg}`, { dmg }) : msg("popup.blocked", "BLOCKED!")) : `-${dmg}`, color: "#63d2ff", lifeMs: 650 });
-    }
-    return false;
-  });
-
-  const carriedGear = [...state.carriedGear];
-  const carriedTapes = [...state.carriedTapes];
-  const remainingPickups: LootPickup[] = [];
-  for (const pk of pickups) {
-    const nx = clamp(pk.x + pk.vx * seconds, 32, WORLD_WIDTH - 32);
-    const ny = clamp(pk.y + pk.vy * seconds, 32, WORLD_HEIGHT - 32);
-    const nz = Math.max(0, pk.z + pk.vz * seconds);
-    const toPlayer = normalized(player.x - nx, player.y - ny, 0, 0);
-    const magPull = Math.hypot(player.x - nx, player.y - ny) < 115 ? 220 : 0;
-    const mx = clamp(nx + toPlayer.x * magPull * seconds, 32, WORLD_WIDTH - 32);
-    const my = clamp(ny + toPlayer.y * magPull * seconds, 32, WORLD_HEIGHT - 32);
-    if (Math.hypot(player.x - mx, player.y - my) <= PLAYER_RADIUS + 14) {
-      if (pk.goldAmount) {
-        carriedGold += pk.goldAmount;
-        profile = { ...profile, totalGoldEarned: profile.totalGoldEarned + pk.goldAmount };
-        lastPickupSound = { kind: "gold", seq: (lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gold_pickup", `+${pk.goldAmount} GOLD`, { n: pk.goldAmount }), color: "#ffcf56", lifeMs: 600 });
-      } else if (pk.diamondAmount) {
-        carriedDiamonds += pk.diamondAmount;
-        profile = { ...profile, totalDiamondsEarned: profile.totalDiamondsEarned + pk.diamondAmount };
-        lastPickupSound = { kind: "diamond", seq: (lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 22, text: msg("popup.gem_pickup", `+${pk.diamondAmount} GEM`, { n: pk.diamondAmount }), color: "#63d2ff", lifeMs: 680 });
-      } else if (pk.item) {
-        carriedGear.push(pk.item);
-        profile = recordDiscoveredItem(profile, pk.item.baseKey, pk.item.count);
-        lastPickupSound = { kind: "gear", seq: (lastPickupSound?.seq ?? 0) + 1 };
-        combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 24, text: pk.item.name, color: "#79f2cc", lifeMs: 750 });
-      }
-    } else {
-      remainingPickups.push({ ...pk, x: mx, y: my, z: nz, vx: nz > 0 ? pk.vx * 0.96 : pk.vx * 0.78, vy: nz > 0 ? pk.vy * 0.96 : pk.vy * 0.78, vz: nz > 0 ? pk.vz - 460 * seconds : 0 });
-    }
-  }
-
-  if (player.health <= 0 && !isTraining) {
-    return {
-      ...state,
-      status: "defeated",
-      profile: { ...profile, gold: profile.gold + Math.floor(carriedGold * 0.4), deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
-      player,
-      enemies,
-      projectiles,
-      combatPopups,
-      particles,
-      pickups: remainingPickups,
-      carriedGear: [],
-      carriedTapes: [],
-      carriedGold: 0,
-      carriedDiamonds: 0,
-      kills,
-      score,
-      damageBlocked,
-      lostGearCount: carriedGear.length,
-      message: msg("run.suit_lost", "Suit integrity lost! Unbanked gear dropped in the shaft."),
-      attackWasDown: input.attack,
-      dodgeWasDown: input.dodge,
-      interactWasDown: input.interact,
-    };
-  }
-
-  const roomCleared = enemies.length === 0;
-  let lastBossEvent = state.lastBossEvent;
-  let pendingBossLore = state.pendingBossLore;
-  let nextStatus: RunStatus = isTraining ? "training" : "playing";
-
-  if (isTraining) {
-    if (roomCleared) {
-      message = msg("training.lab_doors_open", "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!");
-      if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile });
-    }
-  } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec && state.lastBossEvent?.bossFloor !== floor) {
-    const spec = state.currentRoom.bossSpec;
-    const nextLink = floor + 1;
-    const unlockedLinks = profile.unlockedSignalLinks.includes(nextLink) ? profile.unlockedSignalLinks : [...profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
-    const loreTape = SIGNAL_TAPES_DB.find((t) => t.floorFound === floor) ?? null;
-    const updatedTapes = loreTape && !profile.decodedTapes.includes(loreTape.id) ? [...profile.decodedTapes, loreTape.id] : profile.decodedTapes;
-    profile = { ...profile, unlockedSignalLinks: unlockedLinks, decodedTapes: updatedTapes, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: nextLink };
-    const event: BossEvent = { bossFloor: floor, bossName: spec.name, bossTitle: spec.title, abilityLabel: spec.abilityLabel, subtitle: `SIGNAL LINK F${String(nextLink).padStart(2, "0")} SYNCHRONIZED`, unlockedLink: nextLink, bossSpec: spec, loreTape, timestamp: Date.now() };
-    lastBossEvent = event;
-    pendingBossLore = event;
-    nextStatus = dyingBoss ? "boss-dying" : "boss-lore";
-  } else if (roomCleared && player.x >= WORLD_WIDTH - 92) {
-    nextStatus = state.currentRoom.isFinalBoss && !state.overdriveMode ? "victory-ending" : "floor-clear";
-  }
-
-  return {
-    ...state,
-    status: nextStatus,
-    tutorialStep,
-    tutorialReps,
-    dummySpeech,
-    dummySpeechFadeMs,
-    dummyGone,
-    doorOpenProgress,
-    doorSlamFlashMs,
-    dyingBoss,
-    currentRoom: { ...state.currentRoom, props, rareChest },
-    profile: { ...profile, deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
-    player,
-    enemies,
-    projectiles,
-    combatPopups,
-    particles,
-    hitstopMs,
-    shakeMs,
-    lastHitSound,
-    lastKillSound,
-    lastPickupSound,
-    pickups: remainingPickups,
-    carriedGear,
-    carriedTapes,
-    carriedGold,
-    carriedDiamonds,
-    kills,
-    score,
-    damageBlocked,
-    roomCleared,
-    lastBossEvent,
-    pendingBossLore,
-    message: isTraining ? message : roomCleared ? msg("sector.clear", "SECTOR CLEAR — Move right into the Extraction Lift!") : message,
-    attackWasDown: input.attack,
-    dodgeWasDown: input.dodge,
-    interactWasDown: input.interact,
-  };
+  // the hero
+  tickPlayerTimers(state, input, deltaMs, f);
+  aimPlayer(state, input, deltaMs, f);
+  dodge(state, input, deltaMs, f);
+  guard(state, input, deltaMs, f);
+  movePlayer(state, input, deltaMs, f);
+  readAttackButton(state, input, deltaMs, f);
+  // enemies wake up, the chest, then the hero's swing
+  tickEnemyTimers(state, input, deltaMs, f);
+  burrowerAmbush(state, input, deltaMs, f);
+  openChest(state, input, deltaMs, f);
+  swingWeapon(state, input, deltaMs, f);
+  // shots fly, enemies (and bosses) act, shots land, loot is picked up
+  moveShots(state, input, deltaMs, f);
+  enemyTurns(state, input, deltaMs, f);
+  shotsHitPlayer(state, input, deltaMs, f);
+  collectPickups(state, input, deltaMs, f);
+  // death, floor cleared, and the run for the next frame
+  const death = deathCheck(state, input, deltaMs, f);
+  if (death) return death;
+  return finishStep(state, input, deltaMs, f);
 }
 
 export function acknowledgeBossLore(state: DeepSignalRun): DeepSignalRun {
@@ -2271,12 +1671,10 @@ export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
   const nextRoom = generateProceduralRoom(nextIndex);
   const nextPlayer = { ...state.player, x: 74, y: WORLD_HEIGHT / 2, vx: 0, vy: 0, dodgeMs: 0, attackMs: 0 };
   const isBoss = nextFloor % 10 === 0 && Boolean(nextRoom.bossSpec);
-  const kept = keepSomeLoot(state.pickups, state.profile, state.carriedGold, state.carriedDiamonds, state.carriedGear, recordDiscoveredItem);
+  // settleRun keeps a share of the floor loot; its message is the "drops left behind" note (or "").
+  const kept = settleRun(state, "descend", recordDiscoveredItem);
   return {
-    ...state,
-    carriedGold: kept.carriedGold,
-    carriedDiamonds: kept.carriedDiamonds,
-    carriedGear: kept.carriedGear,
+    ...kept,
     status: isBoss ? "boss-intro" : "playing",
     cutsceneTimerMs: isBoss ? 2200 : 0,
     roomIndex: nextIndex,
@@ -2288,7 +1686,7 @@ export function descendToNextFloor(state: DeepSignalRun): DeepSignalRun {
     pickups: [],
     roomCleared: false,
     pendingBossLore: null,
-    message: kept.note + msg("floor.enter", "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name, { floor: String(nextFloor).padStart(2, "0"), sector: nextRoom.biome.name }),
+    message: kept.message + msg("floor.enter", "FLOOR " + String(nextFloor).padStart(2, "0") + " · " + nextRoom.biome.name, { floor: String(nextFloor).padStart(2, "0"), sector: nextRoom.biome.name }),
   };
 }
 
@@ -2345,45 +1743,7 @@ export function buyDiamondShopOffer(state: DeepSignalRun, offerId: string): Deep
 }
 
 export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
-  const floor = state.roomIndex + 1;
-  let mergedBank = state.profile.bankedGear;
-  const leftBehind: GearItem[] = [];
-  for (const carried of state.carriedGear) {
-    if (vaultHasRoomFor(mergedBank, [carried])) mergedBank = stackGearList([...mergedBank, carried]);
-    else leftBehind.push(carried);
-  }
-  let discovered = [...state.profile.discoveredItems];
-  for (const item of state.carriedGear) {
-    if (!discovered.includes(item.baseKey)) discovered.push(item.baseKey);
-  }
-  const decodedTapes = Array.from(new Set([...state.profile.decodedTapes, ...state.carriedTapes]));
-  const updatedProfile: SurveyorProfile = {
-    ...state.profile,
-    gold: state.profile.gold + state.carriedGold,
-    diamonds: state.profile.diamonds + state.carriedDiamonds,
-    bankedGear: mergedBank,
-    equippedGear: { ...state.equippedGear },
-    discoveredItems: discovered,
-    decodedTapes,
-    deepestFloor: Math.max(state.profile.deepestFloor, floor),
-    totalExtractions: state.profile.totalExtractions + 1,
-    // XP from kills used to reach the saved profile only on a level-up, so extracting lost it.
-    level: state.player.level,
-    xp: state.player.xp,
-    xpToNext: state.player.xpToNext,
-  };
-  return {
-    ...state,
-    status: "escaped",
-    profile: updatedProfile,
-    carriedGear: leftBehind,
-    carriedTapes: [],
-    carriedGold: 0,
-    carriedDiamonds: 0,
-    message: leftBehind.length > 0
-      ? msg("descend.left_behind", "Extraction complete, but the vault is full: " + leftBehind.length + " item stack(s) stayed in your pack. Sell or fuse something first.", { n: leftBehind.length })
-      : msg("extract.complete", "Extraction complete! All loot & currencies banked."),
-  };
+  return settleRun(state, "extract", recordDiscoveredItem);
 }
 
 /**
@@ -2391,7 +1751,7 @@ export function extractFromCave(state: DeepSignalRun): DeepSignalRun {
  * haul was lost. This banks a victory the same way EXTRACT does (same function, same rules). Any other status is unchanged.
  */
 export function bankVictory(state: DeepSignalRun): DeepSignalRun {
-  return state.status === "victory-ending" ? extractFromCave(state) : state;
+  return settleRun(state, "victory", recordDiscoveredItem);
 }
 
 export function allocateSurveyorStat(state: DeepSignalRun, stat: "healthPoints" | "damagePoints" | "agilityPoints"): DeepSignalRun {
@@ -2401,12 +1761,13 @@ export function allocateSurveyorStat(state: DeepSignalRun, stat: "healthPoints" 
   return {
     ...state,
     profile: nextProfile,
-    player: { ...state.player, stats: nextStats, maxHealth: computed.maxHealth, health: Math.min(computed.maxHealth, state.player.health + 14), maxStamina: computed.maxStamina },
+    player: { ...state.player, stats: nextStats, maxHealth: computed.maxHealth, health: Math.min(computed.maxHealth, state.player.health + BALANCE.healing.statPointHeal), maxStamina: computed.maxStamina },
   };
 }
 
 export function getSlotUpgradeCost(level: number): number {
-  return Math.round(45 + level * 28 + Math.pow(level, 1.45) * 6);
+  const C = BALANCE.costs;
+  return Math.round(C.slotUpgrade + level * C.slotUpgradePerLevel + Math.pow(level, C.slotUpgradePower) * C.slotUpgradePowerTimes);
 }
 
 export function getMultiSlotUpgradePlan(currentLevel: number, availableGold: number, countMode: number | "max") {
@@ -2573,7 +1934,8 @@ export function fuseEquippedWithVaultCopies(state: DeepSignalRun, slot: GearSlot
 
 export function getGearSellValue(item: GearItem): number {
   const rankMult = RARITY_RANK[item.rarity];
-  return Math.round((8 + item.power * 3) * rankMult * Math.pow(2.4, item.ascensionRank));
+  const C = BALANCE.costs;
+  return Math.round((C.sellValue + item.power * C.sellValuePerPower) * rankMult * Math.pow(C.sellValuePerRank, item.ascensionRank));
 }
 
 export function sellBankItemStack(state: DeepSignalRun, bankItemId: string, quantity = 1): DeepSignalRun {

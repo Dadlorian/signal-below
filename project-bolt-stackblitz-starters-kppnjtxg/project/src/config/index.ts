@@ -10,3 +10,4 @@ export { ITEM_NAMES, EXTRA_ITEMS, catalogItemName, starterItemName } from "./ite
 export { SUIT_TEXT, applySuitText } from "./suits";
 export { ENEMY_TEXT, applyEnemyText } from "./enemies";
 export { TAPE_TEXT, applyTapeText } from "./tapes";
+export { BALANCE, type Balance } from "./balance";

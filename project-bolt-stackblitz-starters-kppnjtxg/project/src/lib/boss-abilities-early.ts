@@ -2,6 +2,8 @@
 // returning undefined means "no special right now", so the boss uses its normal chase and melee.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
 import { swingBlockedByWall } from "./projectile-rules";
+import { dice } from "./dice";
+import { enemyHitDamage } from "./rules/damage";
 import { msg } from "../config";
 
 // Floor 10, VANCE-01: ground slam (the sword swing stays the normal melee)
@@ -93,7 +95,7 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
       const mult = isExplosive ? EXPLOSIVE_DAMAGE_MULT : BOLT_DAMAGE_MULT;
       ctx.projectiles.push({
         id: ctx.nextId(), x: enemy.x, y: enemy.y, vx: Math.cos(a) * BOLT_SPEED, vy: Math.sin(a) * BOLT_SPEED,
-        damage: Math.max(5, Math.round(enemy.damage * ctx.enemyPowerScale * mult)), lifeMs: BOLT_LIFE_MS,
+        damage: enemyHitDamage(enemy.damage, ctx.enemyPowerScale, mult, 5), lifeMs: BOLT_LIFE_MS,
         color: isExplosive ? "#ff6d00" : "#9be564", ...(isExplosive ? { explosive: true } : {}),
       });
     }
@@ -107,8 +109,8 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
       if (left > 0) return { ...enemy, specialWindupMs: left, ...face };
       let spot: { x: number; y: number } | null = null;
       for (let i = 0; i < TP_TRIES && !spot; i++) {
-        const x = 48 + Math.random() * (WORLD_W - 96);
-        const y = 48 + Math.random() * (WORLD_H - 96);
+        const x = 48 + dice.roll() * (WORLD_W - 96);
+        const y = 48 + dice.roll() * (WORLD_H - 96);
         if (Math.hypot(x - ctx.player.x, y - ctx.player.y) < MIN_TP_DIST) continue;
         if (ctx.collidesWithBlocker(x, y, TP_BOSS_RADIUS)) continue;
         spot = { x, y };
@@ -118,7 +120,7 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
         const a = (i / NOVA_BOLTS) * Math.PI * 2;
         ctx.projectiles.push({
           id: ctx.nextId(), x: spot.x, y: spot.y, vx: Math.cos(a) * NOVA_SPEED, vy: Math.sin(a) * NOVA_SPEED,
-          damage: Math.max(5, Math.round(enemy.damage * ctx.enemyPowerScale * NOVA_DAMAGE_MULT)), lifeMs: NOVA_LIFE_MS, color: "#b388ff",
+          damage: enemyHitDamage(enemy.damage, ctx.enemyPowerScale, NOVA_DAMAGE_MULT, 5), lifeMs: NOVA_LIFE_MS, color: "#b388ff",
         });
       }
       popup(ctx, spot.x, spot.y - 34, msg("boss.archivist.phase_nova", "PHASE NOVA!"), "#b388ff", 750);

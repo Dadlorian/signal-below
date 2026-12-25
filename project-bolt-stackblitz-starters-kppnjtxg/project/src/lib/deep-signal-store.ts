@@ -432,6 +432,21 @@ function sanitizeEnemyRecords(input: unknown): Record<string, EnemyCombatRecord>
   return out;
 }
 
+// ---------- The save door ----------
+// Every read and write of the hero's save goes through readSaveText / writeSaveText below,
+// and every whole save goes through loadSurveyorProfile (the load door) and saveSurveyorProfile (the save door).
+// Same key, same version 5, same shape as before: these only gather the paths in one place.
+
+/** Reads one entry from the browser's save box. Errors are not hidden here: the load door decides. */
+function readSaveText(key: string): string | null {
+  return window.localStorage.getItem(key);
+}
+
+/** Writes one entry to the browser's save box. Errors are not hidden here: the save door decides. */
+function writeSaveText(key: string, text: string): void {
+  window.localStorage.setItem(key, text);
+}
+
 // A save that cannot be read is no longer thrown away in silence: a copy is kept under this name,
 // and the screen shows the warning once (see takeSaveWarning).
 export const BROKEN_SAVE_BACKUP_KEY = `${PROFILE_V5_KEY}-broken-backup`;
@@ -446,9 +461,9 @@ export function takeSaveWarning(): string | null {
 
 function keepBrokenSave(): void {
   try {
-    const raw = window.localStorage.getItem(PROFILE_V5_KEY);
-    if (raw && window.localStorage.getItem(BROKEN_SAVE_BACKUP_KEY) !== raw) {
-      window.localStorage.setItem(BROKEN_SAVE_BACKUP_KEY, raw);
+    const raw = readSaveText(PROFILE_V5_KEY);
+    if (raw && readSaveText(BROKEN_SAVE_BACKUP_KEY) !== raw) {
+      writeSaveText(BROKEN_SAVE_BACKUP_KEY, raw);
     }
     pendingSaveWarning = "YOUR SAVE COULD NOT BE READ. A COPY WAS KEPT AND A NEW SAVE STARTED.";
   } catch {
@@ -456,130 +471,185 @@ function keepBrokenSave(): void {
   }
 }
 
+/**
+ * Checks the checksum written in a save against the save's own numbers.
+ * It only warns in the console. The save always loads exactly as before: no reset, no message on screen.
+ * Returns true when it matches (or when the save has no checksum, like some older saves).
+ */
+export function checkSaveChecksum(parsed: unknown): boolean {
+  try {
+    const stored = (parsed as { checksum?: unknown } | null)?.checksum;
+    if (typeof stored !== "string") return true;
+    if (computeIntegrityHash(parsed as SurveyorProfile) === stored) return true;
+    console.warn("[save] the save's checksum does not match its numbers (loaded anyway)");
+    return false;
+  } catch {
+    console.warn("[save] the save's checksum could not be checked (loaded anyway)");
+    return false;
+  }
+}
+
+/** Turns a version 5 save (already read from JSON) back into a clean profile. */
+function rebuildV5Profile(parsed: Partial<SurveyorProfile>): SurveyorProfile {
+  const bankedGear = stackGearList(Array.isArray(parsed.bankedGear) ? (parsed.bankedGear as GearItem[]) : []);
+  const equippedGear: EquippedGearMap = {};
+  if (parsed.equippedGear && typeof parsed.equippedGear === "object") {
+    for (const slot of ALL_GEAR_SLOTS) {
+      const norm = normalizeGearItem(parsed.equippedGear[slot]);
+      if (norm && norm.slot === slot) {
+        equippedGear[slot] = { ...norm, count: 1 };
+      }
+    }
+  }
+
+  const rawStats = parsed.stats;
+  const stats: SurveyorStats = {
+    damagePoints: clampInt(rawStats?.damagePoints, 0, 999, 0),
+    healthPoints: clampInt(rawStats?.healthPoints, 0, 999, 0),
+    agilityPoints: clampInt(rawStats?.agilityPoints, 0, 999, 0),
+  };
+
+  const unlockedSkins = sanitizeStringArray(parsed.unlockedSkins, Array.of("standard-issue"));
+  const activeSkin =
+    typeof parsed.activeSkin === "string" && unlockedSkins.includes(parsed.activeSkin)
+      ? parsed.activeSkin
+      : unlockedSkins.at(0) ?? "standard-issue";
+
+  const discoveredItems = collectDiscoveredKeys(
+    sanitizeStringArray(parsed.discoveredItems, []),
+    bankedGear,
+    equippedGear,
+  );
+  const deepestFloor = clampInt(parsed.deepestFloor, 1, 9999, 1);
+
+  const rebuilt: Omit<SurveyorProfile, "checksum"> = {
+    version: 5,
+    level: clampInt(parsed.level, 1, 999, 1),
+    xp: clampInt(parsed.xp, 0, 9999999, 0),
+    xpToNext: clampInt(parsed.xpToNext, 100, 9999999, 180),
+    gold: clampInt(parsed.gold, 0, 99999999, 60),
+    diamonds: clampInt(parsed.diamonds, 0, 9999999, 0),
+    stats,
+    slotUpgradeLevels: normalizeSlotUpgrades(parsed.slotUpgradeLevels),
+    bankedGear,
+    equippedGear,
+    discoveredItems,
+    unlockedSignalLinks: sanitizeNumberArray(parsed.unlockedSignalLinks, Array.of(1)),
+    decodedTapes: sanitizeStringArray(parsed.decodedTapes, []),
+    discoveredEnemies: sanitizeStringArray(parsed.discoveredEnemies, []),
+    unlockedSkins,
+    activeSkin,
+    deepestFloor,
+    lastBattledFloor: clampInt(parsed.lastBattledFloor, 1, 9999, deepestFloor),
+    totalExtractions: clampInt(parsed.totalExtractions, 0, 999999, 0),
+    totalTimePlayedMs: clampInt(parsed.totalTimePlayedMs, 0, 999_999_999_999, 0),
+    totalGoldEarned: clampInt(parsed.totalGoldEarned, 0, 999_999_999, 0),
+    totalDiamondsEarned: clampInt(parsed.totalDiamondsEarned, 0, 999_999_999, 0),
+    totalItemsMerged: clampInt(parsed.totalItemsMerged, 0, 999_999, 0),
+    totalItemsFound: clampInt(parsed.totalItemsFound, discoveredItems.length, 999_999, discoveredItems.length),
+    enemyRecords: sanitizeEnemyRecords(parsed.enemyRecords),
+    itemFoundCount: sanitizeNumberMap(parsed.itemFoundCount),
+    itemKillsCount: sanitizeNumberMap(parsed.itemKillsCount),
+    introWatched: Boolean(parsed.introWatched),
+  };
+
+  return { ...rebuilt, checksum: computeIntegrityHash(rebuilt) };
+}
+
+/** Turns a save from an older version (1 to 4) into a version 5 profile. */
+function migrateOldProfile(parsed: Partial<SurveyorProfile>): SurveyorProfile {
+  const base = createDefaultSurveyorProfile(Array.isArray(parsed.bankedGear) ? (parsed.bankedGear as GearItem[]) : []);
+  const migratedEquipped: EquippedGearMap = { ...base.equippedGear };
+  const migratedSlotLevels = createDefaultSlotUpgrades();
+
+  if (parsed.equippedGear && typeof parsed.equippedGear === "object") {
+    for (const slot of ALL_GEAR_SLOTS) {
+      const rawSlotItem = parsed.equippedGear[slot] as (GearItem & { upgradeLevel?: number }) | undefined;
+      if (rawSlotItem && typeof rawSlotItem.upgradeLevel === "number") {
+        migratedSlotLevels[slot] = clampInt(rawSlotItem.upgradeLevel, 1, MAX_SLOT_UPGRADE_LEVEL, 1);
+      }
+      const norm = normalizeGearItem(rawSlotItem);
+      if (norm && norm.slot === slot) {
+        migratedEquipped[slot] = { ...norm, count: 1 };
+      }
+    }
+  }
+
+  const deepestFloor = clampInt(parsed.deepestFloor, 1, 9999, 1);
+  const migrated: Omit<SurveyorProfile, "checksum"> = {
+    ...base,
+    level: clampInt(parsed.level, 1, 999, 1),
+    xp: clampInt(parsed.xp, 0, 9999999, 0),
+    xpToNext: clampInt(parsed.xpToNext, 100, 9999999, 180),
+    gold: clampInt(parsed.gold, 0, 99999999, 60),
+    diamonds: clampInt(parsed.diamonds, 0, 9999999, 0),
+    stats: {
+      damagePoints: clampInt(parsed.stats?.damagePoints, 0, 999, 0),
+      healthPoints: clampInt(parsed.stats?.healthPoints, 0, 999, 0),
+      agilityPoints: clampInt(parsed.stats?.agilityPoints, 0, 999, 0),
+    },
+    slotUpgradeLevels: migratedSlotLevels,
+    equippedGear: migratedEquipped,
+    discoveredItems: collectDiscoveredKeys([], base.bankedGear, migratedEquipped),
+    unlockedSignalLinks: sanitizeNumberArray(parsed.unlockedSignalLinks, Array.of(1)),
+    decodedTapes: sanitizeStringArray(parsed.decodedTapes, []),
+    discoveredEnemies: sanitizeStringArray(parsed.discoveredEnemies, []),
+    unlockedSkins: sanitizeStringArray(parsed.unlockedSkins, Array.of("standard-issue")),
+    activeSkin: typeof parsed.activeSkin === "string" ? parsed.activeSkin : "standard-issue",
+    deepestFloor,
+    lastBattledFloor: deepestFloor,
+    totalExtractions: clampInt(parsed.totalExtractions, 0, 999999, 0),
+    introWatched: Boolean(parsed.introWatched),
+  };
+  return { ...migrated, checksum: computeIntegrityHash(migrated) };
+}
+
+/** Cleans a profile and turns it into the exact text that goes in the save box. */
+function profileToSaveText(profile: SurveyorProfile): string {
+  const cleanBank = stackGearList(profile.bankedGear);
+  const cleanEquipped: EquippedGearMap = {};
+  for (const slot of ALL_GEAR_SLOTS) {
+    const norm = normalizeGearItem(profile.equippedGear[slot]);
+    if (norm && norm.slot === slot) {
+      cleanEquipped[slot] = { ...norm, count: 1 };
+    }
+  }
+  const base: Omit<SurveyorProfile, "checksum"> = {
+    ...profile,
+    version: 5,
+    slotUpgradeLevels: normalizeSlotUpgrades(profile.slotUpgradeLevels),
+    bankedGear: cleanBank,
+    equippedGear: cleanEquipped,
+    discoveredItems: collectDiscoveredKeys(profile.discoveredItems ?? [], cleanBank, cleanEquipped),
+  };
+  const toSave: SurveyorProfile = {
+    ...base,
+    checksum: computeIntegrityHash(base),
+  };
+  return JSON.stringify(toSave);
+}
+
+/** THE LOAD DOOR: the only way the game reads the hero's save. */
 export function loadSurveyorProfile(): SurveyorProfile {
   if (typeof window === "undefined") return createDefaultSurveyorProfile();
 
   try {
-    const rawV5 = window.localStorage.getItem(PROFILE_V5_KEY);
+    const rawV5 = readSaveText(PROFILE_V5_KEY);
     if (rawV5) {
       const parsed = JSON.parse(rawV5) as Partial<SurveyorProfile>;
-      const bankedGear = stackGearList(Array.isArray(parsed.bankedGear) ? (parsed.bankedGear as GearItem[]) : []);
-      const equippedGear: EquippedGearMap = {};
-      if (parsed.equippedGear && typeof parsed.equippedGear === "object") {
-        for (const slot of ALL_GEAR_SLOTS) {
-          const norm = normalizeGearItem(parsed.equippedGear[slot]);
-          if (norm && norm.slot === slot) {
-            equippedGear[slot] = { ...norm, count: 1 };
-          }
-        }
-      }
-
-      const rawStats = parsed.stats;
-      const stats: SurveyorStats = {
-        damagePoints: clampInt(rawStats?.damagePoints, 0, 999, 0),
-        healthPoints: clampInt(rawStats?.healthPoints, 0, 999, 0),
-        agilityPoints: clampInt(rawStats?.agilityPoints, 0, 999, 0),
-      };
-
-      const unlockedSkins = sanitizeStringArray(parsed.unlockedSkins, Array.of("standard-issue"));
-      const activeSkin =
-        typeof parsed.activeSkin === "string" && unlockedSkins.includes(parsed.activeSkin)
-          ? parsed.activeSkin
-          : unlockedSkins.at(0) ?? "standard-issue";
-
-      const discoveredItems = collectDiscoveredKeys(
-        sanitizeStringArray(parsed.discoveredItems, []),
-        bankedGear,
-        equippedGear,
-      );
-      const deepestFloor = clampInt(parsed.deepestFloor, 1, 9999, 1);
-
-      const rebuilt: Omit<SurveyorProfile, "checksum"> = {
-        version: 5,
-        level: clampInt(parsed.level, 1, 999, 1),
-        xp: clampInt(parsed.xp, 0, 9999999, 0),
-        xpToNext: clampInt(parsed.xpToNext, 100, 9999999, 180),
-        gold: clampInt(parsed.gold, 0, 99999999, 60),
-        diamonds: clampInt(parsed.diamonds, 0, 9999999, 0),
-        stats,
-        slotUpgradeLevels: normalizeSlotUpgrades(parsed.slotUpgradeLevels),
-        bankedGear,
-        equippedGear,
-        discoveredItems,
-        unlockedSignalLinks: sanitizeNumberArray(parsed.unlockedSignalLinks, Array.of(1)),
-        decodedTapes: sanitizeStringArray(parsed.decodedTapes, []),
-        discoveredEnemies: sanitizeStringArray(parsed.discoveredEnemies, []),
-        unlockedSkins,
-        activeSkin,
-        deepestFloor,
-        lastBattledFloor: clampInt(parsed.lastBattledFloor, 1, 9999, deepestFloor),
-        totalExtractions: clampInt(parsed.totalExtractions, 0, 999999, 0),
-        totalTimePlayedMs: clampInt(parsed.totalTimePlayedMs, 0, 999_999_999_999, 0),
-        totalGoldEarned: clampInt(parsed.totalGoldEarned, 0, 999_999_999, 0),
-        totalDiamondsEarned: clampInt(parsed.totalDiamondsEarned, 0, 999_999_999, 0),
-        totalItemsMerged: clampInt(parsed.totalItemsMerged, 0, 999_999, 0),
-        totalItemsFound: clampInt(parsed.totalItemsFound, discoveredItems.length, 999_999, discoveredItems.length),
-        enemyRecords: sanitizeEnemyRecords(parsed.enemyRecords),
-        itemFoundCount: sanitizeNumberMap(parsed.itemFoundCount),
-        itemKillsCount: sanitizeNumberMap(parsed.itemKillsCount),
-        introWatched: Boolean(parsed.introWatched),
-      };
-
-      return { ...rebuilt, checksum: computeIntegrityHash(rebuilt) };
+      const profile = rebuildV5Profile(parsed);
+      checkSaveChecksum(parsed);
+      return profile;
     }
 
     const rawPrev =
-      window.localStorage.getItem(LEGACY_V4_KEY) ??
-      window.localStorage.getItem(LEGACY_V3_KEY) ??
-      window.localStorage.getItem(LEGACY_V2_KEY) ??
-      window.localStorage.getItem(LEGACY_V1_KEY);
+      readSaveText(LEGACY_V4_KEY) ??
+      readSaveText(LEGACY_V3_KEY) ??
+      readSaveText(LEGACY_V2_KEY) ??
+      readSaveText(LEGACY_V1_KEY);
 
     if (rawPrev) {
-      const parsed = JSON.parse(rawPrev) as Partial<SurveyorProfile>;
-      const base = createDefaultSurveyorProfile(Array.isArray(parsed.bankedGear) ? (parsed.bankedGear as GearItem[]) : []);
-      const migratedEquipped: EquippedGearMap = { ...base.equippedGear };
-      const migratedSlotLevels = createDefaultSlotUpgrades();
-
-      if (parsed.equippedGear && typeof parsed.equippedGear === "object") {
-        for (const slot of ALL_GEAR_SLOTS) {
-          const rawSlotItem = parsed.equippedGear[slot] as (GearItem & { upgradeLevel?: number }) | undefined;
-          if (rawSlotItem && typeof rawSlotItem.upgradeLevel === "number") {
-            migratedSlotLevels[slot] = clampInt(rawSlotItem.upgradeLevel, 1, MAX_SLOT_UPGRADE_LEVEL, 1);
-          }
-          const norm = normalizeGearItem(rawSlotItem);
-          if (norm && norm.slot === slot) {
-            migratedEquipped[slot] = { ...norm, count: 1 };
-          }
-        }
-      }
-
-      const deepestFloor = clampInt(parsed.deepestFloor, 1, 9999, 1);
-      const migrated: Omit<SurveyorProfile, "checksum"> = {
-        ...base,
-        level: clampInt(parsed.level, 1, 999, 1),
-        xp: clampInt(parsed.xp, 0, 9999999, 0),
-        xpToNext: clampInt(parsed.xpToNext, 100, 9999999, 180),
-        gold: clampInt(parsed.gold, 0, 99999999, 60),
-        diamonds: clampInt(parsed.diamonds, 0, 9999999, 0),
-        stats: {
-          damagePoints: clampInt(parsed.stats?.damagePoints, 0, 999, 0),
-          healthPoints: clampInt(parsed.stats?.healthPoints, 0, 999, 0),
-          agilityPoints: clampInt(parsed.stats?.agilityPoints, 0, 999, 0),
-        },
-        slotUpgradeLevels: migratedSlotLevels,
-        equippedGear: migratedEquipped,
-        discoveredItems: collectDiscoveredKeys([], base.bankedGear, migratedEquipped),
-        unlockedSignalLinks: sanitizeNumberArray(parsed.unlockedSignalLinks, Array.of(1)),
-        decodedTapes: sanitizeStringArray(parsed.decodedTapes, []),
-        discoveredEnemies: sanitizeStringArray(parsed.discoveredEnemies, []),
-        unlockedSkins: sanitizeStringArray(parsed.unlockedSkins, Array.of("standard-issue")),
-        activeSkin: typeof parsed.activeSkin === "string" ? parsed.activeSkin : "standard-issue",
-        deepestFloor,
-        lastBattledFloor: deepestFloor,
-        totalExtractions: clampInt(parsed.totalExtractions, 0, 999999, 0),
-        introWatched: Boolean(parsed.introWatched),
-      };
-      const finalProfile = { ...migrated, checksum: computeIntegrityHash(migrated) };
+      const finalProfile = migrateOldProfile(JSON.parse(rawPrev) as Partial<SurveyorProfile>);
       saveSurveyorProfile(finalProfile);
       return finalProfile;
     }
@@ -593,30 +663,11 @@ export function loadSurveyorProfile(): SurveyorProfile {
   return fresh;
 }
 
+/** THE SAVE DOOR: the only way the game writes the hero's save. Returns false if the browser would not save it. */
 export function saveSurveyorProfile(profile: SurveyorProfile): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const cleanBank = stackGearList(profile.bankedGear);
-    const cleanEquipped: EquippedGearMap = {};
-    for (const slot of ALL_GEAR_SLOTS) {
-      const norm = normalizeGearItem(profile.equippedGear[slot]);
-      if (norm && norm.slot === slot) {
-        cleanEquipped[slot] = { ...norm, count: 1 };
-      }
-    }
-    const base: Omit<SurveyorProfile, "checksum"> = {
-      ...profile,
-      version: 5,
-      slotUpgradeLevels: normalizeSlotUpgrades(profile.slotUpgradeLevels),
-      bankedGear: cleanBank,
-      equippedGear: cleanEquipped,
-      discoveredItems: collectDiscoveredKeys(profile.discoveredItems ?? [], cleanBank, cleanEquipped),
-    };
-    const toSave: SurveyorProfile = {
-      ...base,
-      checksum: computeIntegrityHash(base),
-    };
-    window.localStorage.setItem(PROFILE_V5_KEY, JSON.stringify(toSave));
+    writeSaveText(PROFILE_V5_KEY, profileToSaveText(profile));
     return true;
   } catch {
     return false;

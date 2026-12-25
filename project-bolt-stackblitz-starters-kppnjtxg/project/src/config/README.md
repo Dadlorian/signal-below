@@ -8,6 +8,7 @@ The game reads them once when it starts.
 | `sectors.yaml` | The name and the short note of each sector (keyed by the sector id, like `outer-bunker`) |
 | `items.yaml` | Item names (keyed by item id, never change an id) and the `extra:` list of more items, optionally limited to a range of floors |
 | `bosses.yaml` | Each boss's name, title and special-attack name (keyed by the boss id, like `warden-10`) |
+| `balance.yaml` | The balance numbers: enemy and boss health and hits, hero growth, healing, rewards, costs. Each number has an allowed range in `balance.ts`; a number outside it is not used (the built-in one is kept) |
 | `yaml-lite.ts`, `load.ts`, `sectors.ts`, `bosses.ts`, `index.ts` | The code that reads the files. You don't need to edit these to change text. |
 
 ## How to edit
