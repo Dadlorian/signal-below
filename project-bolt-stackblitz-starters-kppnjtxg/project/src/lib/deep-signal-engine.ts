@@ -31,6 +31,7 @@ import { swingWeapon } from "./rules/systems/swing";
 import { moveShots, shotsHitPlayer } from "./rules/systems/shots";
 import { enemyTurns } from "./rules/systems/enemies";
 import { collectPickups } from "./rules/systems/pickups";
+import { deathCheck, finishStep } from "./rules/systems/room-end";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1621,119 +1622,42 @@ const ENGINE_TOOLS = {
   moveEnemyToPoint,
   recordEnemyDeathTelemetry,
   recordDiscoveredItem,
+  skipTrainingTutorial,
+  SIGNAL_TAPES_DB,
 };
 export type EngineTools = typeof ENGINE_TOOLS;
 
+// One game step (one drawn frame). The work is done by the systems in src/lib/rules/systems/,
+// called in this exact order (the order is part of how the game plays: keep it).
 export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs: number): DeepSignalRun {
   if (state.status !== "playing" && state.status !== "training") return state;
   const clock = tickClock(state, dtMs);
   if (clock.hitstopMs > 0) return { ...state, hitstopMs: clock.hitstopMs, shakeMs: clock.shakeMs, doorSlamFlashMs: clock.doorSlamFlashMs, combatPopups: clock.combatPopups, particles: clock.particles };
 
   const f = openFrame(state, input, clock, ENGINE_TOOLS);
-  const { deltaMs, seconds, floor, isTraining, shakeMs, doorSlamFlashMs, combatPopups, particles, computed, player, hasLook, hasMove, props, pickups, newlySpawnedEnemies, equippedWeaponKey, enemyPowerScale, carriedGear, carriedTapes, remainingPickups } = f;
+  const { deltaMs } = f;
 
+  // the hero
   tickPlayerTimers(state, input, deltaMs, f);
   aimPlayer(state, input, deltaMs, f);
   dodge(state, input, deltaMs, f);
   guard(state, input, deltaMs, f);
   movePlayer(state, input, deltaMs, f);
   readAttackButton(state, input, deltaMs, f);
+  // enemies wake up, the chest, then the hero's swing
   tickEnemyTimers(state, input, deltaMs, f);
   burrowerAmbush(state, input, deltaMs, f);
   openChest(state, input, deltaMs, f);
   swingWeapon(state, input, deltaMs, f);
+  // shots fly, enemies (and bosses) act, shots land, loot is picked up
   moveShots(state, input, deltaMs, f);
   enemyTurns(state, input, deltaMs, f);
-
   shotsHitPlayer(state, input, deltaMs, f);
   collectPickups(state, input, deltaMs, f);
-  if (player.health <= 0 && !isTraining) {
-    // The frame just played goes to settleRun, which works out what a death keeps (src/lib/settle.ts).
-    const deathFrame: DeepSignalRun = {
-      ...state,
-      profile: f.profile,
-      player,
-      enemies: f.enemies,
-      projectiles: f.projectiles,
-      combatPopups,
-      particles,
-      pickups: remainingPickups,
-      carriedGear,
-      carriedGold: f.carriedGold,
-      kills: f.kills,
-      score: f.score,
-      damageBlocked: f.damageBlocked,
-      attackWasDown: input.attack,
-      dodgeWasDown: input.dodge,
-      interactWasDown: input.interact,
-    };
-    return settleRun(deathFrame, "death", recordDiscoveredItem);
-  }
-
-  const roomCleared = f.enemies.length === 0;
-  let lastBossEvent = state.lastBossEvent;
-  let pendingBossLore = state.pendingBossLore;
-  let nextStatus: RunStatus = isTraining ? "training" : "playing";
-
-  if (isTraining) {
-    if (roomCleared) {
-      f.message = msg("training.lab_doors_open", "LAB DOORS OPEN! Walk through the doorway to enter Floor 01!");
-      if (player.x >= WORLD_WIDTH - 92) return skipTrainingTutorial({ ...state, profile: f.profile });
-    }
-  } else if (roomCleared && !state.roomCleared && state.currentRoom.isBossFloor && state.currentRoom.bossSpec && state.lastBossEvent?.bossFloor !== floor) {
-    const spec = state.currentRoom.bossSpec;
-    const nextLink = floor + 1;
-    const unlockedLinks = f.profile.unlockedSignalLinks.includes(nextLink) ? f.profile.unlockedSignalLinks : [...f.profile.unlockedSignalLinks, nextLink].sort((a, b) => a - b);
-    const loreTape = SIGNAL_TAPES_DB.find((t) => t.floorFound === floor) ?? null;
-    const updatedTapes = loreTape && !f.profile.decodedTapes.includes(loreTape.id) ? [...f.profile.decodedTapes, loreTape.id] : f.profile.decodedTapes;
-    f.profile = { ...f.profile, unlockedSignalLinks: unlockedLinks, decodedTapes: updatedTapes, deepestFloor: Math.max(f.profile.deepestFloor, floor), lastBattledFloor: nextLink };
-    const event: BossEvent = { bossFloor: floor, bossName: spec.name, bossTitle: spec.title, abilityLabel: spec.abilityLabel, subtitle: `SIGNAL LINK F${String(nextLink).padStart(2, "0")} SYNCHRONIZED`, unlockedLink: nextLink, bossSpec: spec, loreTape, timestamp: Date.now() };
-    lastBossEvent = event;
-    pendingBossLore = event;
-    nextStatus = f.dyingBoss ? "boss-dying" : "boss-lore";
-  } else if (roomCleared && player.x >= WORLD_WIDTH - 92) {
-    nextStatus = state.currentRoom.isFinalBoss && !state.overdriveMode ? "victory-ending" : "floor-clear";
-  }
-
-  return {
-    ...state,
-    status: nextStatus,
-    tutorialStep: f.tutorialStep,
-    tutorialReps: f.tutorialReps,
-    dummySpeech: f.dummySpeech,
-    dummySpeechFadeMs: f.dummySpeechFadeMs,
-    dummyGone: f.dummyGone,
-    doorOpenProgress: f.doorOpenProgress,
-    doorSlamFlashMs,
-    dyingBoss: f.dyingBoss,
-    currentRoom: { ...state.currentRoom, props, rareChest: f.rareChest },
-    profile: { ...f.profile, deepestFloor: Math.max(f.profile.deepestFloor, floor), lastBattledFloor: floor },
-    player,
-    enemies: f.enemies,
-    projectiles: f.projectiles,
-    combatPopups,
-    particles,
-    hitstopMs: f.hitstopMs,
-    shakeMs,
-    lastHitSound: f.lastHitSound,
-    lastKillSound: f.lastKillSound,
-    lastPickupSound: f.lastPickupSound,
-    pickups: remainingPickups,
-    carriedGear,
-    carriedTapes,
-    carriedGold: f.carriedGold,
-    carriedDiamonds: f.carriedDiamonds,
-    kills: f.kills,
-    score: f.score,
-    damageBlocked: f.damageBlocked,
-    roomCleared,
-    lastBossEvent,
-    pendingBossLore,
-    message: isTraining ? f.message : roomCleared ? msg("sector.clear", "SECTOR CLEAR — Move right into the Extraction Lift!") : f.message,
-    attackWasDown: input.attack,
-    dodgeWasDown: input.dodge,
-    interactWasDown: input.interact,
-  };
+  // death, floor cleared, and the run for the next frame
+  const death = deathCheck(state, input, deltaMs, f);
+  if (death) return death;
+  return finishStep(state, input, deltaMs, f);
 }
 
 export function acknowledgeBossLore(state: DeepSignalRun): DeepSignalRun {
