@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderCompareHtml, renderIdeaHtml, traceDigest, verdictCounts } from "../deploy/tests/field/report-html.mjs";
-import { parseIdea, balanceRules, balanceKeys, checkIdea, mergeBalance, checkExpect } from "../deploy/tests/field/idea.mjs";
+import { parseIdea, balanceRules, balanceKeys, checkIdea, mergeBalance, checkExpect, twoAtOnce } from "../deploy/tests/field/idea.mjs";
 import { writeViewer } from "../deploy/tests/field/viewer.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -194,6 +194,9 @@ function ideaRun(rest) {
   const changes = idea.changes.map((c) => ({ section: c.section, key: c.key, from: keys[c.section][c.key], to: c.value }));
   console.log(`Playtest idea "${name}": ${idea.about || "(no about line)"}`);
   for (const c of changes) console.log(`  ${c.section}.${c.key}: ${c.from} -> ${c.to}`);
+  const two = twoAtOnce(changes);
+  if (two) console.log(`\n  WAIT: ${two}\n  (It still runs, so you can look. Just don't trust which change did what.)`);
+  if (quick) console.log(`\n  QUICK MODE: each bot player plays once (1 seed). Fast, but a number can move by luck. Run it without --quick before you decide.`);
   console.log(`BEFORE = today's game, AFTER = the scratch copy (${path.relative(path.join(HERE, ".."), src)}). Same seeds, same players, ${mode} mode.\n`);
   const base = [...(quick ? ["--quick"] : []), ...(area !== "whole-game" ? ["--trip", area] : []), ...words];
   const t0 = Date.now();
@@ -212,8 +215,8 @@ function ideaRun(rest) {
   }
   console.log(`(The AFTER report above is kept as playtest/reports/${stem}-after.html, next to the idea's page.)`);
   const expect = idea.expect.map((e) => checkExpect(e, before, after));
-  const links = [[`${area}-${mode}-here.html`, "BEFORE: the full report of today's game"], [`${stem}-after.html`, "AFTER: the full report with your idea"], ["index.html", "the viewer (every report)"]];
-  const o = { name, about: idea.about, mode, area, persona, changes, expect, digestBefore: digB, digestAfter: digA, links };
+  const links = [[`${area}-${mode}-here.html`, "BEFORE: the full report of today's game"], [`${stem}-after.html`, "AFTER: the normal Field Test report of the game with your idea in it (every chart, not side by side)"], ["index.html", "the viewer (every report)"]];
+  const o = { name, about: idea.about, mode, area, persona, changes, expect, twoAtOnce: two, digestBefore: digB, digestAfter: digA, links };
   const file = path.join(REPORTS, `${stem}.html`);
   try {
     fs.mkdirSync(REPORTS, { recursive: true });
@@ -225,8 +228,14 @@ function ideaRun(rest) {
   if (expect.length) {
     out.push("  Did your guess come true?");
     const W = { yes: "YES", no: "NO (went the other way)", same: "did not move", cant: "can't check this one automatically" };
-    for (const e of expect) out.push(`    ${e.said}  ->  ${W[e.verdict]}${e.before != null ? `  (${e.measure}: ${e.before} -> ${e.after})` : ""}${e.few ? " [few tries]" : ""}`);
+    for (const e of expect) {
+      out.push(`    ${e.said}  ->  ${W[e.verdict]}${e.before != null ? `  (${e.measure}: ${e.before} -> ${e.after})` : ""}${e.few ? " [few tries]" : ""}`);
+      if (e.verdict === "cant" && e.why) out.push(`      ${e.why.replace(/^can't check this one automatically[:,]?\s*/, "").replace(/^\((.*)\)\.?\s*/, "$1. ").replace(/^./, (c) => c.toUpperCase())}`);
+    }
+    out.push("  (Each guess is checked against the one measure named after it, not against the counts above.)");
   } else out.push("  No expect: lines. Write your guess first next time (see the README).");
+  if (two) out.push(`  WAIT: ${changes.length} settings changed at once, so you can't tell which one did this. One idea file per change is a fair test.`);
+  if (quick) out.push("  QUICK MODE (1 seed per bot): a first look only, it can be luck. Before you decide, run:", `    node playtest/playtest.mjs idea ${name}${area !== "whole-game" ? ` --area ${area}` : ""}${persona ? ` --persona ${persona}` : ""}`);
   out.push("  Hints from bots, not proof: bots can't feel fun, so play it yourself too.", `  (${Math.round((Date.now() - t0) / 1000)} s for both runs)`, `Idea picture report: ${file}  (before vs after; open it in your browser)`);
   console.log(out.join("\n"));
   return Math.max(a, b);
@@ -239,7 +248,8 @@ function listIdeas() {
   const L = ["", `IDEAS (${files.length})   ideas/<name>.yaml   pre-test one: node playtest/playtest.mjs idea <name> --quick`];
   for (const f of files) {
     const name = f.replace(/\.yaml$/, ""), r = loadIdea(name);
-    L.push(`  ${name.padEnd(18)}${r.errors.length ? `BROKEN: ${r.errors[0]}` : r.idea.about || "(no about line)"}`.slice(0, 160));
+    const many = !r.errors.length && r.idea.changes.length > 1 ? `  [${r.idea.changes.length} changes at once: not a one-change test]` : "";
+    L.push(`  ${name.padEnd(18)}${r.errors.length ? `BROKEN: ${r.errors[0]}` : r.idea.about || "(no about line)"}`.slice(0, 160 - many.length) + many);
   }
   if (!files.length) L.push("  none yet. Make one: node playtest/playtest.mjs new idea my-idea");
   console.log(L.join("\n"));

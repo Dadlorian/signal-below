@@ -81,9 +81,47 @@ that names the line, and **nothing runs**. `list` shows your ideas too, with BRO
 The result is `playtest/reports/idea-<name>-<quick|full>.html`: better/worse arrows for every measure, the danger
 bars, danger strips, flow, progress and rhythm charts drawn before vs after on the same axes, and a
 **Did your guess come true?** box that checks each `expect:` line (or says it can't check that one automatically).
-It can check guesses about: deaths, flow, too hard, too easy (add a floor or floors like `floors 41-50`), close calls,
-level-ups, the wait for a level-up, how deep a good or new player gets, runs to beat the floor N boss, rewards and
-deaths with nothing gained. Say a direction: fewer, more, shorter, longer, deeper, same.
+Say a thing and a direction (fewer, more, shorter, longer, deeper, same). It can check:
+
+- **Per floor, so name the floors:** deaths, flow, too hard, too easy. Write `floors 31-40: fewer deaths` or
+  `floor 50 boss: fewer deaths`. A plain `deaths: fewer` can't be checked (which floors?), and the page says so.
+- **Whole game, no floor needed:** close calls, level-ups, the wait for a level-up, how deep a good or new player
+  gets, rewards, deaths with nothing gained, runs in a row with no new floor.
+- **One boss:** runs to beat the floor N boss (like `runs to beat the floor 50 boss: fewer`).
+
+Each guess is checked against **one number**: the one shown in its "measure" column, only on the floors you named.
+The coloured tiles at the top count **every** measure over the whole game. So a guess can say "yes" while a tile
+says "worse": both are true, they look at different numbers.
+
+### Which setting moves what?
+
+Step 1 is "pick one thing". To find the setting for it, start here (all in `src/config/balance.yaml`, each with a note):
+
+| What you want to change | Settings to try |
+| --- | --- |
+| Floors 1-20 are too deadly / too easy | `enemyDamageFactor.early` (enemy hits up to floor 20) |
+| Floors 20-50 are too deadly | `enemyDamageFactor.middleRise` (how fast hits grow from floor 20 to 50) |
+| Floors after 50 are too deadly | `enemyDamageFactor.late`, `enemyDamageFactor.latePerFloor` |
+| Every floor gets harder too fast | `enemyGrowth.damagePerFloor`, `enemyGrowth.healthPerFloor` |
+| One enemy type is too strong | `enemyDamage.<enemy>` or `enemyHealth.<enemy>` (like `enemyDamage.brute`) |
+| One boss is a wall | `bossHealth.<floor>` (like `bossHealth.50`), or `boss.damage` / `boss.damagePerFloor` for every boss |
+| Level-ups take too long | `hero.xpGrowth` (late levels most), `hero.xpGrowthAdd`, `rewards.killXp`, `rewards.bossXp` |
+| The hero feels weak | `hero.health`, `hero.healthPerLevel`, `hero.attack`, `hero.attackPerLevel` |
+| Dying feels like losing everything | `banking.deathKeepShare` (gold kept when you die) |
+| Too little loot or gold | `rewards.gearDropChance`, `rewards.killGold`, `rewards.chestGold`, `rewards.crateGoldChance` |
+| Healing is too rare | `healing.crateFullHealChance`, `healing.statPointHeal` |
+| Upgrades cost too much | `costs.slotUpgrade`, `costs.slotUpgradePerLevel` |
+
+Careful: a stronger hero attack also makes enemies hit harder (`enemyPowerScale`), so a hero change can surprise you.
+
+### Quick first, then full
+
+`--quick` plays each bot player **once** (1 seed, 4 players, about 15 seconds). It is a fast first look, and the
+page says so in a red box: with so few games a number can move by luck, even a lot. Before you keep or drop an
+idea, run it **without** `--quick` (3 seeds each, more players, about 1.5 minutes). If quick and full disagree,
+trust full. If a result surprises you (like "weaker enemies, more deaths"), run full first, then look at the
+danger bars floor by floor: bots that get deeper also reach harder floors, so the deadliest floor can get deadlier
+even when the game got easier.
 
 Three ideas are ready to try, each from a "What to test next" card of the Field Test: `easier-floor-50`,
 `faster-levels` and `kinder-deaths`.
@@ -91,10 +129,12 @@ Three ideas are ready to try, each from a "What to test next" card of the Field 
 ### How to test an idea (a fair test in 5 steps)
 
 1. **Look** at today's report and pick **one** thing to improve: a red bar, a long wait, a "What to test next" card.
+   Then find its setting in **Which setting moves what?** above.
 2. **Guess first.** Write what you think will happen under `expect:` in your idea file.
 3. **Change one thing** in the idea file. If you change two things and the numbers move, you can't tell which
-   change did it.
-4. **Run it** (`idea <name> --quick`, then without `--quick` to be surer). The same bots play the **same seeds**
+   change did it. If an idea changes two or more settings, the run prints **WAIT** and the page shows a red box
+   (it still runs, so you can look). `list` marks those ideas too.
+4. **Run it** (`idea <name> --quick` for a first look, then **without** `--quick` before you decide: quick can be luck). The same bots play the **same seeds**
    before and after, so they play the same games, and any difference comes from your change. Read the arrows, the
    charts and "Did your guess come true?".
 5. **Decide:** keep it, tweak it (change the number a bit and run again), or drop it. Only then ask Dad or Claude to
@@ -112,6 +152,11 @@ reward pacing (a327ex; de Mesentier Silva). The links are at the end of every pi
 headline numbers, a small danger strip and links. Ideas show their verdict line (like `3 better, 1 worse, 9 same`).
 It is remade after every run, and the run prints `Viewer: <path>` at the end. To remake it by hand:
 `node playtest/playtest.mjs viewer`. It needs no internet.
+
+Every title says `(quick)` or `(full)`. The same idea run both ways shows twice: trust the full one. An idea card has
+two links: **before vs after page** (start there) and **AFTER only** (the normal Field Test report of the game with
+your idea in it, for digging deeper). A red **Wait:** line means the idea changed more than one setting. In quick
+mode "new player: only in full mode" is normal: new-skill players only play in full runs.
 
 ## The field trips you have
 

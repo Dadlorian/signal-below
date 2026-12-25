@@ -7,6 +7,7 @@
 //   checkIdea(idea, rules, keys)     -> [plain error lines naming the idea's line]        (empty = fine)
 //   mergeBalance(yamlText, changes, name) -> the new balance.yaml text (comments kept, only the changed values differ)
 //   checkExpect(line, before, after) -> { verdict, said, measure, before, after, few }   ("Did your guess come true?")
+//   twoAtOnce(changes)               -> a plain warning when an idea changes more than one setting, else null
 // Nothing here runs the game's code: balance.ts is read as plain text, never imported.
 
 const NUM = /^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/;
@@ -177,13 +178,17 @@ function subjectOf(t) {
   return null;
 }
 
+// guesses about these are counted per floor: without a floor number the checker can't pick the floors
+const NEEDS_FLOOR = /(death|die|dying|killed|deadly|danger|\bflow|too hard|too easy|bor)/;
+
 /** one "expect:" line against the before and after field.json. verdict: "yes" | "no" | "same" | "cant" */
 export function checkExpect(line, before, after) {
   const t = String(line).toLowerCase();
   const s = subjectOf(t);
   const tail = t.includes(":") ? t.slice(t.lastIndexOf(":") + 1) : t;
+  if (!s && NEEDS_FLOOR.test(t)) return { verdict: "cant", said: line, why: `can't check this one automatically: deaths, flow, too hard and too easy are counted per floor, so say which floors. Like "floors 31-40: fewer deaths" or "floor 50 boss: fewer deaths".` };
   let dir = SAME.test(tail) ? 0 : DOWN.test(tail) ? -1 : UP.test(tail) ? +1 : SAME.test(t) ? 0 : DOWN.test(t) ? -1 : UP.test(t) ? +1 : null;
-  if (!s) return { verdict: "cant", said: line, why: "can't check this one automatically (I don't know which measure it is about). Look at the charts yourself." };
+  if (!s) return { verdict: "cant", said: line, why: "can't check this one automatically (I don't know which measure it is about). Use the words listed in the idea template, or look at the charts yourself." };
   const [name, get, unit] = s;
   // "easier/harder" on a deaths measure means fewer/more deaths; "more flow" etc. read as written
   if (/\beasier\b/.test(tail) && name.startsWith("deaths")) dir = -1;
@@ -204,4 +209,12 @@ export function checkExpect(line, before, after) {
   const verdict = dir === 0 ? (tiny ? "yes" : "no") : moved === 0 ? "same" : moved === dir ? "yes" : "no";
   const [sa, sb] = show(a.v, b.v);
   return { verdict, said: line, measure: name, before: sa, after: sb, few };
+}
+
+/** more than one setting changed: not a one-change fair test. Returns the warning line, or null */
+export function twoAtOnce(changes) {
+  const n = (changes ?? []).length;
+  if (n < 2) return null;
+  const names = changes.map((c) => `${c.section}.${c.key}`);
+  return `This idea changes ${n} settings at once (${names.join(", ")}). If the numbers move, you can't tell which change did it. For a fair test, make one idea file per change and run each one.`;
 }

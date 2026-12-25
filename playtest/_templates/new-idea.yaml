@@ -1,5 +1,6 @@
 # IDEA NAME_HERE: a design change to PRE-TEST before anyone codes it. Nothing in the real game changes.
-# Run it:  node playtest/playtest.mjs idea NAME_HERE --quick     (then without --quick to be surer)
+# Run it:  node playtest/playtest.mjs idea NAME_HERE --quick     (a first look: 1 seed, can be luck)
+# Then:    node playtest/playtest.mjs idea NAME_HERE             (3 seeds: run this before you decide)
 # The bots play today's game (BEFORE) and a scratch copy with these numbers (AFTER), with the same seeds.
 #
 # Lines that start with # are notes; the playtest skips them. Indent with 2 spaces, never tabs.
@@ -8,15 +9,22 @@
 about: CHANGE ME (like: the floor 50 boss is a bit weaker)
 
 # CHANGE ME: your guess, BEFORE you run it. One per line, starting with "- ".
-# Name a thing and a direction: fewer, more, shorter, longer, deeper, same. Add a floor or floors if it is about them.
-# Things it can check: deaths, flow, too hard, too easy, close calls, level-ups, wait for a level-up,
-# how deep a good / new player gets, runs to beat the floor N boss, rewards, deaths with nothing gained.
+# Name a thing and a direction: fewer, more, shorter, longer, deeper, same.
+# Deaths, flow, too hard and too easy are counted per floor: ALWAYS name the floors,
+#   like "floors 31-40: fewer deaths" or "floor 50 boss: fewer deaths" ("deaths: fewer" alone can't be checked).
+# No floor needed for: close calls, level-ups, wait for a level-up, how deep a good / new player gets,
+#   rewards, deaths with nothing gained, runs in a row with no new floor, runs to beat the floor N boss.
 expect:
   - floor 50 boss: fewer deaths
 
 # CHANGE ME: the numbers to change. Same section and names as the game's file
 # project-bolt-stackblitz-starters-kppnjtxg/project/src/config/balance.yaml (open it to see them all, with notes).
-# Change ONE thing at a time: then you know what moved the numbers.
+# Change ONE thing at a time: then you know what moved the numbers. (Two or more and the run says WAIT.)
+# Which setting moves what (more in playtest/README.md, "Which setting moves what?"):
+#   floors 1-20 too deadly: enemyDamageFactor.early     floors 20-50: enemyDamageFactor.middleRise
+#   floors after 50: enemyDamageFactor.late             one boss is a wall: bossHealth.<floor>
+#   level-ups too slow: hero.xpGrowth                   dying hurts too much: banking.deathKeepShare
+#   too little loot: rewards.gearDropChance             upgrades too dear: costs.slotUpgrade
 # Each number has an allowed range (in src/config/balance.ts); a number outside it gives a plain error and nothing runs.
 #
 # Tiny example 1: the floor 50 boss with 15% less health (today 6400).

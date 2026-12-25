@@ -656,6 +656,7 @@ export function renderCompareHtml(before, after, o = {}) {
   const P = [], A = (x) => P.push(x);
   measuresTable(before, after, bn, an, A, `<h1>THE SIGNAL BELOW - COMPARE</h1>
 <p class="dim mono small">Before: ${esc(bn)}. After: ${esc(an)}. ${esc(o.mode ?? after?.meta?.mode ?? "quick")} mode, same seeds, so a number that moved was moved by the change.</p>
+${quickBanner(o.mode ?? after?.meta?.mode, after)}
 <p>Did your change move the numbers? Each row is one measure. <span class="up">&#9650; better</span> / <span class="down">&#9660; worse</span> is our guess at what players like (deeper, fewer empty deaths, shorter waits); <span class="moved">moved</span> means it changed but neither way is better by itself. Hints, not verdicts.</p>
 <h2>Measures</h2>`);
   const keys = [...new Set([...Object.keys(before?.groups ?? {}), ...Object.keys(after?.groups ?? {})])].sort();
@@ -753,12 +754,19 @@ export function miniStripSvg(d, w = 300, h = 14) {
 }
 
 /** the 5 steps of a fair test, in plain words (the idea page and the viewer show the same box) */
+/** the quick-mode warning near the top of an idea or compare page (empty for full mode) */
+function quickBanner(mode, d) {
+  if (mode !== "quick") return "";
+  const n = (d?.overview?.personas ?? []).length, seeds = d?.overview?.seeds ?? 1;
+  return `<div class="card q"><b>Quick mode: ${n ? `${n} bot players, ` : ""}${seeds} seed${seeds === 1 ? "" : "s"} each.</b> That is a fast first look, not an answer. With so few games, a number can move by luck, even a lot. Before you decide anything, run it again without <span class="mono">--quick</span> (3 seeds each, more players).</div>`;
+}
+
 export function methodBox() {
   return `<div class="card g"><h3>How to test an idea (a fair test in 5 steps)</h3><ol>
-<li><b>Look</b> at today's report and pick <b>one</b> thing to improve (a red bar, a long wait, a "What to test next" card).</li>
+<li><b>Look</b> at today's report and pick <b>one</b> thing to improve (a red bar, a long wait, a "What to test next" card). Then find the setting that moves it: the list "Which setting moves what?" in <span class="mono">playtest/README.md</span> and in the idea template.</li>
 <li><b>Guess first.</b> Write what you think will happen in your idea file, under <span class="mono">expect:</span> (like <span class="mono">- floor 50 boss: fewer deaths</span>).</li>
-<li><b>Change one thing</b> in the idea file (<span class="mono">node playtest/playtest.mjs new idea my-idea</span>). One change at a time, so you know which change moved the numbers.</li>
-<li><b>Run it:</b> <span class="mono">node playtest/playtest.mjs idea my-idea --quick</span> (then without --quick to be surer). The same bots play the same seeds before and after, so any difference comes from your change. Read the arrows, the charts and "Did your guess come true?".</li>
+<li><b>Change one thing</b> in the idea file (<span class="mono">node playtest/playtest.mjs new idea my-idea</span>). One setting at a time, so you know which change moved the numbers. (The run warns you if an idea changes two.)</li>
+<li><b>Run it:</b> <span class="mono">node playtest/playtest.mjs idea my-idea --quick</span> for a fast first look, then <b>without --quick</b> before you decide (quick plays each bot once, so it can be luck). The same bots play the same seeds before and after, so any difference comes from your change. Read the arrows, the charts and "Did your guess come true?".</li>
 <li><b>Decide:</b> keep it, tweak it (change the number a bit and run again), or drop it. Only then ask Dad or Claude to put it in the real game. Then <b>play it yourself</b>: bots can't feel fun.</li>
 </ol><p class="small dim">Why it is fair: same seeds = the same games, and one change = one cause. Like a science experiment with one variable. The measures come from the Field Test's own sources (Isaksen 2018 for danger per floor; Flow, via Chen, for too hard / flow / too easy; Crawford for progress over time; Game Balance Concepts for level-up rhythm; a327ex and de Mesentier Silva for rewards).</p></div>`;
 }
@@ -777,6 +785,7 @@ export function renderIdeaHtml(before, after, o = {}) {
 <p class="dim mono small">${esc(o.mode ?? "quick")} mode, ${esc(area)}${o.persona ? `, only ${esc(o.persona)}` : ""}. Before = today's game. After = a scratch copy with your idea in it. Same seeds and same bot players on both. Your real game files were not changed.</p>
 ${o.about ? `<p><b>The idea:</b> ${esc(o.about)}</p>` : ""}
 <div class="card b"><b>These are hints from bots</b>, not proof. Bots don't feel fun, get bored or get excited; they only count what happened. If the idea looks good here, play it yourself before it goes in the game.</div>
+${quickBanner(o.mode, before)}
 <div class="tiles"><div class="tile"><div class="n">${v.better}</div><div class="l">measures better</div></div><div class="tile"><div class="n r">${v.worse}</div><div class="l">measures worse</div></div><div class="tile"><div class="n g">${v.same}</div><div class="l">the same</div></div>${v.moved ? `<div class="tile"><div class="n" style="color:${BLUE}">${v.moved}</div><div class="l">moved (neither way is better)</div></div>` : ""}</div>
 <p class="mono"><b>Verdict line:</b> ${esc(v.line)}</p>`);
   A(`<h2>What the idea changed</h2><div class="tw"><table><tr><th>Setting in balance.yaml</th><th class="r">today</th><th class="r">your idea</th><th class="r">change</th></tr>`);
@@ -785,15 +794,20 @@ ${o.about ? `<p><b>The idea:</b> ${esc(o.about)}</p>` : ""}
     A(`<tr><td class="mono">${esc(c.section)}.${esc(c.key)}</td><td class="r">${esc(c.from)}</td><td class="r">${esc(c.to)}</td><td class="r">${ch}</td></tr>`);
   }
   A(`</table></div>`);
+  if (o.twoAtOnce) A(`<div class="card q"><b>Wait: you changed ${(o.changes ?? []).length} things at once.</b> ${esc(o.twoAtOnce.replace(/^This idea changes \d+ settings at once \([^)]*\)\. /, ""))}</div>`);
   A(`<h2>Did your guess come true?</h2>`);
   if (!(o.expect ?? []).length) A(`<p class="dim">The idea file has no <span class="mono">expect:</span> lines. Next time, write your guess first (step 2 below): it is more fun to see if you were right.</p>`);
   else {
+    A(`<p class="small">Each guess is checked against <b>one number</b>: the one in the <b>measure</b> column, only on the floors you named. The tiles at the top count <b>every</b> measure over the whole game, so a guess can say "yes" while a tile says "worse" (or the other way). Both are true: they look at different numbers.</p>`);
     A(`<div class="tw"><table><tr><th>Your guess</th><th>measure</th><th class="r">before</th><th class="r">after</th><th>came true?</th></tr>`);
     for (const e of o.expect) {
       const [cls, word] = EXPECT_WORD[e.verdict] ?? EXPECT_WORD.cant;
-      A(`<tr><td>${esc(e.said)}</td><td>${esc(e.measure ?? "-")}</td><td class="r">${esc(e.before ?? "-")}</td><td class="r">${esc(e.after ?? "-")}</td><td><span class="${cls}">${word}</span>${e.few ? ` <span class="few">few tries</span>` : ""}${e.verdict === "cant" && e.why ? `<br><span class="small dim">${esc(e.why)}</span>` : ""}</td></tr>`);
+      const luck = o.mode === "quick" && (e.verdict === "yes" || e.verdict === "no") ? ` <span class="few">1 seed: could be luck</span>` : "";
+      A(`<tr><td>${esc(e.said)}</td><td>${esc(e.measure ?? "-")}</td><td class="r">${esc(e.before ?? "-")}</td><td class="r">${esc(e.after ?? "-")}</td><td><span class="${cls}">${word}</span>${e.few ? ` <span class="few">few tries</span>` : ""}${luck}</td></tr>`);
+      if (e.verdict === "cant" && e.why) A(`<tr><td colspan="5" class="small dim" style="white-space:normal;padding-top:0">Why: ${esc(e.why.replace(/^can't check this one automatically[:,]?\s*/, "").replace(/^\((.*)\)\.?\s*/, "$1. "))}</td></tr>`);
     }
-    A(`</table></div><p class="small dim">"Few tries" = fewer than ${FEW} tries behind the number, so luck can swing it: run without --quick to be surer.</p>`);
+    A(`</table></div><p class="small dim">"Few tries" = fewer than ${FEW} tries behind the number, so luck can swing it.${o.mode === "quick" ? ` "1 seed: could be luck" = quick mode plays each bot player only once, so even a big move can be luck. Run it without --quick (3 seeds each, more players) before you decide.` : ""}</p>
+<p class="small dim"><b>Surprised by a result?</b> Good: that is what pre-testing is for. Three things to check: (1) run it without --quick, in case it was luck; (2) look at the danger bars floor by floor below; (3) if the bots now get deeper, they also reach harder floors, so the deadliest floor can get deadlier even when the game got easier.</p>`);
   }
   A(`<h2>Measures</h2>`);
   measuresTable(before, after, "today", "your idea", A);
@@ -835,7 +849,7 @@ ${idea("near-miss tension", "Close calls counted from simulated play (Isaksen 20
   for (const k of keys) A(`<tr><td>${esc(k)}</td><td class="r">${fl(before?.groups?.[k]?.furthest?.median)}</td><td class="r">${fl(after?.groups?.[k]?.furthest?.median)}</td><td>${arrow(before?.groups?.[k]?.furthest?.median, after?.groups?.[k]?.furthest?.median, +1)}</td></tr>`);
   A(`</table></div>`);
   if ((o.links ?? []).length) A(`<h2>The full reports</h2><ul>${o.links.map(([h, t]) => `<li><a href="${esc(h)}">${esc(t)}</a></li>`).join("")}</ul>`);
-  A(`<h2>What next?</h2>${methodBox()}<p class="small dim">${o.mode === "quick" ? "This was quick mode: few tries per floor, so small moves can be luck. Run it again without --quick to be surer. " : ""}Same seeds = same games, so running this again gives the same page.</p>`);
+  A(`<h2>What next?</h2>${methodBox()}<p class="small dim">${o.mode === "quick" ? "This was quick mode: each bot player played once (1 seed), so moves can be luck. Run it again without --quick before you decide. " : ""}Same seeds = same games, so running this again gives the same page.</p>`);
   return page(`The Signal Below - Idea ${o.name ?? ""}`, P.join("\n"));
 }
 
