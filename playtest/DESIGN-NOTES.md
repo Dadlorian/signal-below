@@ -206,6 +206,24 @@ needs a `why`, and the README tells him "my own idea" is a fine answer but must 
 - `start.upgrades` also takes `{ all: N }` (every slot), slot names win over `all`; other keys are BROKEN.
 - Trip defaults: seeds 2, skills ["good"], seed 2000, budget 60 runs / 90 game-min; `--quick` = good skill only,
   no baseline, quick.seeds (1), and at most 20 runs / 30 game-min unless the area's `quick` says otherwise.
-- `--trip` cannot be combined with `--persona` / `--skill` (the area file picks them).
+- `--trip` cannot be combined with `--skill` (the area file picks it). `--trip X --persona P` sends only player P on that trip (2026-12-25, after the kid test).
 - A player the default run needs (rusher, careful, collector, grinder, masher) that is missing or BROKEN makes its
   campaigns BROKEN in the report (the usual per-campaign line), the rest still run.
+
+## After the first kid test (2026-12-25)
+
+What confused him, and what changed (the Field Test report and its numbers are unchanged; quick, full and the
+boss-50 quick trip were compared byte for byte, traces included):
+- Bot names: README and template list the two fighting styles (`BOTS.careful`, `BOTS.masher`); a wrong name is
+  BROKEN at `list` (the loader calls `makeBot()` once) with the names to use. `new player X --from collector`
+  copies a player that grabs loot and chests.
+- Wrong run fields: the loader dry-runs `onFloorClear` and the bot once on a fresh floor-1 run and prints a
+  CHECK line for every field read that a run does not have (`run.hp` -> "health is run.player.health ...").
+  Kit helper `healthPercent(run)`. CHECK lines never stop a player from playing.
+- Does it behave? `playtest.mjs try <player>`: a quick game with only that player, then a diary from its trace
+  (every floor cleared, health, descend/extract).
+- Boss trips: table "floor-N boss = start N-9, stopAt N"; the start.floor error suggests the right floor.
+- `maxRuns` is per campaign (one player, one seed); `gear: "none"` = the starter Common gear.
+- A measure that gives `null` shows "no data: nothing to count in these runs" (warn is skipped); NaN is named.
+- Events are not linked (chest vs loot): said in README and the measure template.
+- Which report is mine: README; the Saved line says "your copy".

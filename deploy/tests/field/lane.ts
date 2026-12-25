@@ -31,7 +31,7 @@ export function fieldLane(lane: number) {
     let jobs: { persona: string; skill: string; seed: number }[];
     let area: any = undefined, budget: any = undefined;
     if (trip) {
-      const plan = tripPlan(L, trip, mode, { seeds: num(process.env.FIELD_SEEDS), seed: num(process.env.GAUNTLET_SEED) });
+      const plan = tripPlan(L, trip, mode, { seeds: num(process.env.FIELD_SEEDS), seed: num(process.env.GAUNTLET_SEED), persona: process.env.FIELD_PERSONA || undefined });
       writeOnce(out, claims, "plan", plan);
       jobs = plan.jobs;
       area = { name: trip, start: plan.start, stopAt: plan.stopAt };

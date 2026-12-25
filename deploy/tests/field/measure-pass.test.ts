@@ -30,8 +30,10 @@ test("playtest: his own measures", async () => {
         const ctx = { group, area, T, traces: ts };
         const value = m.compute(ts, ctx);
         if (value === undefined || typeof value === "function") throw new Error("compute gave back nothing (add a return line)");
-        const shown = m.show ? String(m.show(value, ctx)) : JSON.stringify(value);
-        rows.push({ group, value, show: (shown ?? "").slice(0, 60), warnings: asList(m.warn(value, ctx)).map((w) => w.slice(0, 160)) });
+        // null = nothing to count (say so, instead of "null%"); NaN = a sum used a field that is not there
+        const empty = value === null, nan = typeof value === "number" && Number.isNaN(value);
+        const shown = empty ? "no data: nothing to count in these runs" : nan ? "NaN: compute used a field that is not there?" : m.show ? String(m.show(value, ctx)) : JSON.stringify(value);
+        rows.push({ group, value, show: (shown ?? "").slice(0, 60), warnings: empty || nan ? [] : asList(m.warn(value, ctx)).map((w) => w.slice(0, 160)) });
       }
       result.measures.push({ name: n, title: m.title, why: m.why, groups: rows });
     } catch (e) { result.broken.push({ file: `measures/${n}.mjs`, reason: `compute stopped: ${firstLine(e)}` }); }

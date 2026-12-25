@@ -29,7 +29,7 @@ export function runField(o, source, outDir) {
   const label = `field-${source.label}`;
   fs.rmSync(path.join(outDir, `results-${label}.json`), { force: true });
   const env = { FIELD_MODE: mode, ...(o.seeds != null ? { FIELD_SEEDS: String(o.seeds) } : {}), ...(o.persona ? { FIELD_PERSONA: o.persona } : {}), ...(o.skill ? { FIELD_SKILL: o.skill } : {}), ...(trip ? { FIELD_TRIP: trip } : {}) };
-  if (trip) console.log(`The Gauntlet - FIELD TRIP ${trip} (${mode}) on ${source.pretty}. Bots are playing...`);
+  if (trip) console.log(`The Gauntlet - FIELD TRIP ${trip} (${mode})${o.persona ? ` with only ${o.persona}` : ""} on ${source.pretty}. Bots are playing...`);
   else console.log(`The Gauntlet - FIELD TEST: ${jobs.length} campaign${jobs.length === 1 ? "" : "s"} (${mode}) on ${source.pretty}. Bots are playing...`);
   const t0 = Date.now();
   // memory: up to 12 workers each hold a copy of the game; 2g (the other commands) is too small for that
@@ -99,13 +99,13 @@ export function runField(o, source, outDir) {
   const cLine = contract.length ? `Playtest checks: ${contract.length - cBad.length} of ${contract.length} ok.` : "Playtest checks: did not run.";
   const say = block.length > 0 || cBad.length > 0 || !!trip;
   const saved = saveReport(area, mode, source.label, lines, [...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80))], outDir, mine);
-  if (say) printBlock([...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80)), ...(saved ? [`Saved: ${saved}`] : [])]);
+  if (say) printBlock([...block, cLine, ...cBad.map((x) => `  NOT ok: ${x.name}`.slice(0, 80)), ...(saved ? [`Saved: ${saved} (your copy: the report above plus this PLAYTEST part)`] : [])]);
   return traces.length ? 0 : 2;
 }
 
 function brokenLines(fieldDir, extra = []) {
   const p = readJson(path.join(fieldDir, "plugins.json"));
-  return [...(p?.broken ?? []), ...(extra ?? [])].map((b) => `  BROKEN: ${b.file} - ${b.reason}`);
+  return [...(p?.broken ?? []), ...(extra ?? [])].map((b) => `  BROKEN: ${b.file} - ${b.reason}`).concat((p?.checks ?? []).map((b) => `  CHECK: ${b.file} - ${b.reason}`));
 }
 function wrapTo(text, indent) {
   const out = []; let line = " ".repeat(indent);
@@ -152,6 +152,10 @@ function listPlaytest(o, source, outDir, fieldDir) {
   L.push("", `BROKEN (${p.broken.length})`);
   if (!p.broken.length) L.push("  none");
   for (const b of p.broken) L.push(...wrapTo(`${b.file} - ${b.reason}`, 2));
+  const checks = p.checks ?? [];
+  L.push("", `CHECK (${checks.length})   these load and run, but look wrong`);
+  if (!checks.length) L.push("  none");
+  for (const b of checks) L.push(...wrapTo(`${b.file} - ${b.reason}`, 2));
   console.log(L.map(colorizeField).join("\n"));
   return 0;
 }

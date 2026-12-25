@@ -4,11 +4,26 @@
 import * as E from "@game/lib/deep-signal-engine";
 import * as chest from "@game/lib/chest-loot";
 import { IDLE, type Input } from "../lib/drive";
-import { BOTS, careful, masher, nearest, walk, tap, norm, newMem, type Bot, type Mem } from "../bots/bots";
+import { BOTS as RAW_BOTS, careful, masher, nearest, walk, tap, norm, newMem, type Bot, type Mem } from "../bots/bots";
 // @ts-ignore plain .mjs
 import { attemptsOf, computeMetrics, SRC, T } from "./metrics.mjs";
 
-export { E, chest, IDLE, BOTS, careful, masher, nearest, walk, tap, norm, newMem, attemptsOf, SRC, T };
+/** The ready-made bots, with one line each (shown by the README and by the error below). */
+export const BOT_ABOUT: Record<string, string> = {
+  careful: "fights carefully: guards, dodges when hurt, backs off when health is low",
+  "deep-diver": "fights exactly like careful (your player's onFloorClear decides when to extract, not the bot)",
+  "extract-early": "fights exactly like careful (same reason)",
+  masher: "walks at the nearest enemy and presses attack, no guard, no dodge",
+};
+/** BOTS.careful!() etc. A name that is not there says which names are (instead of "is not a function"). */
+export const BOTS: Record<string, () => Bot> = new Proxy(RAW_BOTS, {
+  get(target, key) {
+    if (typeof key !== "string" || key in target) return (target as any)[key];
+    return () => { throw new Error(`there is no BOTS.${key}. Use BOTS.careful!() or BOTS.masher!(). To grab loot and chests: new player NAME --from collector`); };
+  },
+});
+
+export { E, chest, IDLE, careful, masher, nearest, walk, tap, norm, newMem, attemptsOf, SRC, T };
 export type { Input, Bot, Mem };
 
 /** What happened in the town phase (one entry per action that changed the profile). */
@@ -30,7 +45,7 @@ export interface Area {
   name: string; about: string; core?: true;
   players?: string[] | "all"; baseline?: string | null; skills?: ("new" | "good")[];
   seeds?: number; seed?: number;
-  start?: { floor?: number; level?: number; gold?: number; upgrades?: Record<string, number>; gear?: "none" | "found-on-start-floor" };
+  start?: { floor?: number; level?: number; gold?: number; upgrades?: Record<string, number>; gear?: "none" | "found-on-start-floor" }; // "none" = the plain Common starter gear a new save wears
   stopAt?: { floor: number };
   budget?: { maxRuns?: number; maxGameMinutes?: number };
   quick?: { seeds?: number; maxRuns?: number; maxGameMinutes?: number };
@@ -103,6 +118,8 @@ export function sellCommons(state: any, actions: TownAction[]): any {
   if (stacks) actions.push({ action: "sell", stacks, gold: state.profile.gold - g0, powerBefore: before, powerAfter: powerOf(state.profile).index });
   return state;
 }
+/** health as a whole number 0-100 (run.player.health out of run.player.maxHealth). Half health: healthPercent(run) < 50 */
+export const healthPercent = (run: any) => Math.round((100 * run.player.health) / Math.max(1, run.player.maxHealth));
 /** health under 35% */
 export const lowHp = (run: any) => run.player.health < run.player.maxHealth * 0.35;
 /** the cheapest next slot upgrade right now */

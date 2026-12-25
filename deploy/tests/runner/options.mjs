@@ -71,7 +71,7 @@ export function parseOptions(argv) {
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
     else if (o.cmd !== "field" && (o.quick || o.seeds !== null || o.persona !== null || o.skill !== null)) o.error = "--quick, --seeds, --persona and --skill only work with: field";
     else if (o.cmd !== "field" && (o.trip !== null || o.list)) o.error = "--trip and --list only work with: field";
-    else if (o.trip !== null && (o.persona !== null || o.skill !== null)) o.error = "--trip picks its players and skills in its area file; leave out --persona and --skill";
+    else if (o.trip !== null && o.skill !== null) o.error = "--trip picks its skills in its area file; leave out --skill (--persona X is fine: only X plays the trip)";
     else if (o.trip !== null && !playtestNames("areas").includes(o.trip)) o.error = `there is no playtest/areas/${o.trip}.ts (see: node playtest/playtest.mjs list)`;
     else if (o.persona !== null && !personaNames().includes(o.persona)) o.error = `--persona must be one of: ${personaNames().join(", ")} (got "${o.persona}")`;
     else if (o.skill !== null && !SKILLS.includes(o.skill)) o.error = `--skill must be one of: ${SKILLS.join(", ")} (got "${o.skill}")`;

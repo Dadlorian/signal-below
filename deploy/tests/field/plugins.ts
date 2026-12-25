@@ -4,7 +4,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Player, Measure, Area } from "./kit";
+import { E, newMem, type Player, type Measure, type Area } from "./kit";
+import * as S from "@game/lib/deep-signal-store";
 
 export const NAME_RE = /^[a-z][a-z0-9-]{0,23}\.(ts|mjs)$/;
 export const KINDS = { players: ".ts", measures: ".mjs", areas: ".ts" } as const;
@@ -16,7 +17,7 @@ export const CAPS = { campaigns: 60, maxRuns: 300, maxGameMinutes: 300, seeds: 5
 export const TRIP_DEFAULTS = { budget: { maxRuns: 60, maxGameMinutes: 90 }, quick: { seeds: 1, maxRuns: 20, maxGameMinutes: 30 } };
 
 export interface Broken { file: string; reason: string }
-export interface Loaded { players: Record<string, Player>; measures: Record<string, Measure>; areas: Record<string, Area>; broken: Broken[] }
+export interface Loaded { players: Record<string, Player>; measures: Record<string, Measure>; areas: Record<string, Area>; broken: Broken[]; checks: Broken[] }
 
 export const playtestDir = () => process.env.PLAYTEST_DIR || path.resolve(process.cwd(), "..", "..", "playtest");
 
@@ -51,7 +52,46 @@ function checkPlayer(p: any, name: string): string | null {
   if (!isStr(p.about, 80)) return "about is missing (one plain line, at most 80 letters)";
   for (const f of ["makeBot", "onFloorClear", "town"]) if (!isFn(p[f])) return `${f} is missing or is not a function`;
   if (p.baseline != null && typeof p.baseline !== "boolean") return "baseline must be true or false";
+  let bot: any;
+  try { bot = p.makeBot(); } catch (e) { return `makeBot stopped: ${firstLine(e)}`; }
+  if (!bot || typeof bot.input !== "function") return "makeBot must give back a bot, like: makeBot: () => BOTS.careful!()";
   return null;
+}
+
+// ---------- a dry run: does a player read fields a run does not have? (a typo there gives NaN, never an error) ----------
+const HINTS: Record<string, string> = {
+  hp: "health is run.player.health and run.player.maxHealth, or use healthPercent(run)",
+  health: "health is run.player.health and run.player.maxHealth, or use healthPercent(run)",
+  maxHp: "health is run.player.health and run.player.maxHealth, or use healthPercent(run)",
+  maxHealth: "health is run.player.health and run.player.maxHealth, or use healthPercent(run)",
+  floor: "the floor is run.roomIndex + 1", gold: "gold in the bag is run.carriedGold", gear: "gear in the bag is run.carriedGear",
+  level: "the hero level is run.player.level",
+};
+const SKIP_KEYS = new Set(["then", "toJSON", "constructor", "valueOf", "toString", "length", "$$typeof", "asymmetricMatch", "nodeType"]);
+/** a run that notes every field read that is not there (only on objects, not lists) */
+function watched(obj: any, at: string, missing: string[]): any {
+  return new Proxy(obj, {
+    get(t, k) {
+      const v = (t as any)[k];
+      if (typeof k !== "string") return v;
+      if (!Array.isArray(t) && !(k in t) && !SKIP_KEYS.has(k) && !missing.includes(`${at}.${k}`)) missing.push(`${at}.${k}`);
+      return v && typeof v === "object" ? watched(v, Array.isArray(t) ? `${at}[]` : `${at}.${k}`, missing) : v;
+    },
+  });
+}
+/** CHECK lines for one player: fields it reads that a run does not have, and onFloorClear answers that are not allowed */
+function dryRunPlayer(p: Player, name: string): string[] {
+  const file = `players/${name}.ts`, out: string[] = [];
+  let run: any;
+  try { run = E.createDeepSignalRun({ ...S.createDefaultSurveyorProfile(), introWatched: true } as any, 1, "playing"); } catch { return out; }
+  const missing: string[] = [];
+  try {
+    const choice = p.onFloorClear(watched(run, "run", missing), 1, 0);
+    if (choice !== "descend" && choice !== "extract") out.push(`onFloorClear gave back ${JSON.stringify(choice)}: it must be "descend" or "extract"`);
+  } catch (e) { out.push(`onFloorClear stopped on a test floor: ${firstLine(e)}`); }
+  try { p.makeBot().input(watched(run, "run", missing), newMem(1)); } catch (e) { out.push(`the bot stopped on a test floor: ${firstLine(e)}`); }
+  for (const m of missing) { const k = m.split(".").pop()!; out.push(`reads ${m}, but a run has no "${k}" (it is always undefined, so sums give NaN)${HINTS[k] ? `: ${HINTS[k]}` : ""}`); }
+  return out.map((reason) => `${file} - ${reason}`);
 }
 function checkMeasure(m: any, name: string): string | null {
   if (m.name !== name) return `name must be "${name}" (the file name), it says "${m.name}"`;
@@ -76,13 +116,13 @@ function checkArea(a: any, name: string): string | null {
   const s = a.start;
   if (s != null) {
     if (typeof s !== "object") return "start must be { floor, level, gold, upgrades, gear }";
-    if (s.floor != null && !LINK_FLOORS.includes(s.floor)) return `start.floor must be a signal-link floor: ${LINK_FLOORS.join(", ")}`;
+    if (s.floor != null && !LINK_FLOORS.includes(s.floor)) { const f = Math.max(1, Math.floor((s.floor - 1) / 10) * 10 + 1); return `start.floor must be a signal-link floor: ${LINK_FLOORS.join(", ")}. For floor ${s.floor} use start: { floor: ${f} } (to test a boss, say floor 30: start 21, stopAt 30)`; }
     if (!inRange(s.level, 1, 100)) return "start.level must be from 1 to 100";
     if (!inRange(s.gold, 0, 10_000_000)) return "start.gold must be from 0 to 10,000,000";
     if (s.upgrades != null && (typeof s.upgrades !== "object" || !Object.values(s.upgrades).every((v) => inRange(v, 1, 100)))) return "start.upgrades levels must be from 1 to 100";
     const badSlot = s.upgrades && Object.keys(s.upgrades).find((k) => !UPGRADE_KEYS.includes(k));
     if (badSlot) return `start.upgrades: "${badSlot}" is not a slot (use all, ${UPGRADE_KEYS.slice(1).join(", ")})`;
-    if (s.gear != null && s.gear !== "none" && s.gear !== "found-on-start-floor") return 'start.gear must be "none" or "found-on-start-floor"';
+    if (s.gear != null && s.gear !== "none" && s.gear !== "found-on-start-floor") return 'start.gear must be "none" (the plain starter gear) or "found-on-start-floor"';
   }
   if (a.stopAt != null && !inRange(a.stopAt.floor, 1, 100)) return "stopAt.floor must be from 1 to 100";
   if (a.stopAt?.floor != null && s?.floor != null && a.stopAt.floor < s.floor) return "stopAt.floor must not be below start.floor";
@@ -99,7 +139,7 @@ const CHECK = { players: checkPlayer, measures: checkMeasure, areas: checkArea }
 
 /** load every plug-in; never throws */
 export async function loadAll(dir = playtestDir()): Promise<Loaded> {
-  const out: Loaded = { players: {}, measures: {}, areas: {}, broken: [] };
+  const out: Loaded = { players: {}, measures: {}, areas: {}, broken: [], checks: [] };
   for (const kind of Object.keys(KINDS) as Kind[]) {
     const { ok, bad } = pluginFiles(dir, kind);
     out.broken.push(...bad);
@@ -113,6 +153,7 @@ export async function loadAll(dir = playtestDir()): Promise<Loaded> {
       const why = CHECK[kind](def, name);
       if (why) { out.broken.push({ file: `${kind}/${file}`, reason: why }); continue; }
       (out[kind] as any)[name] = def;
+      if (kind === "players") for (const line of dryRunPlayer(def, name)) { const i = line.indexOf(" - "); out.checks.push({ file: line.slice(0, i), reason: line.slice(i + 3) }); }
     }
   }
   // an area that names a player or measure that is not there cannot run
@@ -132,19 +173,22 @@ export function summary(L: Loaded) {
     measures: Object.entries(L.measures).map(([n, m]) => ({ name: n, title: m.title, why: m.why, core: m.core ?? null })),
     areas: Object.entries(L.areas).map(([n, a]) => ({ name: n, about: a.about, core: !!a.core })),
     broken: L.broken,
+    checks: L.checks,
   };
 }
 
 export interface TripPlan { area: string; jobs: { persona: string; skill: string; seed: number }[]; budget: { maxRuns: number; maxGameMinutes: number }; start: any; stopAt: any; broken: string | null }
 
 /** the campaigns of one field trip. Same files + same options = same list, in the same order (like fieldJobs). */
-export function tripPlan(L: Loaded, name: string, mode: "quick" | "full", over: { seeds?: number; seed?: number } = {}): TripPlan {
+export function tripPlan(L: Loaded, name: string, mode: "quick" | "full", over: { seeds?: number; seed?: number; persona?: string } = {}): TripPlan {
   const empty = (broken: string): TripPlan => ({ area: name, jobs: [], budget: TRIP_DEFAULTS.budget, start: null, stopAt: null, broken });
   const a = L.areas[name];
   if (!a) { const b = L.broken.find((x) => x.file === `areas/${name}.ts`); return empty(b ? `areas/${name}.ts is BROKEN: ${b.reason}` : `there is no areas/${name}.ts`); }
   if (a.core) return empty("whole-game is today's Field Test: run it without --trip");
   const real = Object.keys(L.players).filter((p) => !L.players[p]!.baseline);
-  const players = a.players == null || a.players === "all" ? real : a.players;
+  // --persona X: only X plays this trip (instead of the area's own players list)
+  if (over.persona && !L.players[over.persona]) return empty(`there is no player "${over.persona}" (players/${over.persona}.ts is missing or BROKEN)`);
+  const players = over.persona ? [over.persona] : a.players == null || a.players === "all" ? real : a.players;
   const quick = mode === "quick";
   const skills: string[] = quick ? ["good"] : a.skills ?? ["good"];
   const seeds = over.seeds ?? (quick ? a.quick?.seeds ?? TRIP_DEFAULTS.quick.seeds : a.seeds ?? 2);

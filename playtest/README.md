@@ -12,9 +12,14 @@ This folder is yours. You add things by dropping one file in a folder:
 | `measures/` | a **measure**: one number worked out from what the bots did, and when it is a problem | `m4-level-ups.mjs` |
 | `areas/` | a **field trip**: one part of the game to test (where to start, who plays, when to stop) | `boss-50.ts` |
 | `_templates/` | copy-me files with a comment on every line (the `new` command copies them for you) | |
-| `reports/` | every run saves its report here (not saved in git) | |
+| `reports/` | **your reports**: every run saves its report here, plus YOUR MEASURES (not saved in git) | |
 
 Your game code is never changed by any of this.
+
+Three words used below: a **run** is one dive (DEPLOY until you extract or die). A **campaign** is one bot
+playing many runs in a row from one save, like a real player over days. A **trace** is the diary the Field
+Test writes for one campaign (every run, floor, death, level-up and loot). `NaN` means "not a number": what
+you get when you do sums with something that is not there.
 
 ## Run it
 
@@ -25,12 +30,16 @@ node playtest/playtest.mjs                 the whole Field Test (about a minute 
 node playtest/playtest.mjs quick           a short one
 node playtest/playtest.mjs list            what is in this folder, and any BROKEN files
 node playtest/playtest.mjs run boss-50     one field trip (add --quick for a short one)
+node playtest/playtest.mjs try careful     a short game with one player, then its diary (health + choice per floor)
 node playtest/playtest.mjs compare         main vs your files now: did your change move the numbers?
 node playtest/playtest.mjs help            all commands
 ```
 
 From the game folder you can also type `npm run playtest`, `npm run playtest:quick` or `npm run playtest:list`
 (extra words go after `--`, like `npm run playtest -- run boss-50 --quick`).
+
+Which report is mine? `playtest/reports/<trip>-<quick|full>-here.txt`. The `out/field.txt` the run also
+mentions is the Gauntlet's copy of the same report without the PLAYTEST part; you can ignore it.
 
 First time on your laptop: `npm run gauntlet:setup` in the game folder (installs the test tools once).
 
@@ -50,25 +59,71 @@ the Field Test, so they are fair.
 ## Add a player type
 
 ```
-node playtest/playtest.mjs new player speed-runner
+node playtest/playtest.mjs new player speed-runner                     from the template (fights like careful)
+node playtest/playtest.mjs new player sneaky --from collector          a copy of a player you already have
 ```
-That makes `players/speed-runner.ts`. Open it, change the lines marked `CHANGE ME`. Tiny example: a careful
-player (banks when hurt, like `careful`) that puts all its gold into the weapon (like `rusher`):
+Open the new file in `players/` and change the lines marked `CHANGE ME`.
+
+**How it fights** comes from `makeBot`. There are two ready-made fighting styles:
+
+| write | how it fights |
+|---|---|
+| `makeBot: () => BOTS.careful!()` | guards, dodges when hurt, backs off at low health |
+| `makeBot: () => BOTS.masher!()` | runs at the nearest enemy and hits, no guard, no dodge |
+
+(`BOTS["deep-diver"]` and `BOTS["extract-early"]` fight exactly like careful.) There is no `BOTS.collector`:
+the collector player has its own bot inside `players/collector.ts`. For a player that **grabs loot and chests**,
+use `--from collector` and change its `onFloorClear` or `town`.
+
+**What `run` has** (what `onFloorClear` can look at):
+
+| write | means |
+|---|---|
+| `run.player.health`, `run.player.maxHealth` | health now, and full health |
+| `healthPercent(run)` | health as 0-100 (import it from `@field/kit`) |
+| `lowHp(run)` | true when health is under 35% |
+| `run.roomIndex + 1` | the floor you are on |
+| `run.carriedGold`, `run.carriedGear.length` | gold and gear in the bag (lost if you die) |
+| `run.enemies.length` | enemies still alive |
+| `run.player.level` | the hero level |
+| `run.profile.deepestFloor` | the best floor of the save so far |
+| `startDeepest` (3rd input of `onFloorClear`) | the best floor before this run |
+
+A name that is not there (like `run.hp`) does not crash: it gives `NaN`, and the bot quietly never extracts.
+`list` catches that with a **CHECK** line: `reads run.hp, but a run has no "hp": health is run.player.health ...`.
+
+Tiny example: careful fighting, banks at **half** health, all gold into the weapon:
 
 ```ts
-import { BOTS, equipBest, upgradeAllInto, lowHp, type Player, type TownAction } from "@field/kit";
+import { BOTS, equipBest, upgradeAllInto, healthPercent, type Player, type TownAction } from "@field/kit";
 
 const player: Player = {
   name: "speed-runner",                              // same as the file name
-  about: "careful fighting, banks when hurt, all gold into the weapon",
+  about: "careful fighting, banks at half health, all gold into the weapon",
   builtOn: "careful",
   makeBot: () => BOTS.careful!(),
-  onFloorClear: (run) => (lowHp(run) ? "extract" : "descend"),   // EXTRACT when health is under 35%
+  onFloorClear: (run) => (healthPercent(run) < 50 ? "extract" : "descend"),   // EXTRACT under half health
   town(state) { const actions: TownAction[] = []; state = equipBest(state, actions); state = upgradeAllInto(state, "weapon", actions); return { state, actions }; },
 };
 export default player;
 ```
-Try it: `node playtest/playtest.mjs quick --persona speed-runner`. Field trips with `players: "all"` use it too.
+**Check it does what you meant:** `node playtest/playtest.mjs try speed-runner`. That plays one short game and
+prints its diary. This is real output from a test player that banks under half health (careful town):
+
+```
+TRY halfy: its diary (good skill, seed 2000). Every floor it cleared: health, then its choice.
+  run 1 starts on floor 1
+    floor   1  health 100%  -> descend
+    floor   2  health  88%  -> descend
+    ...
+    floor  19  health  89%  -> descend
+    floor  20  health   6%  -> EXTRACT
+  run 2 starts on floor 21
+  ...
+  It chose EXTRACT 24 times (health 6% to 49%) and descend 165 times (health 50% to 100%).
+```
+Every EXTRACT under 50% and every descend at 50% or more: it works. Then `quick --persona speed-runner` for the
+full quick report with only that player. Field trips with `players: "all"` use it too.
 
 ## Add a measure
 
@@ -91,6 +146,14 @@ export default {
   show: (value) => `${value} boss deaths per campaign`,
 };
 ```
+When there is nothing to count (a trip with no chests, say), give back `null`: the report says
+`no data: nothing to count in these runs` instead of `null%`. `NaN` is shown as a hint that compute used a
+field that is not there.
+
+Events are **not linked** to each other. A `chest` event and the `loot` events after it do not say the loot came
+from that chest (chest loot drops on the floor and is picked up later). Matching them by "same run and floor"
+is a guess, so write that in `why`.
+
 Your measures show up after the report under **YOUR MEASURES**. Rules: same traces in, same answer out (no clock,
 no random numbers, no files). The 8 `m1-...` to `m8-...` files are copies of the Field Test's own measures so
 you can read how they work. **Editing them does not change the report**; copy one to a new name instead (and
@@ -101,7 +164,7 @@ delete its `core` line in your copy).
 ```
 node playtest/playtest.mjs new area boss-30
 ```
-Tiny example: can a level-15 hero beat the floor-30 boss?
+Or copy one you have: `new area boss-60 --from boss-50`. Tiny example: can a level-15 hero beat the floor-30 boss?
 
 ```ts
 import type { Area } from "@field/kit";
@@ -119,8 +182,23 @@ const area: Area = {
 export default area;
 ```
 Then `node playtest/playtest.mjs run boss-30 --quick`.
-- `start.floor` must be a signal-link floor: 1, 11, 21, 31 ... 91.
-- At most 60 campaigns (seeds x players x skills), 300 runs and 300 game-minutes.
+- `start.floor` must be a signal-link floor: 1, 11, 21, 31 ... 91, and you start **on** it. To test a boss, start
+  on the link before it:
+
+  | to test | start.floor | stopAt.floor |
+  |---|---|---|
+  | floor-30 boss | 21 | 30 |
+  | floor-40 boss | 31 | 40 |
+  | floor-50 boss | 41 | 50 |
+
+- `gear: "none"` = the plain Common starter gear a new save wears. `"found-on-start-floor"` = one new piece per
+  slot, made for the start floor.
+- One **campaign** = one player, one skill, one seed, played from the start save until it stops. `budget.maxRuns`
+  and `maxGameMinutes` are **per campaign**. `seeds: 2` with `maxRuns: 10` = each player plays 2 campaigns of up
+  to 10 runs, so the PLAYERS table can show 20 runs for one player.
+- Limits: at most 60 campaigns (seeds x players x skills); `maxRuns` up to 300 and `maxGameMinutes` up to 300.
+- A trip uses its own `players` list. `quick --persona X` is the whole-game quick with only X; to send X on a
+  trip, add it to `players`, or run `run boss-30 --quick --persona X` (only X plays that trip).
 - A trip ends a campaign with **goal** when the `stopAt` floor is cleared. The PLAYERS table shows how many did.
 
 ## When something is BROKEN
@@ -130,7 +208,11 @@ One broken file never stops the others. You get one line, like:
 ```
 BROKEN: players/speed-runner.ts - the file does not load (a typo?): players/speed-runner.ts:5:2: Expected "}" but found "makeBot"
 ```
-That says the file, the line (5) and what is wrong. Fix it and run `list` again. File names use only `a-z`,
+That says the file, the line (5) and what is wrong. Fix it and run `list` again. A wrong bot name is BROKEN
+too: `makeBot stopped: there is no BOTS.collector. Use BOTS.careful!() or BOTS.masher!() ...`.
+
+A **CHECK** line means the file loads and runs, but something looks wrong (a field a run does not have, or an
+`onFloorClear` answer that is not `"descend"` or `"extract"`). Those players still play: fix them first. File names use only `a-z`,
 `0-9` and `-`. Files starting with `_` are skipped (handy to switch one off: rename `rusher.ts` to `_rusher.ts`).
 
 ## Good habits
