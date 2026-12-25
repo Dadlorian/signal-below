@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { TESTS_DIR } from "./options.mjs";
+import { TESTS_DIR, REPO_ROOT } from "./options.mjs";
 
 // node:22-bookworm-slim, pinned by digest
 const IMAGE = "node@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee";
@@ -28,7 +28,8 @@ function findVitestOnHost() {
 }
 
 /**
- * job = { src, only: string[] (globs relative to deploy/tests), outDir, label, runs, floors, seed, contained, toolsDir, env?, memory? }
+ * job = { src, only: string[] (globs relative to deploy/tests), outDir, label, runs, floors, seed, contained, toolsDir, env?, memory?, playtestDir? }
+ * playtestDir (default <repo>/playtest) is the son's playtest folder; contained, it is mounted read-only at /w/playtest.
  * returns { status, error? }  (status = Vitest's exit code; the verdict comes from the results file, not from this)
  */
 export function runVitest(job) {
@@ -41,7 +42,10 @@ export function runVitest(job) {
     ...(job.env ?? {}), // extra variables for one command only (field: FIELD_*); none for the other commands
   };
   fs.mkdirSync(job.outDir, { recursive: true });
+  const playtest = job.playtestDir || path.join(REPO_ROOT, "playtest");
+  const hasPlaytest = fs.existsSync(playtest);
   if (!job.contained) {
+    if (hasPlaytest) env.PLAYTEST_DIR = playtest;
     const vitest = findVitestOnHost();
     if (!vitest) return { status: 2, error: TOOLS_HELP };
     const r = spawnSync(process.execPath, [vitest, "run", "--root", TESTS_DIR, "--silent"], {
@@ -62,6 +66,7 @@ export function runVitest(job) {
       ...user, "--tmpfs", "/tmp", "--memory", job.memory || "2g", "--pids-limit", "512",
       "-e", "HOME=/tmp", "-e", "CI=1", "-e", "FORCE_COLOR=0", "-e", "GAME_SRC=/w/game", "-e", "GAUNTLET_OUT=/w/out",
       ...Object.entries(env).flatMap(([k, v]) => ["-e", `${k}=${v}`]),
+      ...(hasPlaytest ? ["-e", "PLAYTEST_DIR=/w/playtest", "-v", `${playtest}:/w/playtest:ro`] : []),
       "-v", `${job.src}:/w/game:ro`, "-v", `${stage}:/w/tests:ro`, "-v", `${tools}:/w/tests/node_modules:ro`, "-v", `${job.outDir}:/w/out`,
       "-w", "/w/tests", IMAGE, "node", "node_modules/vitest/vitest.mjs", "run", "--root", "/w/tests", "--configLoader", "native", "--silent",
     ];

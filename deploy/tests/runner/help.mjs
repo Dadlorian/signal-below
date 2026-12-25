@@ -120,7 +120,9 @@ const TOPICS = {
     "    --seeds N       how many seeds          --seed N   the first seed (default 2000)",
     "    --persona NAME  only one style (rusher, careful, collector, grinder, masher)",
     "    --skill new|good  only one skill level",
+    "    --trip AREA     a field trip from playtest/areas (start floor, players, goal)   --list  what is in playtest/",
     "  Written to out/field.txt and out/field.json (same seed = same field.json). Not part of 'all'.",
+    "  The players, measures and field trips live in playtest/ (yours to extend): node playtest/playtest.mjs help",
     "  Bots can't feel fun: ask real players too.",
   ],
   reach: [

@@ -133,7 +133,9 @@ Bots can't feel fun. These are hints from simulated play, measured; ask real pla
 
 | file | owner | what |
 |------|-------|------|
-| `field/personas.ts` | builder A | the 4 personas + baseline (in-run input, floor-clear choice, town actions) and the skill wrapper |
+| `field/personas.ts` | builder A | the skill wrapper (`SkillHands`, `SKILL_MODEL`). Since 2026-12-25 the 4 personas + baseline are one file each in `playtest/players/` (same code, moved; loaded by `field/plugins.ts`), their town helpers are in `field/kit.ts`. See `playtest/DESIGN-NOTES.md` |
+| `field/kit.ts`, `field/plugins.ts` | playtest | the one module playtest files import (`@field/kit`); the loader for `playtest/players`, `measures`, `areas` (one broken file = one BROKEN line), plus `tripPlan` for field trips |
+| `field/plugins.test.ts`, `field/measure-pass.test.ts`, `field/playtest-contract.test.ts` | playtest | `--list`; his own measures (a second short pass, only when he has one); contract checks (counted apart from the Field Test's own checks) |
 | `field/campaign.ts` | builder A | `runCampaign(persona, skill, seed, budget) -> Trace` (see `trace-format.md`), plus `BUDGETS` |
 | `field/metrics.mjs` | builder B | pure `computeMetrics(traces)`; no engine import, no fs |
 | `field/report.mjs`  | builder B | pure `renderReport(metrics, meta)` |

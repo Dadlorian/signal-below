@@ -20,7 +20,10 @@
   "feel": "node ../../deploy/tests/gauntlet.mjs feel",
   "reach": "node ../../deploy/tests/gauntlet.mjs reach",
   "compare": "node ../../deploy/tests/gauntlet.mjs compare",
-  "open": "node ../../deploy/tests/gauntlet.mjs open"
+  "open": "node ../../deploy/tests/gauntlet.mjs open",
+  "playtest": "node ../../playtest/playtest.mjs",
+  "playtest:quick": "node ../../playtest/playtest.mjs quick",
+  "playtest:list": "node ../../playtest/playtest.mjs list"
   },
   "stackblitz": {
   "installDependencies": true,

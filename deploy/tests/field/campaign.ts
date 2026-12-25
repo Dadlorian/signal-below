@@ -2,14 +2,18 @@
 // runCampaign(persona, skill, seed, budget) plays one player from a fresh save to the end of the budget, carrying the
 // profile between runs the way the screen does (DEPLOY AGAIN = startDeepSignalRun at the highest unlocked link),
 // and returns a `signal-field-trace/1` trace. It only reads the run state; it never changes how the engine works.
+// The player (opts.player) comes from playtest/players/<name>.ts (loaded by field/plugins.ts). A field trip
+// (opts.area, from playtest/areas/<name>.ts) may set a starting save and a goal floor; its traces are `/1.1`.
 import * as E from "@game/lib/deep-signal-engine";
 import * as S from "@game/lib/deep-signal-store";
 import { frame, atFloorClear } from "../lib/drive";
 import { useSeed, FIXED_NOW } from "../lib/setup";
 import { newMem } from "../bots/bots";
-import { PERSONA_DEFS, SKILL_MODEL, SkillHands, skillNoise, powerOf, type PersonaName, type SkillName } from "./personas";
+import { SKILL_MODEL, SkillHands, skillNoise, type PersonaName, type SkillName } from "./personas";
+import { powerOf, type Player } from "./kit";
 
 export const FORMAT = "signal-field-trace/1";
+export const TRIP_FORMAT = "signal-field-trace/1.1";
 const FRAME_MS = 16;
 
 /** THE budget numbers (one place). The integrator measures and tunes them for the wall-time targets. */
@@ -24,7 +28,8 @@ export type Mode = "quick" | "full";
 export interface Budget { maxRuns: number; maxGameMinutes: number; floorFrameCap: number; plateauRuns: number; }
 export const budgetFor = (mode: Mode): Budget => ({ ...BUDGETS[mode], floorFrameCap: BUDGETS.floorFrameCap, plateauRuns: BUDGETS.plateauRuns });
 
-export interface CampaignOptions { mode?: Mode; budget?: Partial<Budget>; game?: string; }
+export interface TripSetup { name: string; start?: { floor?: number; level?: number; gold?: number; upgrades?: Record<string, number>; gear?: string } | null; stopAt?: { floor: number } | null; }
+export interface CampaignOptions { mode?: Mode; budget?: Partial<Budget>; game?: string; player?: Player; area?: TripSetup; }
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((100 * a) / b) : 0);
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -34,8 +39,9 @@ const highestLink = (profile: any) => Math.max(1, ...profile.unlockedSignalLinks
 export function runCampaign(persona: PersonaName, skill: SkillName, seed: number, opts: CampaignOptions = {}): any {
   const mode: Mode = opts.mode ?? "quick";
   const budget: Budget = { ...budgetFor(mode), ...(opts.budget ?? {}) };
-  const P = PERSONA_DEFS[persona];
-  if (!P) throw new Error(`unknown persona ${persona}`);
+  const P = opts.player;
+  if (!P) throw new Error(`unknown persona ${persona} (no players/${persona}.ts loaded)`);
+  const trip = opts.area ?? null;
   if (!SKILL_MODEL[skill]) throw new Error(`unknown skill ${skill}`);
 
   // 1. one seed, one fixed clock, for the whole campaign
@@ -57,11 +63,14 @@ export function runCampaign(persona: PersonaName, skill: SkillName, seed: number
   });
 
   // 2. fresh profile, intro watched (the training room is skipped and not measured)
-  const fresh = { ...S.createDefaultSurveyorProfile(), introWatched: true };
+  //    (a field trip with `start` begins from a made-up save instead, see tripProfile)
+  const fresh = trip?.start ? tripProfile(trip.start) : { ...S.createDefaultSurveyorProfile(), introWatched: true };
   for (const k of fresh.discoveredItems) seenItems.add(k);
   let pre: any = E.createDeepSignalRun(fresh, 1, "title"); // the state DEPLOY is pressed on
+  if (trip?.start?.gear === "found-on-start-floor") pre = E.equipBestGearFromBank(pre);
   let quiet = 0; // runs in a row with nothing new
-  let endReason: "victory" | "max-runs" | "max-time" | "plateau" = "max-runs";
+  let endReason: "victory" | "max-runs" | "max-time" | "plateau" | "goal" = "max-runs";
+  let goal = false; // a field trip's stopAt floor was cleared
 
   for (let runNo = 1; ; runNo++) {
     if (runNo > budget.maxRuns) { endReason = "max-runs"; break; }
@@ -167,7 +176,7 @@ export function runCampaign(persona: PersonaName, skill: SkillName, seed: number
           ev("victory", { snap: snap(state.profile) });
           outcome = "victory"; break;
         }
-        const choice = P.onFloorClear(state, startFloor, startSnap.deepest);
+        const choice = trip?.stopAt && floor >= trip.stopAt.floor ? (goal = true, "extract") : P.onFloorClear(state, startFloor, startSnap.deepest);
         if (choice === "descend") {
           const b = state;
           state = atFloorClear(state, "descend");
@@ -198,6 +207,7 @@ export function runCampaign(persona: PersonaName, skill: SkillName, seed: number
     quiet = somethingNew ? 0 : quiet + 1;
 
     if (outcome === "victory") { endReason = "victory"; pre = state; break; }
+    if (goal) { endReason = "goal"; pre = state; break; }
 
     // 5. town phase (0 game time)
     const town = P.town(endState);
@@ -210,16 +220,46 @@ export function runCampaign(persona: PersonaName, skill: SkillName, seed: number
 
   const m = SKILL_MODEL[skill];
   return {
-    format: FORMAT,
+    format: trip ? TRIP_FORMAT : FORMAT,
     meta: {
       persona, skill, seed, mode, game: opts.game ?? process.env.GAUNTLET_LABEL ?? "here", frameMs: FRAME_MS, sampleEvery: BUDGETS.sampleEvery,
       budget: { maxRuns: budget.maxRuns, maxGameMinutes: budget.maxGameMinutes, floorFrameCap: budget.floorFrameCap, plateauRuns: budget.plateauRuns },
       skillModel: { reactionMs: m.reactionMs, aimSdDeg: m.aimSdDeg, aps: m.aps }, introSkipped: true,
+      ...(trip ? { area: trip.name, start: trip.start ?? null, stopAt: trip.stopAt ?? null } : {}),
     },
     runs,
     events: events.map((e, i) => [e, i] as const).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(([e]) => e),
     end: { reason: endReason, runs: runs.length, frames, t: t(), final: snap(pre.profile) },
   };
+}
+
+/** A field trip's starting save, made with the game's own functions: all signal links up to `floor` unlocked, the
+ *  floor before it counted as reached, `level` with the xp the game asks for that level (and one stat point per
+ *  level, put into damage as the game does), slot upgrades, gold, and (gear: "found-on-start-floor") one piece of
+ *  gear per slot made for that floor, put in the vault (EQUIP BEST is pressed right after). */
+function tripProfile(start: NonNullable<TripSetup["start"]>): any {
+  const floor = start.floor ?? 1;
+  const gear = start.gear === "found-on-start-floor" ? ((E as any).ALL_GEAR_SLOTS as string[]).map((slot) => E.makeGear(floor, slot as any)) : [];
+  const base: any = S.createDefaultSurveyorProfile(gear as any);
+  const level = start.level ?? 1;
+  let xpToNext = base.xpToNext;
+  for (let l = 1; l < level; l++) xpToNext = Math.round(xpToNext * 1.22 + 25); // the same rule as the engine's addXP
+  const links: number[] = []; for (let f = 1; f <= floor; f += 10) links.push(f);
+  return {
+    ...base, introWatched: true, level, xp: 0, xpToNext,
+    stats: { ...base.stats, damagePoints: base.stats.damagePoints + (level - 1) },
+    gold: start.gold ?? base.gold,
+    slotUpgradeLevels: upgradesFor(base.slotUpgradeLevels, start.upgrades ?? {}),
+    unlockedSignalLinks: links, deepestFloor: Math.max(1, floor - 1), lastBattledFloor: floor,
+  };
+}
+
+/** upgrades: { all: 13 } sets every slot; a slot name ({ weapon: 20 }) sets one slot and wins over all */
+function upgradesFor(base: Record<string, number>, ups: Record<string, number>): Record<string, number> {
+  const out = { ...base };
+  if (ups.all != null) for (const k of Object.keys(out)) out[k] = ups.all;
+  for (const [k, v] of Object.entries(ups)) if (k !== "all" && k in out) out[k] = v;
+  return out;
 }
 
 /** what most likely landed the last hit: the nearest enemy kind, or "shot" when a projectile is closer */

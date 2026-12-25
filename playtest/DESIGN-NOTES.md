@@ -196,3 +196,16 @@ the previous one of the same name. For a trip, line 0 becomes `The Gauntlet - FI
 No sandbox inside Vitest beyond the container: on his laptop his files run with his own rights, like his game.
 Purity of measures is checked by "same value twice", not proven. Bots still cannot feel fun; every new measure
 needs a `why`, and the README tells him "my own idea" is a fine answer but must be written.
+
+## 7. As built (2026-12-25): where the build differs from the notes above
+
+- `ctx` given to a measure is `{ group, area, T, traces }` (`traces` added: the mirrors' `warn` needs the group's traces).
+- The PLAYTEST block prints only when there is something to say (a BROKEN line, his own measures, a failed contract
+  check) or on a field trip; otherwise the console output is the same as before. The block always goes into
+  `playtest/reports/<area>-<mode>-<label>.txt` (+ `.json`), mode = quick/full, label = `here` or the ref's short sha.
+- `start.upgrades` also takes `{ all: N }` (every slot), slot names win over `all`; other keys are BROKEN.
+- Trip defaults: seeds 2, skills ["good"], seed 2000, budget 60 runs / 90 game-min; `--quick` = good skill only,
+  no baseline, quick.seeds (1), and at most 20 runs / 30 game-min unless the area's `quick` says otherwise.
+- `--trip` cannot be combined with `--persona` / `--skill` (the area file picks them).
+- A player the default run needs (rusher, careful, collector, grinder, masher) that is missing or BROKEN makes its
+  campaigns BROKEN in the report (the usual per-campaign line), the rest still run.

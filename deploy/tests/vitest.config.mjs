@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GAME_SRC = process.env.GAME_SRC || path.join(here, "..", "..", "project-bolt-stackblitz-starters-kppnjtxg", "project", "src");
+const PLAYTEST = process.env.PLAYTEST_DIR || path.join(here, "..", "..", "playtest");
 const only = (process.env.GAUNTLET_ONLY || "checks/**/*.test.ts").split(",").map((s) => s.trim()).filter(Boolean);
 
 export default defineConfig({
   cacheDir: process.env.VITE_CACHE_DIR || path.join(os.tmpdir(), "gauntlet-vite-cache"),
-  resolve: { alias: { "@game": GAME_SRC } },
+  // @field/kit is the one module the playtest/ files import; @playtest is his folder (players, measures, areas)
+  resolve: { alias: { "@game": GAME_SRC, "@field": path.join(here, "field"), "@playtest": PLAYTEST } },
   server: { fs: { strict: false } },
   test: {
     environment: "node",

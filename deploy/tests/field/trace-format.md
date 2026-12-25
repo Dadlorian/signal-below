@@ -81,6 +81,17 @@ Order inside one frame: `level-up`, `loot`, `chest`, `prop-break`, `first-seen`,
 the status events (`floor-clear` / `death` / `victory` / `stuck`). The town events come after the run's
 last event and before the next `run-start`.
 
+## Version `signal-field-trace/1.1` (field trips)
+
+A field trip (`gauntlet.mjs field --trip <area>`, an area file in `playtest/areas/`) writes `/1.1`: everything in
+`/1`, plus:
+- `meta.area` (the area name), `meta.start` (the area's `start` block or `null`: `floor`, `level`, `gold`,
+  `upgrades`, `gear`), `meta.stopAt` (`{ floor }` or `null`);
+- a new `end.reason` value `"goal"`: the `stopAt` floor was cleared (that floor-clear banks the haul with EXTRACT,
+  so the last run's outcome is `extracted`).
+
+The default Field Test (no `--trip`) still writes `/1`, byte for byte as before. `metrics.mjs` reads both.
+
 ## Size
 
 At ~1 sample per game-second, a 300-game-minute campaign is about 18k samples (~1 MB). `out/field.json`

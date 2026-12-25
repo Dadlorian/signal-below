@@ -23,14 +23,22 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
   node gauntlet.mjs field [--quick]      bots play whole campaigns: how the game plays (hints, not proof)
 Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet
-Field flags: --quick  --seeds N  --persona ${ALL_PERSONAS.join("|")}  --skill ${SKILLS.join("|")}`;
+Field flags: --quick  --seeds N  --persona ${ALL_PERSONAS.join("|")}  --skill ${SKILLS.join("|")}
+Playtest (the son's folder playtest/): --trip AREA (a field trip from playtest/areas)  --list (what is in the folder)`;
+
+/** player names in playtest/players (file names only; the host never loads them) */
+export function playtestNames(kind) {
+  try { return fs.readdirSync(path.join(REPO_ROOT, "playtest", kind)).filter((f) => /^[a-z][a-z0-9-]{0,23}\.(ts|mjs)$/.test(f)).map((f) => f.replace(/\.(ts|mjs)$/, "")); } catch { return []; }
+}
+
+const personaNames = () => { const n = playtestNames("players"); return n.length ? n : ALL_PERSONAS; };
 
 function readLocal() {
   try { return JSON.parse(fs.readFileSync(path.join(TESTS_DIR, "gauntlet.local.json"), "utf8")); } catch { return {}; }
 }
 
 export function parseOptions(argv) {
-  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null, quick: false, seeds: null, persona: null, skill: null };
+  const o = { cmd: null, positional: [], area: null, ref: null, src: null, runs: null, floors: null, seed: null, contained: false, quiet: false, help: false, error: null, quick: false, seeds: null, persona: null, skill: null, trip: null, list: false };
   const local = readLocal();
   const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) { o.error = `${flag} needs a whole number (got "${v}")`; return null; } return n; };
   const val = (i, flag) => { if (i + 1 >= argv.length) { o.error = `${flag} needs a value`; return ""; } return argv[i + 1]; };
@@ -50,6 +58,8 @@ export function parseOptions(argv) {
     else if (a === "--seeds") o.seeds = num(a, val(i++, a));
     else if (a === "--persona") o.persona = val(i++, a);
     else if (a === "--skill") o.skill = val(i++, a);
+    else if (a === "--trip") o.trip = val(i++, a);
+    else if (a === "--list") o.list = true;
     else if (a.startsWith("--")) o.error = `I don't know the flag ${a}`;
     else if (!o.cmd) o.cmd = a;
     else o.positional.push(a);
@@ -60,7 +70,10 @@ export function parseOptions(argv) {
     else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
     else if (o.cmd !== "field" && (o.quick || o.seeds !== null || o.persona !== null || o.skill !== null)) o.error = "--quick, --seeds, --persona and --skill only work with: field";
-    else if (o.persona !== null && !ALL_PERSONAS.includes(o.persona)) o.error = `--persona must be one of: ${ALL_PERSONAS.join(", ")} (got "${o.persona}")`;
+    else if (o.cmd !== "field" && (o.trip !== null || o.list)) o.error = "--trip and --list only work with: field";
+    else if (o.trip !== null && (o.persona !== null || o.skill !== null)) o.error = "--trip picks its players and skills in its area file; leave out --persona and --skill";
+    else if (o.trip !== null && !playtestNames("areas").includes(o.trip)) o.error = `there is no playtest/areas/${o.trip}.ts (see: node playtest/playtest.mjs list)`;
+    else if (o.persona !== null && !personaNames().includes(o.persona)) o.error = `--persona must be one of: ${personaNames().join(", ")} (got "${o.persona}")`;
     else if (o.skill !== null && !SKILLS.includes(o.skill)) o.error = `--skill must be one of: ${SKILLS.join(", ")} (got "${o.skill}")`;
     else if (o.seeds === 0) o.error = "--seeds needs at least 1";
     else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws") o.error = `extra words: ${o.positional.join(" ")}`;
