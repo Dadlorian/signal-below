@@ -88,7 +88,9 @@ export function balanceKeys(yamlText) {
   return keys;
 }
 
-const close = (a, b) => { const n = a.toLowerCase(); return b.find((x) => x.toLowerCase() === n) ?? b.find((x) => x.toLowerCase().startsWith(n.slice(0, 4))) ?? null; };
+// the closest real name to a typo (fewest letters to add, remove or swap), if it is close enough to be a typo
+const editDistance = (s, u) => { const d = Array.from({ length: s.length + 1 }, (_, i) => [i, ...Array(u.length).fill(0)]); for (let j = 1; j <= u.length; j++) d[0][j] = j; for (let i = 1; i <= s.length; i++) for (let j = 1; j <= u.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (s[i - 1] === u[j - 1] ? 0 : 1)); return d[s.length][u.length]; };
+const close = (a, b) => { const n = a.toLowerCase(); let best = null, bd = Infinity; for (const x of b) { const dd = editDistance(n, x.toLowerCase()); if (dd < bd) { bd = dd; best = x; } } return best != null && bd <= Math.max(2, Math.floor(n.length / 3)) ? best : null; };
 /** every change must name a real section and key of balance.yaml, and its value must be inside balance.ts's range */
 export function checkIdea(idea, rules, keys) {
   const errs = [...idea.errors];
@@ -204,9 +206,10 @@ export function checkExpect(line, before, after) {
   const r2 = (z) => Math.round(z * 1000) / 1000;
   const show = (x, y) => (fmt(x) === fmt(y) && +x !== +y ? [`${fmt(x)} (${r2(x)})`, `${fmt(y)} (${r2(y)})`] : [fmt(x), fmt(y)]);
   const moved = +b.v === +a.v ? 0 : +b.v > +a.v ? +1 : -1;
-  // a "same" guess allows a tiny wobble: 2 points for a share, 5% for other numbers
+  // a tiny wobble (2 points for a share, 5% for other numbers) is too small to count either way:
+  // a "same" guess is right, and a "more"/"fewer" guess only "barely moved", whichever way it went
   const tiny = unit === "share" ? Math.abs(b.v - a.v) <= 0.02 : Math.abs(b.v - a.v) <= 0.05 * Math.max(Math.abs(a.v), 1);
-  const verdict = dir === 0 ? (tiny ? "yes" : "no") : moved === 0 ? "same" : moved === dir ? "yes" : "no";
+  const verdict = dir === 0 ? (tiny ? "yes" : "no") : moved === 0 ? "same" : tiny ? "barely" : moved === dir ? "yes" : "no";
   const [sa, sb] = show(a.v, b.v);
   return { verdict, said: line, measure: name, before: sa, after: sb, few };
 }

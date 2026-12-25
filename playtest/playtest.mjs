@@ -227,7 +227,7 @@ function ideaRun(rest) {
   const out = ["", `IDEA ${name}: today's game (before) vs your idea (after), ${mode}, same seeds`, `  Measures: ${v.line}`];
   if (expect.length) {
     out.push("  Did your guess come true?");
-    const W = { yes: "YES", no: "NO (went the other way)", same: "did not move", cant: "can't check this one automatically" };
+    const W = { yes: "YES", no: "NO (went the other way)", same: "did not move", barely: "barely moved (too small to count)", cant: "can't check this one automatically" };
     for (const e of expect) {
       out.push(`    ${e.said}  ->  ${W[e.verdict]}${e.before != null ? `  (${e.measure}: ${e.before} -> ${e.after})` : ""}${e.few ? " [few tries]" : ""}`);
       if (e.verdict === "cant" && e.why) out.push(`      ${e.why.replace(/^can't check this one automatically[:,]?\s*/, "").replace(/^\((.*)\)\.?\s*/, "$1. ").replace(/^./, (c) => c.toUpperCase())}`);
