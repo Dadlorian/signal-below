@@ -1,7 +1,8 @@
 // AREA profile: save and load, using a pretend browser save box (FakeStorage).
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { check } from "../../lib/check";
 import { storage } from "../../lib/setup";
+import { SCENARIOS, freshGame, playLoop } from "../../golden/scenarios";
 
 const NEEDS = ["saveSurveyorProfile", "loadSurveyorProfile", "takeSaveWarning", "BROKEN_SAVE_BACKUP_KEY"];
 const saveKey = (S: any) => S.BROKEN_SAVE_BACKUP_KEY.replace(/-broken-backup$/, "");
@@ -145,5 +146,98 @@ check({
     const shape = (l: any[]) => l.map((g) => `${g.baseKey}x${g.count}`).sort();
     expect(shape(twice.bankedGear)).toEqual(shape(once.bankedGear));
     expect(shape(once.bankedGear)).toEqual(shape(bank));
+  },
+});
+
+// ---------- the save door (core fix 6a) ----------
+
+/** Load the save text into an empty box, load it, save it again, and return the new text. */
+const roundTrip = (S: any, text: string) => {
+  storage.clear();
+  storage.setItem(saveKey(S), text);
+  const loaded = S.loadSurveyorProfile();
+  expect(S.saveSurveyorProfile(loaded)).toBe(true);
+  return storage.getItem(saveKey(S));
+};
+
+check({
+  name: "A copy of a real save comes back byte for byte after load and save",
+  area: "profile",
+  ifBroken: "Just opening the game could quietly change a friend's save (lose gear, change numbers).",
+  needs: NEEDS,
+  run: async () => {
+    const texts: string[] = [];
+    // the saves the golden scripted runs make at their end (title, fights, lift, extract, death, victory, descend)
+    for (const sc of SCENARIOS) {
+      const g = await freshGame(sc.seed);
+      let total = 0;
+      const run = await sc.go(g, {
+        see: (r: any) => r,
+        play: (r: any, frames: number, opts: any = {}) => { const got = playLoop(g, r, frames, total, opts, () => {}); total += got.f; return got.run; },
+      });
+      expect(g.S.saveSurveyorProfile(run.profile), `${sc.name}: saved`).toBe(true);
+      texts.push(storage.getItem(saveKey(g.S)) as string);
+    }
+    const g = await freshGame(4242);
+    const { S, E } = g;
+    // a hero with a full set of gear, stacks and upgrades (totalItemsFound at least the items seen, as the game keeps it)
+    const p = S.createDefaultSurveyorProfile();
+    const gear = [E.makeGear(5, "weapon", "Rare"), E.makeGear(5, "weapon", "Rare"), E.makeGear(40, "ring", "Legendary"), E.makeGear(12, "helmet", "Epic")];
+    S.saveSurveyorProfile({ ...p, gold: 98765, diamonds: 12, level: 33, totalItemsFound: 50, bankedGear: S.stackGearList(gear), equippedGear: { ...p.equippedGear, ring: { ...gear[2], count: 1 } } });
+    texts.push(storage.getItem(saveKey(S)) as string);
+    // a fresh hero, saved the way a new player gets one
+    storage.clear();
+    S.loadSurveyorProfile();
+    texts.push(storage.getItem(saveKey(S)) as string);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const [i, text] of texts.entries()) {
+        expect(typeof text, `save ${i} exists`).toBe("string");
+        expect(roundTrip(S, text), `save ${i} after load and save`).toBe(text);
+        expect(roundTrip(S, text), `save ${i} after a second load and save`).toBe(text);
+      }
+      // none of these honest saves sets off the checksum warning (older versions have no warning at all)
+      expect(warn.mock.calls.filter((c) => String(c[0]).startsWith("[save]")).length, "checksum warnings for honest saves").toBe(0);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+});
+
+check({
+  name: "The save checksum only warns: an edited save still loads as it is",
+  area: "profile",
+  ifBroken: "A save with a wrong checksum could be reset or blocked, so an honest older save might be lost.",
+  needs: [...NEEDS, "checkSaveChecksum"],
+  run: ({ S }) => {
+    S.takeSaveWarning();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const saveWarnings = () => warn.mock.calls.filter((c) => String(c[0]).startsWith("[save]")).length;
+    try {
+      // an honest save: no warning
+      S.saveSurveyorProfile({ ...S.createDefaultSurveyorProfile(), gold: 777 });
+      expect(S.loadSurveyorProfile().gold).toBe(777);
+      expect(saveWarnings(), "warnings for an honest save").toBe(0);
+      // a save without a checksum: no warning, loads as it is
+      const raw = readSave(S);
+      delete raw.checksum;
+      storage.setItem(saveKey(S), JSON.stringify(raw));
+      expect(S.loadSurveyorProfile().gold).toBe(777);
+      expect(saveWarnings(), "warnings for a save with no checksum").toBe(0);
+      // an edited save: one console warning, and the edited numbers load anyway
+      S.saveSurveyorProfile({ ...S.createDefaultSurveyorProfile(), gold: 777 });
+      const edited = readSave(S);
+      edited.gold = 5000;
+      const text = JSON.stringify(edited);
+      storage.setItem(saveKey(S), text);
+      const got = S.loadSurveyorProfile();
+      expect(got.gold, "the edited gold still loads").toBe(5000);
+      expect(saveWarnings(), "warnings for an edited save").toBe(1);
+      expect(S.takeSaveWarning(), "no message on screen").toBeNull();
+      expect(storage.getItem(S.BROKEN_SAVE_BACKUP_KEY), "no broken-save copy").toBeNull();
+      expect(storage.getItem(saveKey(S)), "the save box is not touched by loading").toBe(text);
+    } finally {
+      warn.mockRestore();
+    }
   },
 });
