@@ -23,7 +23,6 @@ import { runMobAbility } from "./mob-abilities";
 import { runEarlyBossAbility } from "./boss-abilities-early";
 import { afterBossSwipe, canSpawnBurrower, noLootEnemy, resetBossSwipes, thermalCoreShot } from "./boss-abilities-late";
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
-import { shotSurvivesWalls } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
 import { dice } from "./dice";
 import { touchesWall } from "./rules/walls";
@@ -34,6 +33,7 @@ import { aimPlayer, dodge, guard, movePlayer, readAttackButton, tickPlayerTimers
 import { burrowerAmbush, tickEnemyTimers } from "./rules/systems/enemy-clock";
 import { openChest } from "./rules/systems/chest";
 import { swingWeapon } from "./rules/systems/swing";
+import { moveShots } from "./rules/systems/shots";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1609,6 +1609,7 @@ const ENGINE_TOOLS = {
   makeGear,
   makeEnemyEntity,
   WORLD_WIDTH,
+  WORLD_HEIGHT,
   FINAL_BOSS_FLOOR,
   getWeaponSwingSpec,
   findClearEnemySpawn,
@@ -1637,11 +1638,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   burrowerAmbush(state, input, deltaMs, f);
   openChest(state, input, deltaMs, f);
   swingWeapon(state, input, deltaMs, f);
-  f.projectiles = f.projectiles
-    .map((proj) => ({ ...proj, x: proj.x + proj.vx * seconds, y: proj.y + proj.vy * seconds, lifeMs: proj.lifeMs - deltaMs }))
-    .filter((proj) => shotSurvivesWalls(proj, state.currentRoom, player, isTraining, combatPopups, () => nextEntityId++))
-    .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
-
+  moveShots(state, input, deltaMs, f);
   f.enemies = f.enemies
     .map((enemy) => {
       if (enemy.burrowed) return enemy;
