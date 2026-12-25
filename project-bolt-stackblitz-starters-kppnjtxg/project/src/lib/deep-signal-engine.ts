@@ -25,6 +25,7 @@ import { afterBossSwipe, canSpawnBurrower, farBlinkSpot, noLootEnemy, resetBossS
 import { BLOCKED_BULLET_DAMAGE_FACTOR, BLOCKED_BULLET_STAMINA_COST, swarmBossTurn } from "./boss-abilities-swarm";
 import { shotSurvivesWalls, swingBlockedByWall } from "./projectile-rules";
 import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-strike";
+import { dice } from "./dice";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 
@@ -934,7 +935,7 @@ function collidesWithBlocker(x: number, y: number, room: RoomDefinition, radius 
 
 function rollRarity(floor: number, minRarity?: GearRarity): GearRarity {
   const bonus = Math.min(44, floor * 0.5);
-  const roll = Math.random() * 100 + bonus;
+  const roll = dice.roll() * 100 + bonus;
   let rolled: GearRarity = "Common";
   if (roll > 122) rolled = "Legendary";
   else if (roll > 102) rolled = "Epic";
@@ -966,13 +967,13 @@ export function makeGearFromBlueprint(bp: CatalogBlueprint, floor = 1): GearItem
 }
 
 export function makeGear(floor: number, forcedSlot?: GearSlot, forcedRarity?: GearRarity): GearItem {
-  const slot = forcedSlot ?? ALL_GEAR_SLOTS.at(Math.floor(Math.random() * ALL_GEAR_SLOTS.length))!;
+  const slot = forcedSlot ?? ALL_GEAR_SLOTS.at(Math.floor(dice.roll() * ALL_GEAR_SLOTS.length))!;
   const rarity = forcedRarity ?? rollRarity(floor);
   const allCandidates = FULL_ITEM_CATALOG.filter((b) => b.slot === slot && b.rarity === rarity);
   // Extras with a floor range only drop inside it; with none left, fall back to the full list.
   const fitting = allCandidates.filter((b) => (b.minFloor === undefined || floor >= b.minFloor) && (b.maxFloor === undefined || floor <= b.maxFloor));
   const candidates = fitting.length > 0 ? fitting : allCandidates;
-  const picked = candidates.at(Math.floor(Math.random() * candidates.length))!;
+  const picked = candidates.at(Math.floor(dice.roll() * candidates.length))!;
   return makeGearFromBlueprint(picked, floor);
 }
 
@@ -1022,8 +1023,8 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
         width = 52;
         height = 52;
       }
-      const bx = 185 + Math.floor(Math.random() * (WORLD_WIDTH - 365 - width));
-      const by = 60 + Math.floor(Math.random() * (WORLD_HEIGHT - 120 - height));
+      const bx = 185 + Math.floor(dice.roll() * (WORLD_WIDTH - 365 - width));
+      const by = 60 + Math.floor(dice.roll() * (WORLD_HEIGHT - 120 - height));
       const hitsOther = blockers.some((existing) => rectOverlaps(bx, by, width, height, existing.x, existing.y, existing.width, existing.height, 48));
       if (hitsOther) continue;
       blockers.push({ x: bx, y: by, width, height, shape });
@@ -1037,8 +1038,8 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
   for (let p = 0; p < propCount; p++) {
     const kind = propKinds.at((floor + p) % propKinds.length)!;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const px = 140 + Math.floor(Math.random() * (WORLD_WIDTH - 250));
-      const py = 56 + Math.floor(Math.random() * (WORLD_HEIGHT - 112));
+      const px = 140 + Math.floor(dice.roll() * (WORLD_WIDTH - 250));
+      const py = 56 + Math.floor(dice.roll() * (WORLD_HEIGHT - 112));
       const blocked = blockers.some((b) => rectOverlaps(px - 22, py - 22, 44, 44, b.x, b.y, b.width, b.height, 14));
       const nearOtherProp = props.some((other) => Math.hypot(px - other.x, py - other.y) < 42);
       const nearSpawn = Math.hypot(px - 74, py - WORLD_HEIGHT / 2) < 95;
@@ -1051,14 +1052,14 @@ function generateProceduralRoom(roomIndex: number): RoomDefinition {
   }
 
   let rareChest: RareChest | null = null;
-  if (Math.random() < (isBossFloor ? 0.45 : 0.22)) {
+  if (dice.roll() < (isBossFloor ? 0.45 : 0.22)) {
     for (let attempt = 0; attempt < 30; attempt++) {
-      const cx = 220 + Math.floor(Math.random() * (WORLD_WIDTH - 320));
-      const cy = 62 + Math.floor(Math.random() * (WORLD_HEIGHT - 124));
+      const cx = 220 + Math.floor(dice.roll() * (WORLD_WIDTH - 320));
+      const cy = 62 + Math.floor(dice.roll() * (WORLD_HEIGHT - 124));
       const blocked = blockers.some((b) => rectOverlaps(cx - 18, cy - 18, 36, 36, b.x, b.y, b.width, b.height, 26));
       const hitsProp = props.some((pr) => Math.hypot(cx - pr.x, cy - pr.y) < 36);
       if (!blocked && !hitsProp) {
-        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare"), isMimic: Math.random() < MIMIC_CHANCE };
+        rareChest = { x: cx, y: cy, opened: false, rarity: rollRarity(floor, "Rare"), isMimic: dice.roll() < MIMIC_CHANCE };
         break;
       }
     }
@@ -1089,8 +1090,8 @@ function findClearEnemySpawn(room: RoomDefinition, radius: number, minX: number,
     if (!collidesWithBlocker(startX, preferredY, room, radius + 8)) return { x: startX, y: preferredY };
   }
   for (let attempt = 0; attempt < 50; attempt++) {
-    const x = minX + Math.floor(Math.random() * Math.max(1, maxX - minX));
-    const y = 52 + Math.floor(Math.random() * (WORLD_HEIGHT - 104));
+    const x = minX + Math.floor(dice.roll() * Math.max(1, maxX - minX));
+    const y = 52 + Math.floor(dice.roll() * (WORLD_HEIGHT - 104));
     if (Math.hypot(x - 74, y - WORLD_HEIGHT / 2) > 190 && !collidesWithBlocker(x, y, room, radius + 8)) return { x, y };
   }
   for (let y = 56; y <= WORLD_HEIGHT - 56; y += 24) {
@@ -1298,7 +1299,7 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
     }
   }
 
-  if (!room.isBossFloor && Math.random() < 0.28) {
+  if (!room.isBossFloor && dice.roll() < 0.28) {
     const bSpawn = findClearEnemySpawn(room, 12, 320, WORLD_WIDTH - 95);
     enemies.push(makeEnemyEntity(floor, floor * 1000 + 99, "bandit", bSpawn.x, bSpawn.y, 0));
   }
@@ -1374,8 +1375,8 @@ function makePlayerForProfile(profile: SurveyorProfile) {
 }
 
 function generateDiamondShopOffers(floor: number): ShopOffer[] {
-  const mysteryCost = 3 + Math.floor(Math.random() * 10);
-  const featuredSlot: GearSlot = ALL_GEAR_SLOTS.at(Math.floor(Math.random() * ALL_GEAR_SLOTS.length))!;
+  const mysteryCost = 3 + Math.floor(dice.roll() * 10);
+  const featuredSlot: GearSlot = ALL_GEAR_SLOTS.at(Math.floor(dice.roll() * ALL_GEAR_SLOTS.length))!;
   const featuredItem = makeGear(floor + 3, featuredSlot, floor >= 25 ? "Legendary" : "Epic");
   return [
     { id: "shop-stim", kind: "stim", label: "Nanite Repair Stim", description: "Restores 100% HP & Stamina immediately.", diamondCost: 2, purchased: false },
@@ -1496,8 +1497,8 @@ export function advanceCutscene(state: DeepSignalRun, dtMs: number): DeepSignalR
   if (state.status === "boss-dying" && state.dyingBoss) {
     const nextProgress = state.dyingBoss.progress + dtMs / 1750;
     const particles = [...state.particles];
-    if (Math.random() < 0.75) {
-      spawnHitSparks(particles, state.dyingBoss.x + (Math.random() - 0.5) * 36, state.dyingBoss.y - 24 * (1 - Math.min(1, nextProgress)), state.dyingBoss.spec.glowColor, 3, 75);
+    if (dice.roll() < 0.75) {
+      spawnHitSparks(particles, state.dyingBoss.x + (dice.roll() - 0.5) * 36, state.dyingBoss.y - 24 * (1 - Math.min(1, nextProgress)), state.dyingBoss.spec.glowColor, 3, 75);
     }
     if (nextProgress >= 1) {
       return {
@@ -1597,16 +1598,16 @@ function recordEnemyDeathTelemetry(profile: SurveyorProfile, killerKey: string):
 
 function spawnHitSparks(particles: VisualParticle[], x: number, y: number, color: string, count = 6, speed = 115) {
   for (let i = 0; i < count; i++) {
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
-    const spd = speed * (0.55 + Math.random() * 0.7);
-    particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + Math.random() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
+    const angle = (Math.PI * 2 * i) / count + (dice.roll() - 0.5) * 0.6;
+    const spd = speed * (0.55 + dice.roll() * 0.7);
+    particles.push({ id: nextEntityId++, x, y, z: 12, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, vz: 60 + dice.roll() * 80, size: 3, color, lifeMs: 260, maxLifeMs: 260 });
   }
 }
 
 function spawnLootBounce(pickups: LootPickup[], x: number, y: number, payload: { item?: GearItem; tapeId?: string; goldAmount?: number; diamondAmount?: number }) {
-  const angle = Math.random() * Math.PI * 2;
-  const speed = 42 + Math.random() * 68;
-  pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + Math.random() * 75, ...payload });
+  const angle = dice.roll() * Math.PI * 2;
+  const speed = 42 + dice.roll() * 68;
+  pickups.push({ id: nextEntityId++, x, y, z: 8, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 145 + dice.roll() * 75, ...payload });
 }
 
 function findDummyTeleportSpot(currentX: number, currentY: number, playerX: number, playerY: number) {
@@ -1784,15 +1785,15 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         if (prop.health <= 0) {
           prop.broken = true;
           player.stamina = Math.min(player.maxStamina, player.stamina + 8);
-          if (Math.random() < 0.5) {
+          if (dice.roll() < 0.5) {
             player.health = player.maxHealth;
             spawnHitSparks(particles, player.x, player.y, "#69f0ae", 16, 130);
             combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 22, text: msg("popup.full_heal", "100% FULL HEAL!"), color: "#69f0ae", lifeMs: 850 });
           } else {
             combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 14, text: msg("popup.stamina_boost", "+8 STA"), color: "#6fe3c1", lifeMs: 520 });
           }
-          if (Math.random() < 0.72) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4)) * computed.goldMultiplier) });
-          if (Math.random() < 0.14) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
+          if (dice.roll() < 0.72) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4)) * computed.goldMultiplier) });
+          if (dice.roll() < 0.14) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
         }
       }
     }
@@ -1846,7 +1847,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           enemy = { ...enemy, x: blink.x, y: blink.y };
         }
 
-        const crit = Math.random() < 0.18;
+        const crit = dice.roll() < 0.18;
         const bruteArmorFactor = enemy.kind === "brute" ? 0.78 : 1;
         const chargeMult = isChargedSwing ? 2.0 : 1.0;
         const finalDamage = Math.max(4, Math.round(computed.totalAttack * swing.damageMult * chargeMult * bruteArmorFactor * (crit ? 1.5 : 1)));
@@ -1891,7 +1892,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
           } else if (enemy.kind === "bandit") {
             const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
-            const returnDiamonds = enemy.stolenDiamonds + (Math.random() < 0.45 ? 1 : 0);
+            const returnDiamonds = enemy.stolenDiamonds + (dice.roll() < 0.45 ? 1 : 0);
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
             if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
@@ -1902,7 +1903,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
             let droppedRarity: GearRarity | undefined;
-            if (Math.random() < 0.42) {
+            if (dice.roll() < 0.42) {
               const gearDrop = makeGear(floor);
               droppedRarity = gearDrop.rarity;
               spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });

@@ -2,6 +2,7 @@
 // returning undefined means "no special right now", so the boss uses its normal chase and melee.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
 import { swingBlockedByWall } from "./projectile-rules";
+import { dice } from "./dice";
 import { msg } from "../config";
 
 // Floor 10, VANCE-01: ground slam (the sword swing stays the normal melee)
@@ -107,8 +108,8 @@ export function runEarlyBossAbility(enemy: Enemy, ctx: EarlyBossContext): Enemy 
       if (left > 0) return { ...enemy, specialWindupMs: left, ...face };
       let spot: { x: number; y: number } | null = null;
       for (let i = 0; i < TP_TRIES && !spot; i++) {
-        const x = 48 + Math.random() * (WORLD_W - 96);
-        const y = 48 + Math.random() * (WORLD_H - 96);
+        const x = 48 + dice.roll() * (WORLD_W - 96);
+        const y = 48 + dice.roll() * (WORLD_H - 96);
         if (Math.hypot(x - ctx.player.x, y - ctx.player.y) < MIN_TP_DIST) continue;
         if (ctx.collidesWithBlocker(x, y, TP_BOSS_RADIUS)) continue;
         spot = { x, y };

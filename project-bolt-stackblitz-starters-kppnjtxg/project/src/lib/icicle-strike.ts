@@ -1,3 +1,4 @@
+import { dice } from "./dice";
 import type { EnemyProjectile } from "./deep-signal-engine";
 
 // Floor-50 CRYO SENTINEL: the stomp makes icicles fall from the ceiling.
@@ -36,13 +37,13 @@ export function makeIcicleStrikes(target: { x: number; y: number }, damage: numb
     let x: number;
     let y: number;
     if (ic < ICICLE_AIMED_COUNT) {
-      x = clampNum(target.x + (Math.random() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_W - ICICLE_AIM_EDGE);
-      y = clampNum(target.y + (Math.random() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_H - ICICLE_AIM_EDGE);
+      x = clampNum(target.x + (dice.roll() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_W - ICICLE_AIM_EDGE);
+      y = clampNum(target.y + (dice.roll() * 2 - 1) * ICICLE_AIM_JITTER, ICICLE_AIM_EDGE, WORLD_H - ICICLE_AIM_EDGE);
     } else {
-      x = ICICLE_EDGE_X + Math.random() * (WORLD_W - ICICLE_EDGE_X * 2);
-      y = ICICLE_MIN_Y + Math.random() * (WORLD_H - ICICLE_BOTTOM_GAP - ICICLE_MIN_Y);
+      x = ICICLE_EDGE_X + dice.roll() * (WORLD_W - ICICLE_EDGE_X * 2);
+      y = ICICLE_MIN_Y + dice.roll() * (WORLD_H - ICICLE_BOTTOM_GAP - ICICLE_MIN_Y);
     }
-    const warnMs = ICICLE_WARN_MS + Math.random() * ICICLE_WARN_STAGGER_MS;
+    const warnMs = ICICLE_WARN_MS + dice.roll() * ICICLE_WARN_STAGGER_MS;
     strikes.push({
       id: nextId(),
       x,

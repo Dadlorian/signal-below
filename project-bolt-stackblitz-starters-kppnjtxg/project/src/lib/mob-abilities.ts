@@ -2,6 +2,7 @@
 // Only types are imported from the engine, so there is no circular import at runtime.
 import type { CombatPopup, Enemy, EnemyProjectile, RoomDefinition } from "./deep-signal-engine";
 import { swingBlockedByWall } from "./projectile-rules";
+import { dice } from "./dice";
 import { msg } from "../config";
 
 // ---- Tunable numbers ----
@@ -113,8 +114,8 @@ export function runMobAbility(enemy: Enemy, ctx: MobContext): Enemy | null | und
       const left = enemy.specialWindupMs - ctx.deltaMs;
       if (left > 0) return { ...enemy, specialWindupMs: left, facingX: toward.x, facingY: toward.y };
       for (let i = 0; i < PHASER_BLINK_TRIES; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const r = PHASER_LAND_MIN + Math.random() * (PHASER_LAND_MAX - PHASER_LAND_MIN);
+        const angle = dice.roll() * Math.PI * 2;
+        const r = PHASER_LAND_MIN + dice.roll() * (PHASER_LAND_MAX - PHASER_LAND_MIN);
         const x = ctx.player.x + Math.cos(angle) * r;
         const y = ctx.player.y + Math.sin(angle) * r;
         if (x < EDGE_MARGIN || x > WORLD_W - EDGE_MARGIN || y < EDGE_MARGIN || y > WORLD_H - EDGE_MARGIN) continue;
