@@ -51,7 +51,7 @@ function newFile(kind, name, more = []) {
   if (fi >= 0) {
     const src = path.join(HERE, dir, (from ?? "") + ext);
     if (!from || !NAME_RE.test(from) || !fs.existsSync(src)) { console.error(`Playtest: --from what? There is no playtest/${dir}/${from ?? ""}${ext}. See: node playtest/playtest.mjs list`); return 2; }
-    text = fs.readFileSync(src, "utf8").replace(new RegExp(`name: "${from}"`), `name: "${name}"`).replace(/\bcore: [^,}\n]+,?\s*/, "");
+    text = fs.readFileSync(src, "utf8").replace(new RegExp(`name: "${from}"`, "g"), `name: "${name}"`).replace(/\bcore: [^,}\n]+,?\s*/, "");
     text = `// ${name.toUpperCase()}: copied from ${dir}/${from}${ext}. Change what you want; the name line already says "${name}".\n` + text;
   } else text = fs.readFileSync(path.join(HERE, "_templates", tpl), "utf8").replaceAll("NAME_HERE", name);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
