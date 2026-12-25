@@ -2,16 +2,17 @@
 // makeGear / spawnLootBounce / recordDiscoveredItem (they live in the engine).
 import type { GearItem, GearRarity, SurveyorProfile } from "./deep-signal-store";
 import type { LootPickup, RareChest } from "./deep-signal-engine";
-import { msg } from "../config";
+import { BALANCE, msg } from "../config";
 import { dice } from "./dice";
 
+// The loot numbers come from src/config/balance.yaml (rewards and banking).
 export const CHEST_OPEN_RADIUS = 38;
-export const CHEST_GEMS_MIN = 2;
-export const CHEST_GEMS_MAX = 4;
-export const CHEST_GOLD_BASE = 10;
-export const CHEST_GOLD_PER_FLOOR = 2;
-export const DESCEND_KEEP = 0.25;
-export const DESCEND_GEAR_KEEP_CHANCE = 0.25;
+export const CHEST_GEMS_MIN = BALANCE.rewards.chestGemsMin;
+export const CHEST_GEMS_MAX = BALANCE.rewards.chestGemsMax;
+export const CHEST_GOLD_BASE = BALANCE.rewards.chestGold;
+export const CHEST_GOLD_PER_FLOOR = BALANCE.rewards.chestGoldPerFloor;
+export const DESCEND_KEEP = BALANCE.banking.descendKeepShare;
+export const DESCEND_GEAR_KEEP_CHANCE = BALANCE.banking.descendGearKeepChance;
 
 type MakeGear = (floor: number, forcedSlot?: undefined, forcedRarity?: GearRarity) => GearItem;
 type SpawnLoot = (pickups: LootPickup[], x: number, y: number, payload: { item?: GearItem; goldAmount?: number; diamondAmount?: number }) => void;

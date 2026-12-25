@@ -28,6 +28,7 @@ import { isIcicleStrike, makeIcicleStrikes, tickIcicleStrike } from "./icicle-st
 import { dice } from "./dice";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
+import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
 
 export {
 
@@ -434,24 +435,14 @@ export function getBossSpecForFloor(floor: number): BossSpec {
 }
 
 export function getBossMaxHpForFloor(floor: number): number {
-  const table: Record<number, number> = {
-    10: 650,
-    20: 1450,
-    30: 2600,
-    40: 4200,
-    50: 6400,
-    60: 9200,
-    70: 12800,
-    80: 17200,
-    90: 22500,
-    100: 30000,
-  };
+  const table: Readonly<Record<number, number>> = BALANCE.bossHealth;
+  const B = BALANCE.boss;
   if (table[floor]) return table[floor]!;
   if (floor > 100) {
-    const extraTiers = Math.max(0, Math.floor((floor - 110) / 10));
-    return Math.round(38000 * Math.pow(1.26, extraTiers));
+    const extraTiers = Math.max(0, Math.floor((floor - B.overdriveFirstFloor) / 10));
+    return Math.round(B.overdriveHealth * Math.pow(B.overdriveGrowth, extraTiers));
   }
-  return Math.round(650 * Math.pow(1.24, Math.floor(floor / 10)));
+  return Math.round(B.healthBetween * Math.pow(B.healthBetweenGrowth, Math.floor(floor / 10)));
 }
 
 export type EnemyClassId =
@@ -1137,23 +1128,18 @@ function weaponForEnemyClass(kind: EnemyClassId): WeaponArchetype {
 const FLANK_SLOTS = Array.of(0, -0.95, 0.95, -1.75, 1.75, 2.5, -2.5, 3.14);
 
 function getEarlyDamageFactor(floor: number): number {
-  if (floor <= 20) return 0.85;
-  if (floor <= 50) return 0.85 + ((floor - 20) / 30) * 0.25;
-  return 1.1 + (floor - 50) * 0.022;
+  const F = BALANCE.enemyDamageFactor;
+  if (floor <= F.earlyUntilFloor) return F.early;
+  if (floor <= F.middleUntilFloor) return F.early + ((floor - F.earlyUntilFloor) / F.middleFloors) * F.middleRise;
+  return F.late + (floor - F.middleUntilFloor) * F.latePerFloor;
 }
 
 function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: number, y: number, index = 0, burrowed = false): Enemy {
-  const standardScale = 1 + (floor - 1) * 0.16;
+  const standardScale = 1 + (floor - 1) * BALANCE.enemyGrowth.healthPerFloor;
+  const hpTable: Readonly<Record<string, number>> = BALANCE.enemyHealth;
   const baseHp =
     kind === "dummy" ? 9999 :
-    kind === "brute" ? 86 :
-    kind === "phaser" ? 54 :
-    kind === "archer" ? 44 :
-    kind === "flyer" ? 42 :
-    kind === "burrower" ? 52 :
-    kind === "mimic" ? 70 :
-    kind === "demodrone" ? 36 :
-    kind === "bandit" ? 48 : 44;
+    Object.prototype.hasOwnProperty.call(hpTable, kind) ? hpTable[kind]! : hpTable.stalker!;
   const hp = kind === "dummy" ? 9999 : Math.round(baseHp * standardScale);
   const baseSpeed =
     kind === "dummy" ? 0 :
@@ -1165,16 +1151,11 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     kind === "archer" ? 96 :
     kind === "phaser" ? 92 :
     kind === "brute" ? 72 : 102;
+  const dmgTable: Readonly<Record<string, number>> = BALANCE.enemyDamage;
   const baseDamage =
     kind === "dummy" ? 6 :
-    kind === "demodrone" ? 28 :
-    kind === "brute" ? 20 :
-    kind === "phaser" ? 16 :
-    kind === "burrower" ? 15 :
-    kind === "mimic" ? 18 :
-    kind === "archer" ? 14 :
-    kind === "flyer" ? 15 :
-    kind === "bandit" ? 0 : 13;
+    kind === "bandit" ? 0 :
+    Object.prototype.hasOwnProperty.call(dmgTable, kind) ? dmgTable[kind]! : dmgTable.stalker!;
 
   return {
     id,
@@ -1186,7 +1167,7 @@ function makeEnemyEntity(floor: number, id: number, kind: EnemyClassId, x: numbe
     health: hp,
     maxHealth: hp,
     speed: kind === "dummy" ? 0 : Math.min(182, baseSpeed + floor * 0.4),
-    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * 0.055) * getEarlyDamageFactor(floor)),
+    damage: kind === "bandit" ? 0 : Math.round(baseDamage * (1 + Math.max(0, floor - 1) * BALANCE.enemyGrowth.damagePerFloor) * getEarlyDamageFactor(floor)),
     flankAngle: FLANK_SLOTS.at(index % FLANK_SLOTS.length) ?? 0,
     windupMs: 0,
     maxWindupMs: kind === "brute" ? 560 : 420,
@@ -1241,7 +1222,7 @@ function createEnemiesForRoom(roomIndex: number, room: RoomDefinition): Enemy[] 
       health: bossHp,
       maxHealth: bossHp,
       speed: spec.archetype === "vanguard-70" ? 0 : spec.archetype === "matriarch-30" ? 62 : Math.min(138, 76 + floor * 0.4),
-      damage: isPassiveSummoner ? 0 : Math.round((room.isFinalBoss ? 36 : 24) * (1 + (floor - 1) * 0.06) * getEarlyDamageFactor(floor)),
+      damage: isPassiveSummoner ? 0 : Math.round((room.isFinalBoss ? BALANCE.boss.finalBossDamage : BALANCE.boss.damage) * (1 + (floor - 1) * BALANCE.boss.damagePerFloor) * getEarlyDamageFactor(floor)),
       flankAngle: 0,
       windupMs: 0,
       maxWindupMs: 560,
@@ -1334,13 +1315,14 @@ export function computePlayerMaxStats(level: number, stats: SurveyorStats, equip
     bonusAgi += eff.agility;
   }
   const skin = activeSkinId ? getSkinTheme(activeSkinId) : null;
-  const baseHp = 180 + (level - 1) * 14 + stats.healthPoints * 22 + bonusHp;
-  const baseAtk = 16 + (level - 1) * 2 + stats.damagePoints * 5 + bonusAtk;
+  const H = BALANCE.hero;
+  const baseHp = H.health + (level - 1) * H.healthPerLevel + stats.healthPoints * H.healthPerPoint + bonusHp;
+  const baseAtk = H.attack + (level - 1) * H.attackPerLevel + stats.damagePoints * H.attackPerPoint + bonusAtk;
   return {
     maxHealth: Math.round(baseHp * (1 + (skin?.healthPct ?? 0))),
-    maxStamina: 65 + stats.agilityPoints * 5 + Math.round(bonusStamina * 0.25) + (skin?.staminaBonus ?? 0),
+    maxStamina: H.stamina + stats.agilityPoints * H.staminaPerPoint + Math.round(bonusStamina * H.staminaFromGuard) + (skin?.staminaBonus ?? 0),
     totalAttack: Math.round(baseAtk * (1 + (skin?.attackPct ?? 0))),
-    moveSpeedBonus: Math.min(140, stats.agilityPoints * 5 + bonusAgi + (skin?.speedBonus ?? 0)),
+    moveSpeedBonus: Math.min(H.speedBonusCap, stats.agilityPoints * H.speedPerPoint + bonusAgi + (skin?.speedBonus ?? 0)),
     goldMultiplier: 1 + (skin?.goldPct ?? 0),
   };
 }
@@ -1566,7 +1548,7 @@ function addXP(player: DeepSignalRun["player"], xpGained: number) {
     xp -= xpToNext;
     level += 1;
     unspentStatPoints += 1;
-    xpToNext = Math.round(xpToNext * 1.22 + 25);
+    xpToNext = Math.round(xpToNext * BALANCE.hero.xpGrowth + BALANCE.hero.xpGrowthAdd);
   }
   return { xp, level, xpToNext, unspentStatPoints };
 }
@@ -1785,15 +1767,15 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
         if (prop.health <= 0) {
           prop.broken = true;
           player.stamina = Math.min(player.maxStamina, player.stamina + 8);
-          if (dice.roll() < 0.5) {
+          if (dice.roll() < BALANCE.healing.crateFullHealChance) {
             player.health = player.maxHealth;
             spawnHitSparks(particles, player.x, player.y, "#69f0ae", 16, 130);
             combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 22, text: msg("popup.full_heal", "100% FULL HEAL!"), color: "#69f0ae", lifeMs: 850 });
           } else {
             combatPopups.push({ id: nextEntityId++, x: prop.x, y: prop.y - 14, text: msg("popup.stamina_boost", "+8 STA"), color: "#6fe3c1", lifeMs: 520 });
           }
-          if (dice.roll() < 0.72) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((5 + Math.floor(floor * 1.4)) * computed.goldMultiplier) });
-          if (dice.roll() < 0.14) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
+          if (dice.roll() < BALANCE.rewards.crateGoldChance) spawnLootBounce(pickups, prop.x, prop.y, { goldAmount: Math.round((BALANCE.rewards.crateGold + Math.floor(floor * BALANCE.rewards.crateGoldPerFloor)) * computed.goldMultiplier) });
+          if (dice.roll() < BALANCE.rewards.crateGemChance) spawnLootBounce(pickups, prop.x, prop.y, { diamondAmount: 1 });
         }
       }
     }
@@ -1867,7 +1849,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           player.stamina = Math.min(player.maxStamina, player.stamina + (isBoss ? 50 : 22));
           lastKillSound = { isBoss, seq: (lastKillSound?.seq ?? 0) + 1 };
           score += isBoss ? 1200 * floor : 95 + floor * 12;
-          const leveled = addXP(player, isBoss ? 240 + floor * 32 : 24 + floor * 4);
+          const leveled = addXP(player, isBoss ? BALANCE.rewards.bossXp + floor * BALANCE.rewards.bossXpPerFloor : BALANCE.rewards.killXp + floor * BALANCE.rewards.killXpPerFloor);
           player.xp = leveled.xp;
           player.level = leveled.level;
           player.xpToNext = leveled.xpToNext;
@@ -1879,20 +1861,20 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
           if (isBoss && enemy.bossSpec) {
             dyingBoss = { spec: enemy.bossSpec, x: enemy.x, y: enemy.y, facing: enemy.facingX >= 0 ? 1 : -1, progress: 0 };
             let droppedGoldTotal = 0;
-            for (let c = 0; c < 8; c++) {
-              const gAmt = Math.round((28 + floor * 5) * computed.goldMultiplier);
+            for (let c = 0; c < BALANCE.rewards.bossGoldPiles; c++) {
+              const gAmt = Math.round((BALANCE.rewards.bossGold + floor * BALANCE.rewards.bossGoldPerFloor) * computed.goldMultiplier);
               droppedGoldTotal += gAmt;
               spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
             }
-            const gemCount = 4 + Math.floor(floor / 12);
+            const gemCount = BALANCE.rewards.bossGems + Math.floor(floor / BALANCE.rewards.bossFloorsPerExtraGem);
             for (let g = 0; g < gemCount; g++) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: 1 });
             const primaryRarity: GearRarity = floor >= 60 ? "Legendary" : floor >= 30 ? "Epic" : "Rare";
             spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 3, undefined, primaryRarity) });
             spawnLootBounce(pickups, enemy.x, enemy.y, { item: makeGear(floor + 2, undefined, floor >= FINAL_BOSS_FLOOR ? "Legendary" : floor >= 40 ? "Epic" : "Rare") });
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, droppedGoldTotal, gemCount, primaryRarity);
           } else if (enemy.kind === "bandit") {
-            const returnGold = enemy.stolenGold + Math.round((18 + floor * 2) * computed.goldMultiplier);
-            const returnDiamonds = enemy.stolenDiamonds + (dice.roll() < 0.45 ? 1 : 0);
+            const returnGold = enemy.stolenGold + Math.round((BALANCE.rewards.banditGold + floor * BALANCE.rewards.banditGoldPerFloor) * computed.goldMultiplier);
+            const returnDiamonds = enemy.stolenDiamonds + (dice.roll() < BALANCE.rewards.banditGemChance ? 1 : 0);
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, returnGold, returnDiamonds);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: returnGold });
             if (returnDiamonds > 0) spawnLootBounce(pickups, enemy.x, enemy.y, { diamondAmount: returnDiamonds });
@@ -1900,10 +1882,10 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
             const mimicLoot = dropMimicLoot(enemy, floor, pickups, makeGear, spawnLootBounce, enemy.lootRarity ?? MIMIC_LOOT_RARITY);
             profile = recordEnemyLootTelemetry(profile, enemyRecordKey, mimicLoot.gold, mimicLoot.gems, mimicLoot.rarity);
           } else if (!enemy.noLoot) {
-            const gAmt = Math.round((7 + Math.floor(floor * 1.6)) * computed.goldMultiplier);
+            const gAmt = Math.round((BALANCE.rewards.killGold + Math.floor(floor * BALANCE.rewards.killGoldPerFloor)) * computed.goldMultiplier);
             spawnLootBounce(pickups, enemy.x, enemy.y, { goldAmount: gAmt });
             let droppedRarity: GearRarity | undefined;
-            if (dice.roll() < 0.42) {
+            if (dice.roll() < BALANCE.rewards.gearDropChance) {
               const gearDrop = makeGear(floor);
               droppedRarity = gearDrop.rarity;
               spawnLootBounce(pickups, enemy.x, enemy.y, { item: gearDrop });
@@ -1922,7 +1904,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     .filter((proj) => shotSurvivesWalls(proj, state.currentRoom, player, isTraining, combatPopups, () => nextEntityId++))
     .filter((proj) => proj.lifeMs > 0 && proj.x >= 22 && proj.x <= WORLD_WIDTH - 22 && proj.y >= 22 && proj.y <= WORLD_HEIGHT - 22);
 
-  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - 25) / 150);
+  const enemyPowerScale = 1 + Math.max(0, (computed.totalAttack - BALANCE.enemyPowerScale.heroAttackStart) / BALANCE.enemyPowerScale.heroAttackPerStep);
 
   enemies = enemies
     .map((enemy) => {
@@ -2173,7 +2155,7 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
     return {
       ...state,
       status: "defeated",
-      profile: { ...profile, gold: profile.gold + Math.floor(carriedGold * 0.4), deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
+      profile: { ...profile, gold: profile.gold + Math.floor(carriedGold * BALANCE.banking.deathKeepShare), deepestFloor: Math.max(profile.deepestFloor, floor), lastBattledFloor: floor },
       player,
       enemies,
       projectiles,
@@ -2402,12 +2384,13 @@ export function allocateSurveyorStat(state: DeepSignalRun, stat: "healthPoints" 
   return {
     ...state,
     profile: nextProfile,
-    player: { ...state.player, stats: nextStats, maxHealth: computed.maxHealth, health: Math.min(computed.maxHealth, state.player.health + 14), maxStamina: computed.maxStamina },
+    player: { ...state.player, stats: nextStats, maxHealth: computed.maxHealth, health: Math.min(computed.maxHealth, state.player.health + BALANCE.healing.statPointHeal), maxStamina: computed.maxStamina },
   };
 }
 
 export function getSlotUpgradeCost(level: number): number {
-  return Math.round(45 + level * 28 + Math.pow(level, 1.45) * 6);
+  const C = BALANCE.costs;
+  return Math.round(C.slotUpgrade + level * C.slotUpgradePerLevel + Math.pow(level, C.slotUpgradePower) * C.slotUpgradePowerTimes);
 }
 
 export function getMultiSlotUpgradePlan(currentLevel: number, availableGold: number, countMode: number | "max") {
@@ -2574,7 +2557,8 @@ export function fuseEquippedWithVaultCopies(state: DeepSignalRun, slot: GearSlot
 
 export function getGearSellValue(item: GearItem): number {
   const rankMult = RARITY_RANK[item.rarity];
-  return Math.round((8 + item.power * 3) * rankMult * Math.pow(2.4, item.ascensionRank));
+  const C = BALANCE.costs;
+  return Math.round((C.sellValue + item.power * C.sellValuePerPower) * rankMult * Math.pow(C.sellValuePerRank, item.ascensionRank));
 }
 
 export function sellBankItemStack(state: DeepSignalRun, bankItemId: string, quantity = 1): DeepSignalRun {

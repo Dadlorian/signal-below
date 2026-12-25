@@ -1,0 +1,139 @@
+# Balance numbers: how tough enemies and bosses are, how the hero grows, rewards and costs.
+# These are the numbers the game used before they moved here, copied exactly. Nothing is tuned.
+# Indent with 2 spaces, never tabs. Keep the section names and the names under them as they are.
+# Each number has an allowed range (see src/config/balance.ts). A number outside it, or text
+# instead of a number, is not used: the game keeps its built-in number and prints a [config] note.
+# The maths (what gets added, multiplied and rounded) stays in src/lib/deep-signal-engine.ts.
+
+# Starting health of each enemy on floor 1 (the training dummy stays in the code).
+enemyHealth:
+  stalker: 44
+  brute: 86
+  phaser: 54
+  archer: 44
+  flyer: 42
+  burrower: 52
+  mimic: 70
+  demodrone: 36
+  bandit: 48
+
+# Hit of each enemy on floor 1, before the growth below (the bandit never hits; the dummy stays in the code).
+enemyDamage:
+  stalker: 13
+  brute: 20
+  phaser: 16
+  archer: 14
+  flyer: 15
+  burrower: 15
+  mimic: 18
+  demodrone: 28
+
+# How much enemies grow per floor after floor 1: health x (1 + floors x healthPerFloor), same for damage.
+enemyGrowth:
+  healthPerFloor: 0.16
+  damagePerFloor: 0.055
+
+# An extra damage factor for enemies and bosses: "early" up to earlyUntilFloor, then it rises by
+# middleRise over middleFloors floors up to middleUntilFloor, then "late" plus latePerFloor per floor.
+enemyDamageFactor:
+  early: 0.85
+  earlyUntilFloor: 20
+  middleUntilFloor: 50
+  middleFloors: 30
+  middleRise: 0.25
+  late: 1.1
+  latePerFloor: 0.022
+
+# Enemies hit harder when the hero's attack grows: 1 + (attack - heroAttackStart) / heroAttackPerStep, never below 1.
+enemyPowerScale:
+  heroAttackStart: 25
+  heroAttackPerStep: 150
+
+# Boss hit (final boss uses finalBossDamage) and health for floors that are not in bossHealth.
+boss:
+  damage: 24
+  finalBossDamage: 36
+  damagePerFloor: 0.06
+  healthBetween: 650
+  healthBetweenGrowth: 1.24
+  overdriveHealth: 38000
+  overdriveGrowth: 1.26
+  overdriveFirstFloor: 110
+
+# Boss health on each boss floor.
+bossHealth:
+  10: 650
+  20: 1450
+  30: 2600
+  40: 4200
+  50: 6400
+  60: 9200
+  70: 12800
+  80: 17200
+  90: 22500
+  100: 30000
+
+# The hero: start values, growth per level, per stat point, and the XP needed for the next level
+# (next = previous x xpGrowth + xpGrowthAdd).
+hero:
+  health: 180
+  healthPerLevel: 14
+  healthPerPoint: 22
+  attack: 16
+  attackPerLevel: 2
+  attackPerPoint: 5
+  stamina: 65
+  staminaPerPoint: 5
+  staminaFromGuard: 0.25
+  speedPerPoint: 5
+  speedBonusCap: 140
+  xpGrowth: 1.22
+  xpGrowthAdd: 25
+
+# Healing: health back when you spend a stat point, and the chance that a broken crate heals you fully.
+healing:
+  statPointHeal: 14
+  crateFullHealChance: 0.5
+
+# XP, gold and gems for kills, crates and chests. "PerFloor" numbers are multiplied by the floor number.
+rewards:
+  killXp: 24
+  killXpPerFloor: 4
+  bossXp: 240
+  bossXpPerFloor: 32
+  killGold: 7
+  killGoldPerFloor: 1.6
+  gearDropChance: 0.42
+  bossGoldPiles: 8
+  bossGold: 28
+  bossGoldPerFloor: 5
+  bossGems: 4
+  bossFloorsPerExtraGem: 12
+  banditGold: 18
+  banditGoldPerFloor: 2
+  banditGemChance: 0.45
+  crateGoldChance: 0.72
+  crateGold: 5
+  crateGoldPerFloor: 1.4
+  crateGemChance: 0.14
+  chestGemsMin: 2
+  chestGemsMax: 4
+  chestGold: 10
+  chestGoldPerFloor: 2
+
+# What you keep: share of carried gold when you die, share of the floor's loot on DESCEND.
+banking:
+  deathKeepShare: 0.4
+  descendKeepShare: 0.25
+  descendGearKeepChance: 0.25
+
+# Slot upgrade cost: slotUpgrade + level x slotUpgradePerLevel + level^slotUpgradePower x slotUpgradePowerTimes.
+# Sell value of gear: (sellValue + power x sellValuePerPower) x rarity x sellValuePerRank^ascension.
+costs:
+  slotUpgrade: 45
+  slotUpgradePerLevel: 28
+  slotUpgradePower: 1.45
+  slotUpgradePowerTimes: 6
+  sellValue: 8
+  sellValuePerPower: 3
+  sellValuePerRank: 2.4
