@@ -1,5 +1,6 @@
 // THE GAUNTLET: the only entry point. Plain Node (works on Windows 11 and Linux). No shell scripts.
 //   node gauntlet.mjs test [--area ID] [--ref X | --src DIR] [--contained] [--quiet]
+//   node gauntlet.mjs golden record|check [--ref X | --src DIR] [--contained]
 //   node gauntlet.mjs help
 // Under npm, put the options after `--`:  npm run test -- --ref 6c0cc18
 import path from "node:path";
@@ -12,6 +13,7 @@ import { printHelp } from "./runner/help.mjs";
 import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
 import { scanShape } from "./shape/scan.mjs";
+import { saveGolden, checkGolden } from "./runner/golden.mjs";
 
 const o = parseOptions(process.argv.slice(2));
 setNoColor(o.noColor);
@@ -26,6 +28,7 @@ const INCLUDE = {
   reach: ["reach/**/*.test.ts"],
   feel: ["bots/**/*.test.ts"],
   selftest: ["selftest/**/*.test.ts"],
+  golden: ["golden/**/*.test.ts"],
 };
 INCLUDE.laws = INCLUDE.test; // the laws are checks inside every area (law: N), so all rules run and the report shows the laws grid
 INCLUDE.all = [...INCLUDE.test, ...INCLUDE.reach, ...INCLUDE.feel];
@@ -65,6 +68,27 @@ if (o.cmd === "compare") {
   const ra = execute(A, only, `A-${A.label}`); if (ra.fatal) process.exit(ra.fatal);
   const rb = execute(B, only, `B-${B.label}`); if (rb.fatal) process.exit(rb.fatal);
   process.exit(printCompare(ra.data, rb.data, wa, wb));
+}
+
+// golden: record (save fingerprints from this code) or check (compare this code with the saved ones). Not part of "all".
+if (o.cmd === "golden") {
+  const mode = o.positional[0];
+  const src = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
+  if (src.error) { console.error(`Gauntlet: ${src.error}`); process.exit(2); }
+  const newDir = path.join(outDir, "golden");
+  fs.rmSync(newDir, { recursive: true, force: true });
+  const r = execute(src, INCLUDE.golden, `golden-${src.label}`);
+  if (r.fatal) process.exit(r.fatal);
+  const broken = r.data.rows.filter((x) => x.result !== "ok");
+  for (const b of broken) console.log(`Golden: the scenario "${b.name}" did not finish: ${b.error ?? b.result}`);
+  if (mode === "record") {
+    if (broken.length) { console.log("Golden: nothing saved (every scenario must finish before a recording is kept)."); process.exit(1); }
+    const s = saveGolden(newDir, src.pretty);
+    if (s.error) { console.error(`Gauntlet: ${s.error}`); process.exit(2); }
+    console.log(`Golden: recorded ${s.files.length} files from ${src.pretty} into deploy/tests/golden/data/ (${s.files.join(", ")}).`);
+    process.exit(0);
+  }
+  process.exit(Math.max(checkGolden(newDir, src.pretty), broken.length ? 1 : 0));
 }
 
 const only = existing(INCLUDE[o.cmd]);

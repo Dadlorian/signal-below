@@ -7,7 +7,7 @@ import { AREA_IDS } from "../map/areas.mjs";
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
 export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
-export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "help"];
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "golden", "help"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test                 rules checks (all 6 areas)
@@ -18,6 +18,8 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs compare A B          A and B are a git ref, a folder, or "here" (default: HEAD here)
   node gauntlet.mjs laws                 the five engine laws: which areas keep them (grid)
   node gauntlet.mjs all                  test + reach + feel (+ the laws grid)
+  node gauntlet.mjs golden record --ref main   save frame-by-frame fingerprints of scripted runs + a balance table
+  node gauntlet.mjs golden check [--src DIR]   play them again and say where the first difference is
   node gauntlet.mjs help [area|laws|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
 Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;
@@ -52,8 +54,9 @@ export function parseOptions(argv) {
     if (!COMMANDS.includes(o.cmd)) o.error = `I don't know the command "${o.cmd}"`;
     else if (o.area !== null && !AREA_IDS.includes(o.area)) o.error = `--area must be one of: ${AREA_IDS.join(", ")} (got "${o.area}")`;
     else if (o.ref && o.src) o.error = "use --ref or --src, not both";
-    else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws") o.error = `extra words: ${o.positional.join(" ")}`;
+    else if (o.positional.length && o.cmd !== "compare" && o.cmd !== "help" && o.cmd !== "laws" && o.cmd !== "golden") o.error = `extra words: ${o.positional.join(" ")}`;
     else if (o.positional.length > 2) o.error = "compare takes at most two things";
+    else if (o.cmd === "golden" && (o.positional.length !== 1 || !["record", "check"].includes(o.positional[0]))) o.error = 'golden needs one word: "record" or "check"';
   }
   o.alwaysContained = local.alwaysContained === true;
   if (o.alwaysContained) o.contained = true;
