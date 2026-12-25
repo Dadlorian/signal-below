@@ -7,7 +7,7 @@ import { AREA_IDS } from "../map/areas.mjs";
 export const TESTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const REPO_ROOT = path.resolve(TESTS_DIR, "..", "..");
 export const GAME_REL = path.join("project-bolt-stackblitz-starters-kppnjtxg", "project");
-export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "golden", "help"];
+export const COMMANDS = ["all", "test", "feel", "reach", "open", "compare", "selftest", "laws", "golden", "balance", "help"];
 
 export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs test                 rules checks (all 6 areas)
@@ -20,6 +20,7 @@ export const HELP = `The Gauntlet: checks for the game rules.
   node gauntlet.mjs all                  test + reach + feel (+ the laws grid)
   node gauntlet.mjs golden record --ref main   save frame-by-frame fingerprints of scripted runs + a balance table
   node gauntlet.mjs golden check [--src DIR]   play them again and say where the first difference is
+  node gauntlet.mjs balance              print the balance table in plain words (also saved to out/balance.txt)
   node gauntlet.mjs help [area|laws|feel|reach|open|add]   what everything does, in plain words
   node gauntlet.mjs selftest             the Gauntlet checks itself with 5 fake checks
 Flags: --no-color  --area ID  --ref X  --src DIR  --runs N  --floors N  --seed N  --contained  --quiet`;

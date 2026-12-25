@@ -1,6 +1,7 @@
 // THE GAUNTLET: the only entry point. Plain Node (works on Windows 11 and Linux). No shell scripts.
 //   node gauntlet.mjs test [--area ID] [--ref X | --src DIR] [--contained] [--quiet]
 //   node gauntlet.mjs golden record|check [--ref X | --src DIR] [--contained]
+//   node gauntlet.mjs balance [--ref X | --src DIR] [--contained]
 //   node gauntlet.mjs help
 // Under npm, put the options after `--`:  npm run test -- --ref 6c0cc18
 import path from "node:path";
@@ -13,6 +14,7 @@ import { printHelp } from "./runner/help.mjs";
 import { AREA_IDS } from "./map/areas.mjs";
 import { setNoColor } from "./runner/color.mjs";
 import { scanShape } from "./shape/scan.mjs";
+import { writeBalance } from "./runner/balance.mjs";
 import { saveGolden, checkGolden } from "./runner/golden.mjs";
 
 const o = parseOptions(process.argv.slice(2));
@@ -89,6 +91,22 @@ if (o.cmd === "golden") {
     process.exit(0);
   }
   process.exit(Math.max(checkGolden(newDir, src.pretty), broken.length ? 1 : 0));
+}
+
+// balance: plays the golden balance scenario and prints its numbers as a plain-word table (out/balance.txt). Changes nothing.
+if (o.cmd === "balance") {
+  const src = resolveSource(o.ref ? { kind: "ref", value: o.ref } : o.src ? { kind: "dir", value: o.src } : { kind: "here" });
+  if (src.error) { console.error(`Gauntlet: ${src.error}`); process.exit(2); }
+  const runDir = path.join(outDir, "balance-run"); // its own folder, so the golden check's files are left alone
+  fs.rmSync(runDir, { recursive: true, force: true });
+  const label = `balance-${src.label}`;
+  fs.rmSync(path.join(runDir, `results-${label}.json`), { force: true });
+  const rv = runVitest({ ...job(src, INCLUDE.golden, label), outDir: runDir });
+  if (rv.error) { console.error(`Gauntlet: ${rv.error}`); process.exit(2); }
+  const w = writeBalance(runDir, outDir, src.pretty);
+  if (w.error) { console.error(`Gauntlet: ${w.error}`); process.exit(2); }
+  console.log(w.text + `Saved to deploy/tests/out/balance.txt`);
+  process.exit(0);
 }
 
 const only = existing(INCLUDE[o.cmd]);
