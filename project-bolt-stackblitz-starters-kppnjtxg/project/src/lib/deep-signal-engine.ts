@@ -31,6 +31,7 @@ import { touchesWall } from "./rules/walls";
 import { enemyHitDamage } from "./rules/damage";
 import { clamp } from "./rules/numbers";
 import { openFrame, tickClock } from "./rules/systems/frame";
+import { aimPlayer, dodge, guard, movePlayer, readAttackButton, tickPlayerTimers } from "./rules/systems/player";
 import { applyBossText, applySectorText, catalogItemName, EXTRA_ITEMS } from "../config";
 import { applyEnemyText, applyTapeText, msg } from "../config";
 import { BALANCE } from "../config"; // balance numbers from src/config/balance.yaml
@@ -1596,7 +1597,12 @@ function findDummyTeleportSpot(currentX: number, currentY: number, playerX: numb
 // Engine helpers the step's systems use (src/lib/rules/systems/). They are handed over in
 // the frame, so the system files only need types from this file.
 const ENGINE_TOOLS = {
+  nextId: () => nextEntityId++,
+  CHARGE_FULL_MS,
   computePlayerMaxStats,
+  normalized,
+  moveCharacter,
+  spawnHitSparks,
 };
 export type EngineTools = typeof ENGINE_TOOLS;
 
@@ -1608,73 +1614,12 @@ export function stepDeepSignalRun(state: DeepSignalRun, input: PlayerInput, dtMs
   const f = openFrame(state, input, clock, ENGINE_TOOLS);
   const { deltaMs, seconds, floor, isTraining, shakeMs, doorSlamFlashMs, combatPopups, particles, computed, player, hasLook, hasMove, props, pickups, newlySpawnedEnemies, equippedWeaponKey, enemyPowerScale, carriedGear, carriedTapes, remainingPickups } = f;
 
-  player.attackCooldownMs = Math.max(0, player.attackCooldownMs - deltaMs);
-  player.attackMs = Math.max(0, player.attackMs - deltaMs);
-  player.dodgeCooldownMs = Math.max(0, player.dodgeCooldownMs - deltaMs);
-  player.dodgeMs = Math.max(0, player.dodgeMs - deltaMs);
-  player.invulnerableMs = Math.max(0, player.invulnerableMs - deltaMs);
-
-  if (hasLook) {
-    const dir = normalized(input.lookX, input.lookY, player.facingX, player.facingY);
-    player.facingX = dir.x;
-    player.facingY = dir.y;
-  } else if (hasMove) {
-    const dir = normalized(input.moveX, input.moveY, player.facingX, player.facingY);
-    player.facingX = dir.x;
-    player.facingY = dir.y;
-  }
-
-  const dodgePressed = input.dodge && !state.dodgeWasDown;
-  if (dodgePressed && player.dodgeCooldownMs <= 0 && player.stamina >= 20) {
-    const dashDir = hasMove ? normalized(input.moveX, input.moveY) : { x: player.facingX, y: player.facingY };
-    player.vx = dashDir.x * 435;
-    player.vy = dashDir.y * 435;
-    player.dodgeMs = 210;
-    player.dodgeCooldownMs = 680;
-    player.invulnerableMs = 450;
-    player.stamina = Math.max(0, player.stamina - 20);
-    spawnHitSparks(particles, player.x, player.y, "#63d2ff", 8, 95);
-    combatPopups.push({ id: nextEntityId++, x: player.x, y: player.y - 20, text: msg("popup.invincible_dash", "INVINCIBLE DASH"), color: "#63d2ff", lifeMs: 520 });
-    if (isTraining && f.tutorialStep === 3 && !f.dummyGone) {
-      f.tutorialReps += 1;
-      if (f.tutorialReps >= 3) {
-        f.tutorialStep = 4;
-        f.tutorialReps = 0;
-        f.dummySpeech = msg("tutorial.dummy.step4_intro", "ENOUGH! DODGE THIS—HOLD RIGHT-CLICK TO SHIELD-BLOCK MY BOLTS (0/3)!");
-      } else {
-        f.dummySpeech = msg("tutorial.dummy.step3_progress", `GRR! TOO FAST—STOP SHOWING OFF! PRESS SPACE TO DASH (${f.tutorialReps}/3)!`, { reps: f.tutorialReps });
-      }
-    }
-  }
-
-  const wantsGuard = input.guard && player.stamina > 3 && player.dodgeMs <= 0;
-  if (wantsGuard && !player.guarding) player.guardHeldMs = 0;
-  else if (wantsGuard) player.guardHeldMs += deltaMs;
-  player.guarding = wantsGuard;
-  player.stamina = player.guarding ? Math.max(0, player.stamina - 10 * seconds) : Math.min(player.maxStamina, player.stamina + 16 * seconds);
-
-  if (player.dodgeMs > 0) {
-    const moved = moveCharacter(player.x, player.y, player.vx * seconds, player.vy * seconds, state.currentRoom);
-    player.x = moved.x;
-    player.y = moved.y;
-  } else if (hasMove) {
-    const moveDir = normalized(input.moveX, input.moveY);
-    const speed = (178 + computed.moveSpeedBonus) * (player.guarding ? 0.62 : 1) * (player.chargeHoldMs > 180 ? 0.78 : 1);
-    const moved = moveCharacter(player.x, player.y, moveDir.x * speed * seconds, moveDir.y * speed * seconds, state.currentRoom);
-    player.x = moved.x;
-    player.y = moved.y;
-  }
-
-  if (input.attack) {
-    player.chargeHoldMs = Math.min(CHARGE_FULL_MS + 400, player.chargeHoldMs + deltaMs);
-  } else if (state.attackWasDown && player.attackCooldownMs <= 0) {
-    f.triggerSwing = true;
-    f.isChargedSwing = player.chargeHoldMs >= CHARGE_FULL_MS;
-    player.chargeHoldMs = 0;
-  } else if (!input.attack) {
-    player.chargeHoldMs = 0;
-  }
-
+  tickPlayerTimers(state, input, deltaMs, f);
+  aimPlayer(state, input, deltaMs, f);
+  dodge(state, input, deltaMs, f);
+  guard(state, input, deltaMs, f);
+  movePlayer(state, input, deltaMs, f);
+  readAttackButton(state, input, deltaMs, f);
   f.enemies = f.enemies.map((e) => ({
     ...e,
     attackCooldownMs: Math.max(0, e.attackCooldownMs - deltaMs),
