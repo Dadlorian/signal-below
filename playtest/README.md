@@ -7,6 +7,9 @@ They are **hints, not proof**. Bots cannot feel fun, so ask real players too.
 > **New here? Read "Start here" first** (the next part). It tells the story of how this lab was made, shows you a
 > map of your game, and walks you through 6 levels, from "press run" to "build your own world". Everything after
 > "Start here" is the reference: come back to it when you need the details.
+>
+> **Want ideas for what to test?** Read [`EXAMPLES.md`](EXAMPLES.md): equipment upgrades, a skill tree, gear that
+> matters, dying and risk, boss walls, level-up rhythm, playing like your friends, and more, step by step.
 
 ---
 
