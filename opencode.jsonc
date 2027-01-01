@@ -1,0 +1,147 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/gpt-6-luna",
+  "default_agent": "captain",
+  "agents": {
+    "plan": {
+      "hidden": true
+    },
+    "build": {
+      "hidden": true
+    }
+  },
+  "providers": {
+    "opencode-go": {
+      "models": {
+        "gpt-6-luna": {
+          "name": "01 Captain",
+          "disabled": false
+        },
+        "claude-haiku-5-5": {
+          "name": "02 Coach",
+          "disabled": false
+        },
+        "mimo-v2.6-flash": {
+          "name": "03 Builder",
+          "disabled": false
+        },
+        "qwen3.8-flash": {
+          "name": "04 Debugger",
+          "disabled": false
+        },
+        "mimo-v2.6-pro": {
+          "name": "05 Architect",
+          "disabled": false
+        },
+        "glm-5.3-flash": {
+          "name": "06 Reviewer",
+          "disabled": false
+        },
+        "glm-5.4": {
+          "name": "07 Expert",
+          "disabled": false
+        },
+        "hy4-flash": {
+          "name": "08 Quick Hint",
+          "disabled": true
+        },
+        "muse-ember-1.1": {
+          "name": "09 Idea Starter",
+          "disabled": true
+        },
+        "subq-savant-1.4": {
+          "name": "10 Quiz Maker",
+          "disabled": true
+        },
+        "subq-savant-1.5": {
+          "name": "11 Practice Partner",
+          "disabled": true
+        },
+        "minimax-m3.1-flash": {
+          "name": "12 Code Reader",
+          "disabled": true
+        },
+        "deepseek-v4.1-flash": {
+          "name": "13 Bug Scout",
+          "disabled": true
+        },
+        "gpt-5.6-luna": {
+          "name": "14 Example Maker",
+          "disabled": true
+        },
+        "kimi-k3.2-flash": {
+          "name": "15 Design Sketch",
+          "disabled": true
+        },
+        "minimax-m3": {
+          "name": "16 Feature Planner",
+          "disabled": true
+        },
+        "deepseek-v4.1-flash-fast": {
+          "name": "17 Error Tracker",
+          "disabled": true
+        },
+        "longcat-2.5": {
+          "name": "18 Project Tour",
+          "disabled": true
+        },
+        "qwen3.7-plus": {
+          "name": "19 Test Planner",
+          "disabled": true
+        },
+        "deepseek-v4-pro": {
+          "name": "20 Logic Check",
+          "disabled": true
+        },
+        "minimax-m4": {
+          "name": "21 Cleanup Planner",
+          "disabled": true
+        },
+        "hy4": {
+          "name": "22 Puzzle Solver",
+          "disabled": true
+        },
+        "step-5": {
+          "name": "23 Step Guide",
+          "disabled": true
+        },
+        "glm-5.3": {
+          "name": "24 Second Opinion",
+          "disabled": true
+        },
+        "qwen4-max": {
+          "name": "25 Code Critic",
+          "disabled": true
+        },
+        "qwen3.8-max": {
+          "name": "26 Bug Detective",
+          "disabled": true
+        },
+        "grok-4.7": {
+          "name": "27 Idea Challenger",
+          "disabled": true
+        },
+        "kimi-k3.1-pro": {
+          "name": "28 Project Critic",
+          "disabled": true
+        },
+        "kimi-k3": {
+          "name": "29 Design Critic",
+          "disabled": true
+        },
+        "gemini-4-argon": {
+          "name": "30 Big Picture",
+          "disabled": true
+        },
+        "beam-contributor": {
+          "name": "31 Free Brainstorm",
+          "disabled": true
+        },
+        "iceman-contributor-free": {
+          "name": "32 Free Practice",
+          "disabled": true
+        }
+      }
+    }
+  }
+}
