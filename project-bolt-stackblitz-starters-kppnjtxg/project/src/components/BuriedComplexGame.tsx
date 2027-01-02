@@ -1408,7 +1408,7 @@ export function BuriedComplexGame({ onBackToArcade }: { onBackToArcade: () => vo
             {ui("title_screen.back_button", "← JB PLAYNET")}
           </button>
           <span className="text-xs font-extrabold tracking-widest text-[#6fe3c1]">
-            {game("title.name", "THE SIGNAL BELOW")} · v{GAME_VERSION}
+            {game("title.name", "THE SIGNAL BELOW")} · <span className="text-[#5ec8ff]">v{GAME_VERSION}</span>
           </span>
         </div>
 
